@@ -1,0 +1,35 @@
+\begin{tikzpicture}
+  \begin{axis}[
+    width=9.6cm, height=6.6cm, scale only axis,
+    ymode=log, log basis y=10,
+    xmin=1950, xmax=2030, ymin=1e6, ymax=1e14,
+    xtick={1950,1960,...,2030},
+    x tick label style={/pgf/number format/1000 sep={}},
+    ytick={1e6,1e9,1e12},
+    yticklabels={1 Mo, 1 Go, 1 To},
+    minor y tick num=0, yminorgrids=false,
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    axis line style={gray!70}, tick style={gray!70},
+    grid=major, grid style={gray!18, very thin},
+    minor grid style={gray!10, very thin},
+    xlabel={Année}, ylabel={Capacité d'un disque (échelle logarithmique)},
+    legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west, draw=gray!40},
+    legend cell align=left]
+    \addplot[domain=1980:2026, samples=2, gray, dashed, thick]
+      {5e6*(6e6)^((x-1980)/44)};
+    \addlegendentry{tendance : doublement en environ deux ans}
+    \addplot[only marks, mark=square*, mark size=2.2pt, color=firebrick3]
+      coordinates {(1956,3.75e6) (1973,7e7) (1980,2.52e9)};
+    \addlegendentry{gros systèmes}
+    \addplot[only marks, mark=*, mark size=2.2pt, color=steelblue4]
+      coordinates {(1980,5e6) (1983,1e7) (1991,1e9) (1997,1.68e10)
+                   (2005,5e11) (2007,1e12) (2013,6e12) (2019,1.6e13) (2024,3e13)};
+    \addlegendentry{ordinateurs personnels et serveurs}
+    \node[font=\tiny, anchor=west] at (axis cs:1957,3.75e6) {IBM 350};
+    \node[font=\tiny, anchor=west] at (axis cs:1974,7e7) {IBM 3340};
+    \node[font=\tiny, anchor=south] at (axis cs:1980,2.52e9) {IBM 3380};
+    \node[font=\tiny, anchor=north west] at (axis cs:1980.5,5e6) {ST-506};
+    \node[font=\tiny, anchor=north west] at (axis cs:2007.5,1e12) {1 To};
+    \node[font=\tiny, anchor=north] at (axis cs:2024,3e13) {30 To};
+  \end{axis}
+\end{tikzpicture}

@@ -1,0 +1,1816 @@
+# Numération et stockage de l'information {#chap:numeration}
+
+« Dans un ordinateur, tout est fait de 0 et de 1 : le courant passe ou
+ne passe pas. » Cette explication, que tout le monde a entendue, n'est
+pas fausse, mais elle laisse de côté presque tout ce qui est
+intéressant. Comment une suite de 0 et de 1 peut-elle devenir la lettre
+« é », le rouge d'un logo ou la photo d'un visage ? Pourquoi
+écrit-on les couleurs d'une page Web sous la forme bizarre `#1C3F6E` ?
+Pourquoi un disque dur vendu pour « $200$ Go » n'en affiche-t-il que
+$186$ ? Et où, physiquement, ces 0 et ces 1 se trouvent-ils ?
+
+La réponse à ces questions repose sur une idée que nous enseignons
+depuis l'école primaire : la *numération positionnelle*. Écrire $2026$,
+c'est dire $2 \times 1000 + 0 \times 100 + 2 \times 10 + 6$ ; rien
+n'oblige à grouper par dix, et l'ordinateur groupe par deux. Ce chapitre
+part donc de la numération en base dix, que nous généraliserons à une
+base quelconque. Nous étudierons ensuite le *binaire*, la langue
+naturelle des circuits, puis deux bases qui servent d'abréviations au
+binaire : l'*octal* et l'*hexadécimal*, dont les codes de couleur du
+Web sont l'exemple le plus parlant. Nous verrons alors comment le texte
+est encodé, de l'ASCII jusqu'à l'UTF-8, l'encodage utilisé aujourd'hui
+par la quasi-totalité du Web.
+
+Dans la seconde moitié du chapitre, nous mesurerons l'information. Nous
+définirons l'octet et ses multiples (et nous comprendrons enfin où sont
+passés les gigaoctets manquants), nous distinguerons la mémoire vive du
+disque dur, et nous verrons comment un bit est physiquement inscrit dans
+un circuit, sur un disque magnétique ou dans une clé USB. Un bref
+historique des capacités de stockage montrera une croissance
+exponentielle comme on en voit rarement. Nous terminerons par les images
+numériques, en distinguant les images *matricielles*, faites de pixels,
+des images *vectorielles*, faites d'objets géométriques.
+
+::: {#fig:num-disquettes}
+![](figures/numeration/disquettes-cd.jpg){width=55%}
+
+Environ $500$ disquettes de « $\num{1.44}$ Mo » contiennent autant d'information qu'un seul CD-R de « $700$ Mo ». Nous verrons à la section \ref{sec:num-unites} que ces deux « Mo » ne désignent pas la même unité, et que le compte tombe pile : $\num{737280000} \div \num{1474560} = 500$.
+:::
+
+## Écrire un nombre dans une base quelconque {#sec:num-positionnelle}
+
+### La numération en base dix
+
+Dans l'écriture $2026$, le chiffre $2$ apparaît deux fois, mais il ne
+représente pas la même quantité : à gauche, il compte des milliers, à
+droite, des dizaines. C'est le principe d'une [numération
+positionnelle]{.defi} : la valeur d'un chiffre dépend de sa position.
+$$
+  2026 = 2 \times 10^3 + 0 \times 10^2 + 2 \times 10^1 + 6 \times 10^0 .
+$$
+Ce système, venu de l'Inde et transmis à l'Europe par les mathématiciens
+de langue arabe, n'utilise que dix symboles, de $0$ à $9$, et le zéro y
+joue un rôle essentiel : il marque une position vide. Le nombre
+$10$ n'a rien de spécial, si ce n'est que nous avons dix doigts.
+D'autres civilisations ont fait d'autres choix : les Babyloniens
+comptaient en base soixante, ce qui nous vaut encore nos
+$60$ minutes et nos $60$ secondes ; les Mayas comptaient en base vingt,
+comme en témoigne peut-être le « quatre-vingts » du français.
+
+### Une base quelconque
+
+::: {.definition #def:num-base title="Écriture en base $b$"}
+Soit $b \geq 2$ un entier, appelé la [base]{.defi}. On dit que
+$c_{k-1} c_{k-2} \cdots c_1 c_0$ est l'[écriture en base $b$]{.defi} de
+l'entier naturel $n$ si chaque [chiffre]{.defi} $c_i$ est un entier
+tel que $0 \leq c_i \leq b-1$, si $c_{k-1} \neq 0$ et si
+$$
+  n = c_{k-1}\, b^{k-1} + c_{k-2}\, b^{k-2} + \cdots + c_1\, b + c_0
+    = \sum_{i=0}^{k-1} c_i\, b^i .
+$$
+On note alors $n = (c_{k-1} \cdots c_1 c_0)_b$. Le chiffre $c_0$ est le
+chiffre [de poids faible]{.defi}, et $c_{k-1}$, le chiffre [de poids
+fort]{.defi}.
+:::
+
+Par exemple, $(1011)_2 = 1 \cdot 8 + 0 \cdot 4 + 1 \cdot 2 + 1 = 11$ et
+$(213)_5 = 2 \cdot 25 + 1 \cdot 5 + 3 = 58$. Lorsqu'aucune base n'est
+indiquée, il s'agit de la base dix. Pour passer d'une écriture en
+base $b$ à la base dix, il suffit donc d'évaluer une somme. On peut
+réduire le nombre de multiplications en regroupant les termes comme
+suit (c'est le *schéma de Horner*) :
+$$
+  (213)_5 = (2 \cdot 5 + 1) \cdot 5 + 3 = 11 \cdot 5 + 3 = 58 .
+$$
+On lit les chiffres de gauche à droite et, à chaque nouveau chiffre, on
+multiplie le résultat partiel par la base avant d'ajouter ce chiffre.
+
+Le passage inverse, de la base dix à la base $b$, repose sur la
+division euclidienne (théorème \ref{thm:E-division}). Le dernier
+chiffre $c_0$ est le reste de la division de $n$ par $b$, puisque
+$$
+  n = \big(c_{k-1}\, b^{k-2} + \cdots + c_1\big)\, b + c_0
+  \quad\text{avec}\quad 0 \leq c_0 < b ,
+$$
+et le quotient $\big(c_{k-1} \cdots c_1\big)_b$ s'écrit avec les
+chiffres restants. On recommence donc avec le quotient, jusqu'à obtenir
+un quotient nul.
+
+::: {.algorithme #alg:num-divisions title="Écriture en base $b$ par divisions successives"}
+Partant d'un entier $n \geq 1$ :
+
+1. effectuer la division euclidienne de $n$ par $b$ : $n = qb + r$,
+   avec $0 \leq r < b$ ;
+2. le reste $r$ est le chiffre suivant, en allant de droite à gauche ;
+3. si $q \neq 0$, remplacer $n$ par $q$ et retourner à l'étape 1 ;
+   sinon, l'écriture est terminée.
+:::
+
+::: {.example #ex:num-2026 title="L'année $2026$ en base deux"}
+Les divisions successives par $2$ donnent
+$$
+\begin{aligned}
+  2026 &= 2 \times 1013 + 0, & 1013 &= 2 \times 506 + 1, & 506 &= 2 \times 253 + 0,\\
+  253 &= 2 \times 126 + 1, & 126 &= 2 \times 63 + 0, & 63 &= 2 \times 31 + 1,\\
+  31 &= 2 \times 15 + 1, & 15 &= 2 \times 7 + 1, & 7 &= 2 \times 3 + 1,\\
+  3 &= 2 \times 1 + 1, & 1 &= 2 \times 0 + 1 . &&
+\end{aligned}
+$$
+En lisant les restes du dernier au premier, on obtient
+$2026 = (11111101010)_2$. On vérifie :
+$1024 + 512 + 256 + 128 + 64 + 32 + 8 + 2 = 2026$.
+:::
+
+L'algorithme \ref{alg:num-divisions} montre que tout entier
+naturel possède une écriture en base $b$. Il en possède une seule.
+
+::: {.theorem #thm:num-base title="Existence et unicité de l'écriture en base $b$"}
+Soit $b \geq 2$. Tout entier $n \geq 1$ possède une et une seule
+écriture en base $b$.
+:::
+
+::: {.proof}
+*Existence.* Par récurrence forte sur $n$. Si $n < b$, le nombre $n$
+s'écrit avec un seul chiffre, $c_0 = n$. Si $n \geq b$, écrivons
+$n = qb + r$ avec $0 \leq r < b$. Comme $1 \leq q < n$, l'hypothèse de
+récurrence fournit une écriture $q = (d_{m-1} \cdots d_0)_b$, et alors
+$n = (d_{m-1} \cdots d_0\, r)_b$.
+
+*Unicité.* Supposons que $n = \sum_{i=0}^{k-1} c_i b^i = \sum_{i=0}^{l-1} d_i b^i$.
+En isolant les derniers termes, on obtient
+$n = \big(\sum_{i \geq 1} c_i b^{i-1}\big) b + c_0$, avec
+$0 \leq c_0 < b$, et de même avec les $d_i$. Par l'unicité du reste de
+la division euclidienne, $c_0 = d_0$, et les deux quotients sont égaux.
+On recommence avec ce quotient, qui est strictement plus petit que $n$ ;
+par récurrence, tous les chiffres coïncident.
+:::
+
+Combien faut-il de chiffres pour écrire $n$ en base $b$ ? Un nombre
+s'écrit avec $k$ chiffres exactement lorsque $b^{k-1} \leq n < b^k$,
+c'est-à-dire lorsque $k - 1 \leq \log_b n < k$. Ainsi, le nombre de
+chiffres de $n$ en base $b$ est $\lfloor \log_b n \rfloor + 1$. Plus la
+base est petite, plus l'écriture est longue : comme
+$\log_2 n = \log_2 10 \cdot \log_{10} n \approx \num{3.32}\,\log_{10} n$,
+il faut environ $\num{3.3}$ fois plus de chiffres en base deux qu'en
+base dix. C'est le prix à payer pour n'utiliser que deux symboles.
+
+::: {.secondaire #rem:num-secondaire-bases title="Les bases au secondaire"}
+La numération positionnelle est enseignée dès le primaire, à l'aide du
+matériel de base dix, des abaques et des tableaux de numération. Au
+secondaire, les élèves rencontrent les puissances, la notation
+exponentielle et, en quatrième et cinquième secondaire (séquences TS et
+SN), les fonctions exponentielles et logarithmiques [@PDA2016]. Le
+changement de base est un excellent terrain pour réinvestir ces
+notions : faire écrire des nombres en base cinq avec des jetons et des
+« paquets de cinq » oblige les élèves à expliciter ce que la base dix
+leur a rendu invisible, et la question « combien de chiffres ? » mène
+directement au logarithme.
+:::
+
+## Le binaire, langue des circuits {#sec:num-binaire}
+
+### Pourquoi deux symboles ?
+
+Un ordinateur ne manipule pas des 0 et des 1, mais des grandeurs
+physiques : une tension électrique dans un circuit, l'orientation de
+l'aimantation d'une minuscule région d'un disque, la quantité de charge
+piégée dans une cellule de mémoire flash. Ces grandeurs varient de façon
+continue et elles sont soumises au bruit : une tension n'est jamais
+exactement de $5$ volts, elle fluctue avec la température, les
+interférences, le vieillissement des composants.
+
+Pour représenter de l'information de façon fiable, on découpe la plage
+des valeurs possibles en quelques zones bien séparées. Dans les circuits
+logiques classiques (la famille TTL), une tension inférieure à
+$\num{0.8}$ volt est lue comme un 0, une tension supérieure à $2$ volts
+est lue comme un 1, et la zone intermédiaire est interdite. Avec deux
+zones seulement, la marge de sécurité est très grande : il faudrait une
+perturbation énorme pour faire passer un signal d'une zone à l'autre.
+Avec dix zones, pour représenter directement les chiffres de $0$ à $9$,
+chaque zone serait cinq fois plus étroite et la moindre perturbation
+provoquerait des erreurs. Le choix de la base deux n'est donc pas
+d'abord un choix mathématique, mais un compromis d'ingénierie :
+on sacrifie la compacité de l'écriture au profit de la *robustesse*.
+L'expression « le courant passe ou ne passe pas » en est une
+simplification ; il serait plus juste de dire « la tension est basse ou
+elle est haute ».
+
+Une deuxième raison tient à la logique. En 1937, dans son mémoire de
+maîtrise au MIT, Claude Shannon montre que les circuits faits
+d'interrupteurs et de relais obéissent exactement aux règles de
+l'algèbre de Boole, où les variables ne prennent que deux valeurs, vrai
+ou faux [@Shannon1938]. Les opérations logiques « et », « ou » et
+« non » se réalisent facilement avec des transistors, et l'on peut
+construire avec elles un additionneur, puis un processeur complet. Le
+binaire est ainsi à la fois une façon d'écrire les nombres et une façon
+de raisonner.
+
+::: {.definition #def:num-bit title="Bit"}
+Un [bit]{.defi} (contraction de l'anglais *binary digit*) est un
+chiffre de la base deux : il vaut $0$ ou $1$. Une [chaîne de $n$
+bits]{.defi} est une suite de $n$ bits.
+:::
+
+Par le principe multiplicatif, il existe $2^n$ chaînes de $n$ bits :
+chacun des $n$ bits peut prendre deux valeurs, indépendamment des
+autres. Une chaîne de $n$ bits peut donc représenter $2^n$ objets
+différents, par exemple les entiers de $0$ à $2^n - 1$. Réciproquement,
+pour distinguer $N$ objets, il faut au moins $\lceil \log_2 N \rceil$
+bits : pour les $26$ lettres minuscules, $5$ bits suffisent
+($2^5 = 32$), mais pas $4$ ($2^4 = 16$).
+
+::: {.historical #hist:leibniz title="Leibniz et l'arithmétique binaire"}
+Le binaire est bien plus ancien que l'ordinateur. Gottfried Wilhelm
+Leibniz (1646--1716) en publie une description complète en 1703 dans un
+mémoire présenté à l'Académie royale des sciences de Paris,
+*Explication de l'arithmétique binaire, qui se sert des seuls caractères
+0 et 1* [@Leibniz1703]. Il y donne les tables d'addition et de
+multiplication, remarquablement simples, et voit dans ce système une
+image de la création du monde à partir du néant (le 0) et de l'unité
+(le 1). Il croit aussi le reconnaître dans les hexagrammes du *Yi
+King*, un ancien texte chinois que lui avait fait connaître le jésuite
+Joachim Bouvet. Leibniz avait par ailleurs conçu une machine à
+calculer, mais il n'imaginait pas qu'une machine pût calculer en
+binaire. Il faudra attendre George Boole (1847), Claude Shannon (1937)
+et les premiers ordinateurs électroniques des années 1940 pour que le
+binaire devienne la langue des machines. Le mot *bit* lui-même
+apparaît en 1948 dans l'article fondateur de la théorie de
+l'information, où Shannon en attribue l'invention à son collègue John
+Tukey [@Shannon1948].
+:::
+
+### Calculer en binaire
+
+Les algorithmes appris à l'école pour la base dix fonctionnent dans
+toutes les bases, avec des tables beaucoup plus courtes en base deux :
+$0 + 0 = 0$, $0 + 1 = 1 + 0 = 1$ et $1 + 1 = (10)_2$, c'est-à-dire
+$0$ avec une retenue de $1$. Par exemple,
+$$
+\begin{array}{r@{\;}c@{\,}c@{\,}c@{\,}c@{\,}c}
+   & & 1 & 0 & 1 & 1 \\
+ + & & 0 & 1 & 1 & 1 \\ \hline
+   & 1 & 0 & 0 & 1 & 0
+\end{array}
+\qquad\text{soit}\qquad 11 + 7 = 18 .
+$$
+La multiplication par $2$ est encore plus simple : comme la
+multiplication par $10$ en base dix, elle consiste à ajouter un $0$ à
+droite, c'est-à-dire à *décaler* tous les bits d'un rang vers la
+gauche. Les processeurs utilisent abondamment ce décalage, beaucoup plus
+rapide qu'une multiplication générale. De même, le reste de la division
+par $2^k$ se lit directement : ce sont les $k$ derniers bits.
+
+### Des entiers de taille fixe, et les nombres négatifs
+
+Un processeur ne manipule pas des chaînes de longueur arbitraire, mais
+des [mots]{.defi} de taille fixe : $8$, $16$, $32$ ou $64$ bits. Avec
+$8$ bits, on représente les entiers de $0$ à $255$ ; avec $32$ bits, de
+$0$ à $2^{32} - 1 = \num{4294967295}$. Que se passe-t-il si un calcul
+dépasse cette limite ? Le bit de retenue qui « déborde » à gauche est
+tout simplement perdu. Sur $8$ bits, $200 + 100$ donne
+$300 - 256 = 44$. Autrement dit, l'arithmétique sur $n$ bits est
+l'arithmétique *modulo* $2^n$ (section \ref{sec:E-congruences}).
+
+Cette remarque fournit une façon élégante de représenter les nombres
+négatifs. Modulo $256$, l'entier $-1$ est congru à $255$, $-2$ à $254$,
+et ainsi de suite. Il suffit donc de convenir que les chaînes de $8$
+bits commençant par $1$, qui représentent les entiers de $128$ à $255$,
+désignent plutôt les entiers de $-128$ à $-1$.
+
+::: {.definition #def:num-complement title="Complément à deux"}
+Sur $n$ bits, la représentation en [complément à deux]{.defi} d'un
+entier $x$ tel que $-2^{n-1} \leq x \leq 2^{n-1} - 1$ est l'écriture
+binaire, sur $n$ bits, de l'unique entier de
+$\{0, 1, \dots, 2^n - 1\}$ congru à $x$ modulo $2^n$.
+:::
+
+Sur $8$ bits, $-1$ s'écrit donc `11111111`, et $-128$ s'écrit
+`10000000`. Le premier bit indique le signe. L'avantage de cette
+convention est que *l'addition reste la même* : le circuit qui
+additionne deux entiers positifs additionne aussi correctement les
+entiers négatifs, sans traitement particulier, parce qu'il calcule
+modulo $2^n$. Pour obtenir l'opposé d'un nombre, on inverse tous ses
+bits, puis on ajoute $1$ (exercice \ref{exo:num-complement}).
+
+Le revers de la médaille est le [dépassement de capacité]{.defi} : sur
+$8$ bits, $100 + 100 = 200 \equiv -56 \pmod{256}$, si bien que la somme
+de deux nombres positifs devient négative. Ce n'est pas qu'une
+curiosité. Le compteur de visionnements de YouTube était un entier de
+$32$ bits en complément à deux, limité à
+$2^{31} - 1 = \num{2147483647}$ ; en décembre 2014, la vidéo
+*Gangnam Style* s'en approchait, et YouTube a dû passer à des
+entiers de $64$ bits. De nombreux systèmes comptent le temps en
+secondes écoulées depuis le 1^er^ janvier 1970 dans un entier signé de
+$32$ bits : ce compteur débordera le 19 janvier 2038, ce qu'on appelle
+le « bogue de l'an 2038 ».
+
+### Et les nombres à virgule ?
+
+Les nombres réels posent un problème plus profond. En base dix, la
+fraction $\frac13 = \num{0.333}\ldots$ n'a pas de développement fini :
+au secondaire, on apprend qu'une fraction irréductible $\frac{p}{q}$ a
+un développement décimal fini si et seulement si $q$ n'a pas d'autres
+facteurs premiers que $2$ et $5$, les facteurs premiers de $10$. Le même
+raisonnement vaut en base deux : $\frac{p}{q}$ a un développement
+binaire fini si et seulement si $q$ est une puissance de $2$. Or
+$\frac{1}{10}$ n'est pas dans ce cas, et
+$$
+  \num{0.1} = (0{,}0\,0011\,0011\,0011\ldots)_2 ,
+$$
+avec une période infinie. Un ordinateur, qui stocke les nombres sur un
+nombre fini de bits (le plus souvent $64$, selon la norme IEEE 754, sous
+une forme qui est une notation scientifique en base deux), doit donc
+*arrondir* $\num{0.1}$. D'où le résultat surprenant, en Python :
+
+```python
+>>> 0.1 + 0.2
+0.30000000000000004
+>>> 0.1 + 0.2 == 0.3
+False
+```
+
+L'erreur est minuscule, mais elle peut s'accumuler [@Goldberg1991].
+
+::: {.remark #rem:num-patriot title="Un dixième de seconde mal arrondi"}
+Le 25 février 1991, pendant la guerre du Golfe, une batterie de
+missiles Patriot à Dhahran, en Arabie saoudite, n'a pas intercepté un
+missile Scud, qui a tué $28$ soldats. Le système comptait le temps en
+dixièmes de seconde, et convertissait ce compteur en secondes en le
+multipliant par $\num{0.1}$, stocké en binaire sur $24$ bits. L'erreur
+d'arrondi, d'environ $\num{0.000000095}$ seconde à chaque dixième de
+seconde, s'accumulait : après $100$ heures de fonctionnement sans
+redémarrage, l'horloge interne était décalée d'environ $\num{0.34}$
+seconde. Un Scud parcourt plus d'un demi-kilomètre dans ce laps de
+temps, et le radar a cherché le missile au mauvais endroit
+[@GAO1992]. On pourra refaire le calcul à l'exercice
+\ref{exo:num-patriot}.
+:::
+
+## L'octal et l'hexadécimal, abréviations du binaire {#sec:num-octal-hexa}
+
+### Le problème de la lisibilité
+
+Le binaire convient aux circuits, mais très mal aux humains. Qui
+pourrait retenir, ou même recopier sans erreur, l'adresse
+`1100000010101000000000010000001` ? On pourrait la convertir en base
+dix, mais la conversion est laborieuse et, surtout, elle masque les
+bits : en regardant $1\,616\,904\,321$, on ne voit pas quels bits valent
+$1$. Les bases huit et seize offrent un compromis idéal, grâce à la
+propriété suivante.
+
+::: {.proposition #prop:num-regroupement title="Conversion par regroupement"}
+Soit $m \geq 1$. Pour écrire un entier en base $2^m$, il suffit de
+grouper les bits de son écriture binaire par blocs de $m$, en partant de
+la droite (en complétant au besoin par des $0$ à gauche), et de
+remplacer chaque bloc par le chiffre de la base $2^m$ qu'il représente.
+:::
+
+::: {.proof}
+Groupons les termes de l'écriture binaire
+$n = \sum_i c_i 2^i$ par paquets de $m$ :
+$$
+  n = \sum_{j \geq 0} \big( c_{mj + m - 1}\, 2^{m-1} + \cdots + c_{mj+1}\, 2 + c_{mj} \big)\, 2^{mj}
+    = \sum_{j \geq 0} d_j\, (2^m)^j ,
+$$
+où $d_j = (c_{mj+m-1} \cdots c_{mj})_2$ est un entier compris entre $0$
+et $2^m - 1$. Par l'unicité de l'écriture en base $2^m$
+(théorème \ref{thm:num-base}), les $d_j$ sont les chiffres de $n$ en
+base $2^m$.
+:::
+
+Ainsi, chaque chiffre octal ($8 = 2^3$) correspond exactement à $3$
+bits, et chaque chiffre hexadécimal ($16 = 2^4$), à $4$ bits. La
+conversion se fait de tête, bloc par bloc, sans aucune division. Rien
+de tel n'est possible entre la base deux et la base dix, parce que $10$
+n'est pas une puissance de $2$.
+
+### L'octal
+
+En base huit, les chiffres vont de $0$ à $7$. Par exemple,
+$$
+  2026 = (011\;111\;101\;010)_2 = (3752)_8 .
+$$
+L'octal a été très utilisé dans les années 1960 et 1970, sur des
+ordinateurs dont la taille des mots était un multiple de $3$ : $12$ bits
+pour le PDP-8, $36$ bits pour plusieurs grands ordinateurs d'IBM et de
+DEC. Il a depuis été largement supplanté par l'hexadécimal, mais il
+survit dans un usage où les blocs de $3$ bits ont un sens naturel : les
+permissions des fichiers dans les systèmes Unix, comme Linux et macOS.
+
+Chaque fichier possède trois permissions, la lecture (*r*, pour
+*read*), l'écriture (*w*) et l'exécution (*x*), attribuées
+séparément à trois catégories d'utilisateurs : le propriétaire, son
+groupe et tous les autres. Cela fait $3 \times 3 = 9$ bits, que l'on
+groupe naturellement par trois. La commande `chmod 755 fichier`
+signifie :
+$$
+  (755)_8 = (\underbrace{111}_{rwx}\;\underbrace{101}_{r\text{-}x}\;\underbrace{101}_{r\text{-}x})_2 ,
+$$
+c'est-à-dire que le propriétaire peut tout faire, et que les autres
+peuvent lire et exécuter le fichier, mais pas le modifier. Chaque
+chiffre octal est la somme des permissions accordées : $4$ pour la
+lecture, $2$ pour l'écriture, $1$ pour l'exécution.
+
+### L'hexadécimal
+
+En base seize, il faut seize chiffres. On complète les dix chiffres
+usuels par les six premières lettres de l'alphabet :
+$A = 10$, $B = 11$, $C = 12$, $D = 13$, $E = 14$ et $F = 15$.
+
+::: {#tab:num-hexa}
+Les seize chiffres hexadécimaux, leur valeur et leur écriture sur $4$ bits.
+
+| Hexa | Décimal | Binaire | Hexa | Décimal | Binaire |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| $0$ | $0$ | `0000` | $8$ | $8$ | `1000` |
+| $1$ | $1$ | `0001` | $9$ | $9$ | `1001` |
+| $2$ | $2$ | `0010` | $A$ | $10$ | `1010` |
+| $3$ | $3$ | `0011` | $B$ | $11$ | `1011` |
+| $4$ | $4$ | `0100` | $C$ | $12$ | `1100` |
+| $5$ | $5$ | `0101` | $D$ | $13$ | `1101` |
+| $6$ | $6$ | `0110` | $E$ | $14$ | `1110` |
+| $7$ | $7$ | `0111` | $F$ | $15$ | `1111` |
+:::
+
+L'intérêt de l'hexadécimal tient en une phrase : *un octet, c'est-à-dire
+un groupe de $8$ bits, s'écrit toujours avec exactement deux chiffres
+hexadécimaux*, de `00` à `FF`. Par exemple,
+$$
+  (1110\;1001)_2 = (E9)_{16} = 14 \times 16 + 9 = 233 .
+$$
+Comme l'octet est l'unité de base de la mémoire des ordinateurs
+(section \ref{sec:num-unites}), l'hexadécimal est devenu la notation
+universelle des informaticiens pour afficher le contenu brut de la
+mémoire ou d'un fichier. On le reconnaît à des préfixes comme `0x`
+(`0xE9`, dans les langages de programmation) ou `U+` (`U+00E9`, pour
+les caractères Unicode, section \ref{sec:num-texte}). On le retrouve
+dans les adresses matérielles des cartes réseau (`3C:22:FB:9A:01:7E`),
+dans les adresses Internet de nouvelle génération (IPv6) et, surtout,
+dans les codes de couleur du Web.
+
+### Exemple phare : les codes de couleur du Web {#sec:num-couleurs}
+
+Un écran forme chaque couleur en mélangeant trois lumières : rouge,
+verte et bleue. C'est une synthèse *additive* : rouge et vert donnent du
+jaune, les trois lumières à pleine intensité donnent du blanc, et
+l'absence de lumière donne du noir. On le constate à la loupe sur un
+écran, où chaque pixel est formé de trois petites sources lumineuses.
+
+::: {.definition #def:num-rvb title="Codage RVB"}
+Le [codage RVB]{.defi} (*RGB* en anglais) décrit une couleur par un
+triplet $(R, V, B)$ d'entiers compris entre $0$ et $255$, qui donnent
+l'intensité des lumières rouge, verte et bleue. Chaque composante
+occupe donc un octet, et une couleur, $3$ octets ou $24$ bits.
+:::
+
+Il y a ainsi $256^3 = 2^{24} = \num{16777216}$ couleurs différentes,
+soit un peu plus de $16$ millions. En HTML et en CSS, les langages des
+pages Web, on écrit une couleur sous la forme `#RRVVBB` : un dièse,
+suivi des trois octets écrits en hexadécimal. Ainsi, `#FF0000` est le
+rouge pur $(255, 0, 0)$, `#FFFF00` est le jaune $(255, 255, 0)$, et
+`#808080` est un gris moyen $(128, 128, 128)$. La couleur des titres
+de ce livre est `#1C3F6E`, c'est-à-dire
+$$
+  (\mathrm{1C}, \mathrm{3F}, \mathrm{6E})_{16}
+  = (1 \times 16 + 12,\; 3 \times 16 + 15,\; 6 \times 16 + 14)
+  = (28, 63, 110) :
+$$
+un bleu foncé, où le bleu domine, avec un peu de vert et encore moins
+de rouge.
+
+::: {#fig:num-couleurs}
+![](figures/tikz/fig-num-couleurs.tikz)
+
+Quelques couleurs et leur code hexadécimal. Les trois paires de chiffres donnent, dans l'ordre, l'intensité du rouge, du vert et du bleu, de `00` (éteint) à `FF` (pleine intensité). Les gris sont les couleurs dont les trois composantes sont égales.
+:::
+
+Ce codage permet de « lire » une couleur sans l'afficher. Le premier
+chiffre de chaque paire est le plus important, puisqu'il vaut $16$ fois
+plus que le second : `#E0E0E0` est un gris très pâle, `#202020` un gris
+très foncé. Une couleur dont les trois paires sont égales est un gris ;
+il y en a $256$, du noir `#000000` au blanc `#FFFFFF`. La couleur
+« complémentaire » s'obtient en soustrayant chaque composante de `FF` :
+le complémentaire du rouge `#FF0000` est le cyan `#00FFFF`. Enfin,
+lorsque chaque paire est formée de deux chiffres identiques, on peut
+abréger : `#F80` signifie `#FF8800`.
+
+::: {.outil #outil:num-couleurs title="Explorer les codes de couleur"}
+Dans un moteur de recherche, taper « color picker » affiche un
+sélecteur de couleur qui donne simultanément les codes hexadécimal et
+RVB. Les outils de développement des navigateurs (touche F12) montrent
+les couleurs de n'importe quelle page Web. Dans GeoGebra, la commande
+`SetColor(objet, "#1C3F6E")` colore un objet à partir d'un code
+hexadécimal. Enfin, Python convertit d'une base à l'autre en une
+ligne : `int("6E", 16)` donne `110`, et `format(110, "02X")` donne
+`'6E'` ; de même, `bin(2026)` et `oct(2026)` donnent les écritures
+binaire et octale.
+:::
+
+::: {.secondaire #rem:num-secondaire-couleurs title="Un défi pour la classe"}
+Les codes de couleur se prêtent à une activité courte et motivante. On
+projette des carrés colorés, et les élèves doivent deviner leur code
+hexadécimal (ou, à l'inverse, prédire la couleur d'un code donné), puis
+vérifier avec un sélecteur de couleur. Les élèves découvrent la synthèse
+additive (pourquoi `#FFFF00` est-il jaune ?), la valeur de position
+(pourquoi `#80` est-il « à moitié » et `#08` « presque rien » ?) et le
+dénombrement ($16^6 = 256^3$). C'est aussi une occasion de montrer que
+la notation positionnelle n'est pas liée à la base dix.
+:::
+
+## Encoder du texte {#sec:num-texte}
+
+### Un encodage, c'est une convention
+
+Un ordinateur ne connaît pas les lettres. Pour stocker un texte, il faut
+une *convention*, partagée par celui qui écrit et celui qui lit, qui
+associe un nombre à chaque caractère.
+
+::: {.definition #def:num-encodage title="Jeu de caractères, encodage"}
+Un [jeu de caractères]{.defi} associe à chaque caractère d'un répertoire
+(lettres, chiffres, ponctuation, symboles) un entier naturel appelé son
+[point de code]{.defi}. Un [encodage]{.defi} précise ensuite comment
+chaque point de code est représenté par une suite d'octets.
+:::
+
+Pour les encodages anciens, les deux notions se confondent : chaque
+caractère est représenté par un seul octet, qui est l'écriture binaire
+de son point de code. Nous verrons que ce n'est plus le cas avec
+l'UTF-8. Un fichier texte n'indique généralement pas l'encodage
+utilisé : le logiciel qui le lit doit le deviner ou le connaître. C'est
+la source de bien des problèmes.
+
+### Du télégraphe à l'ASCII
+
+Les encodages sont plus anciens que l'ordinateur. Le code Morse (vers
+1840) représente déjà les lettres par des suites de deux symboles, le
+point et le trait, mais de longueurs variables. Le code inventé en 1874
+par l'ingénieur français Émile Baudot pour le télégraphe utilise $5$
+bits par caractère, soit $2^5 = 32$ combinaisons. C'est trop peu pour
+les lettres, les chiffres et la ponctuation, et Baudot utilise une
+astuce : deux combinaisons spéciales font basculer entre un mode
+« lettres » et un mode « chiffres », un peu comme la touche de
+verrouillage des majuscules. L'unité de vitesse de transmission, le
+*baud*, porte son nom.
+
+En 1963, l'organisme de normalisation américain publie l'ASCII
+(*American Standard Code for Information Interchange*), qui utilise $7$
+bits, soit $128$ caractères numérotés de $0$ à $127$. Les $32$ premiers
+sont des caractères de contrôle, invisibles, hérités des téléscripteurs :
+$9$ est la tabulation, $10$ le saut de ligne, $13$ le retour de chariot.
+Viennent ensuite l'espace ($32$), la ponctuation, les chiffres, les
+majuscules et les minuscules.
+
+::: {#tab:num-ascii}
+Un extrait de la table ASCII. Les points de code sont donnés en décimal, en hexadécimal et en binaire.
+
+| Caractère | Décimal | Hexa | Binaire |
+|:-:|:-:|:-:|:-:|
+| espace | $32$ | `20` | `0100000` |
+| `0` | $48$ | `30` | `0110000` |
+| `9` | $57$ | `39` | `0111001` |
+| `A` | $65$ | `41` | `1000001` |
+| `Z` | $90$ | `5A` | `1011010` |
+| `a` | $97$ | `61` | `1100001` |
+| `z` | $122$ | `7A` | `1111010` |
+:::
+
+La table n'est pas arbitraire, et l'écriture binaire en révèle la
+logique. Les chiffres `0` à `9` occupent les points de code
+`0x30` à `0x39` : la valeur d'un chiffre se lit dans ses $4$ derniers
+bits. Une majuscule et la minuscule correspondante diffèrent de
+$32 = 2^5$ : `A` est `1000001` et `a` est `1100001`. Passer de la
+majuscule à la minuscule revient donc à changer *un seul bit*, une
+opération que les circuits effectuent instantanément.
+
+### Les accents : un octet pour tout le monde ?
+
+L'ASCII suffit pour l'anglais, mais pas pour le français, qui a besoin
+de « é », « è », « à », « ç », « ô », « œ »… Les ordinateurs
+manipulant des octets de $8$ bits, il restait $128$ points de code
+libres, de $128$ à $255$. Chaque région du monde les a remplis à sa
+façon. La norme ISO 8859-1 (ou *Latin-1*, 1987) couvre les langues
+d'Europe de l'Ouest ; Microsoft en a fait une variante, Windows-1252,
+qui utilise aussi les points de code $128$ à $159$ pour y placer
+notamment les guillemets typographiques, le symbole de l'euro (`0x80`)
+et les ligatures « œ » (`0x9C`) et « Œ » (`0x8C`), absentes de
+Latin-1. Le bloc-notes de Windows a longtemps appelé cet encodage
+« ANSI », du nom de l'organisme de normalisation américain, une
+appellation impropre puisque l'ANSI ne l'a jamais normalisé
+(figure \ref{fig:num-bloc-notes}). Dans tous ces encodages, « é » porte
+le numéro $233$, soit `0xE9` ou `11101001`.
+
+::: {#fig:num-bloc-notes}
+![](figures/numeration/encodage-bloc-notes.jpg){width=85%}
+
+Au moment d'enregistrer un fichier, le bloc-notes de Windows propose de choisir son encodage. Ici, « ANSI » désigne en fait Windows-1252. Les versions récentes enregistrent par défaut en UTF-8.
+:::
+
+Le problème est qu'il existait des dizaines de tables incompatibles :
+le point de code $233$ désignait « é » en Europe de l'Ouest, une lettre
+cyrillique dans une autre table, et une lettre grecque ou hébraïque ailleurs. Un
+courriel écrit à Montréal pouvait devenir illisible à Moscou. Et
+l'approche était sans issue pour le chinois ou le japonais, qui
+comptent des milliers de caractères.
+
+### Unicode : un numéro pour chaque caractère
+
+Le projet Unicode, lancé à la fin des années 1980, adopte un point de
+vue radicalement différent : attribuer un numéro unique à *chaque*
+caractère de *chaque* système d'écriture, passé ou présent. La version
+1.0 paraît en 1991. L'espace des points de code va de `U+0000` à
+`U+10FFFF` (on les écrit en hexadécimal, précédés de `U+`), soit
+$\num{1114112}$ positions ; la version 17.0, publiée en 2025, en
+attribue près de $\num{160000}$ [@Unicode2025]. On y trouve les
+alphabets latin, grec, cyrillique, arabe, les idéogrammes chinois, le
+syllabaire inuktitut, les symboles mathématiques comme `U+222B` ($\int$)
+et les émojis. Les $256$ premiers points de code reprennent Latin-1 :
+« é » reste `U+00E9`, soit $233$. Mais « € » devient `U+20AC`, soit
+$\num{8364}$, et le « visage souriant » des émojis est `U+1F600`, soit
+$\num{128512}$.
+
+Unicode est un jeu de caractères, pas un encodage : il dit quel
+*numéro* porte chaque caractère, mais pas comment écrire ce numéro en
+octets. La solution la plus simple, utiliser $4$ octets par caractère
+(l'encodage UTF-32), quadruple la taille des textes anglais et rend
+illisibles tous les fichiers ASCII existants.
+
+### L'UTF-8 {#sec:num-utf8}
+
+La solution qui s'est imposée a été imaginée en septembre 1992 par Ken
+Thompson et Rob Pike, deux informaticiens des laboratoires Bell,
+esquissée, selon Pike, sur un napperon dans un restaurant du
+New Jersey [@Pike2003]. C'est un encodage à *longueur variable* : un
+caractère occupe de $1$ à $4$ octets, selon la taille de son point de
+code.
+
+::: {.definition #def:num-utf8 title="L'encodage UTF-8"}
+L'[UTF-8]{.defi} représente un point de code $p$ par $1$, $2$, $3$ ou
+$4$ octets, selon le gabarit suivant, où les bits notés $x$ sont ceux
+de l'écriture binaire de $p$, complétée par des $0$ à gauche :
+
+| Points de code | Bits | Octets |
+|:-:|:-:|:--|
+| `U+0000` à `U+007F` | $7$ | `0xxxxxxx` |
+| `U+0080` à `U+07FF` | $11$ | `110xxxxx 10xxxxxx` |
+| `U+0800` à `U+FFFF` | $16$ | `1110xxxx 10xxxxxx 10xxxxxx` |
+| `U+10000` à `U+10FFFF` | $21$ | `11110xxx 10xxxxxx 10xxxxxx 10xxxxxx` |
+:::
+
+Le premier octet annonce la longueur : il commence par `0` pour un
+caractère d'un seul octet, par `110` pour deux octets, `1110` pour
+trois et `11110` pour quatre. Les octets suivants, dits de
+*continuation*, commencent tous par `10` et transportent $6$ bits
+chacun.
+
+::: {.example #ex:num-utf8 title="Encoder « é », « € » et un émoji"}
+*La lettre « é ».* Son point de code est $233 = (11101001)_2$, compris
+entre `0x80` et `0x7FF` : il faut deux octets et $11$ bits. On écrit
+$233$ sur $11$ bits, `00011101001`, que l'on répartit en $5 + 6$ bits :
+$$
+  \underbrace{00011}_{5}\;\underbrace{101001}_{6}
+  \;\longmapsto\;
+  \texttt{110}\,\texttt{00011}\;\;\texttt{10}\,\texttt{101001}
+  = \texttt{C3}\;\texttt{A9} .
+$$
+En UTF-8, « é » occupe donc deux octets, `C3 A9`, alors qu'il n'en
+occupait qu'un, `E9`, en Windows-1252.
+
+*Le symbole « € ».* Son point de code `U+20AC` exige trois octets.
+Ses $16$ bits, `0010 0000 1010 1100`, se répartissent en $4 + 6 + 6$ :
+$$
+  \underbrace{0010}_{4}\;\underbrace{000010}_{6}\;\underbrace{101100}_{6}
+  \;\longmapsto\;
+  \texttt{1110}\,\texttt{0010}\;\;\texttt{10}\,\texttt{000010}\;\;\texttt{10}\,\texttt{101100}
+  = \texttt{E2}\;\texttt{82}\;\texttt{AC} .
+$$
+
+*Le visage souriant* `U+1F600`. Il faut quatre octets. Sur $21$ bits,
+$\mathrm{1F600}_{16}$ s'écrit `000 011111 011000 000000`, d'où
+`11110000 10011111 10011000 10000000`, soit `F0 9F 98 80`.
+:::
+
+Ce gabarit, qui peut sembler compliqué, a des propriétés remarquables.
+
+1. *Compatibilité avec l'ASCII.* Les $128$ caractères ASCII s'encodent
+   sur un octet, exactement comme en ASCII. Tout fichier ASCII est
+   donc, sans modification, un fichier UTF-8 valide, et un texte anglais
+   n'occupe pas plus de place qu'avant.
+2. *Pas de confusion.* Les octets d'un caractère de plusieurs octets
+   sont tous supérieurs ou égaux à $128$. Un tel octet ne peut donc
+   jamais être pris pour un caractère ASCII, comme la barre oblique `/`
+   d'un chemin de fichier ou le point d'un nom de domaine.
+3. *Autosynchronisation.* En lisant n'importe quel octet, on sait s'il
+   commence un caractère (`0` ou `11`) ou s'il en continue un (`10`). Si
+   un octet est perdu ou endommagé, un seul caractère est affecté, et la
+   lecture reprend correctement au caractère suivant.
+4. *Ordre préservé.* Trier des chaînes UTF-8 octet par octet donne le
+   même ordre que trier les points de code.
+
+Ces qualités expliquent son succès : en 2025, plus de $\SI{98}{\percent}$ des pages
+Web sont encodées en UTF-8, et c'est l'encodage par défaut de Python,
+de macOS, de Linux et des versions récentes de Windows.
+
+::: {.remark #rem:num-mojibake title="Pourquoi « Ã© » au lieu de « é » ?"}
+Tout le monde a déjà reçu un courriel ou ouvert un fichier où « é »
+apparaissait sous la forme « Ã© ». Ce phénomène, que les Japonais
+appellent *mojibake* (« caractères transformés »), a une explication
+simple. Le texte a été écrit en UTF-8, où « é » est `C3 A9`, puis lu
+comme s'il était encodé en Windows-1252, où chaque octet est un
+caractère : `C3` est « Ã » et `A9` est « © ». De même, « ç »
+(`C3 A7`) devient « Ã§ », et « € » (`E2 82 AC`) devient « â‚¬ ».
+L'erreur inverse, lire comme de l'UTF-8 un texte écrit en Windows-1252,
+produit plutôt un caractère de remplacement (souvent un losange
+contenant un point d'interrogation), puisque l'octet
+`E9` isolé n'est pas une suite UTF-8 valide. Reconnaître ces symptômes
+permet de diagnostiquer immédiatement un problème d'encodage.
+:::
+
+En Python, les chaînes de caractères sont des suites de points de code,
+et les conversions sont explicites :
+
+```{.python #lst:num-utf8 caption="Points de code, encodage et décodage en Python."}
+>>> ord("é"), hex(ord("é"))        # point de code
+(233, '0xe9')
+>>> chr(0x20AC)                     # caractère d'un point de code
+'€'
+>>> "é".encode("utf-8")             # les octets en UTF-8
+b'\xc3\xa9'
+>>> "é".encode("cp1252")            # les octets en Windows-1252
+b'\xe9'
+>>> "é".encode("utf-8").decode("cp1252")   # le mojibake
+'Ã©'
+>>> bytes.fromhex("43 61 66 C3 A9").decode("utf-8")
+'Café'
+```
+
+::: {.secondaire #rem:num-secondaire-messages title="Des messages secrets en binaire"}
+Faire décoder un court message écrit en binaire, octet par octet, à
+l'aide de la table ASCII est une activité classique, qui fait travailler
+la conversion de base. Le passage à l'UTF-8 en fait un vrai problème :
+pourquoi le message « Ça va? » contient-il $7$ octets et non $6$ ?
+On peut aussi faire fabriquer aux élèves des bracelets de perles de deux
+couleurs qui « écrivent » leurs initiales en binaire.
+:::
+
+## Mesurer l'information {#sec:num-unites}
+
+### Le bit et l'octet
+
+Le bit est la plus petite quantité d'information : la réponse à une
+question par oui ou par non. Les ordinateurs ne manipulent cependant
+pas les bits un par un, mais par groupes.
+
+::: {.definition #def:num-octet title="Octet"}
+Un [octet]{.defi} est une chaîne de $8$ bits. Il peut prendre
+$2^8 = 256$ valeurs, et s'écrit avec deux chiffres hexadécimaux.
+:::
+
+Le mot anglais correspondant est *byte*, et non *bit* : c'est un
+véritable faux ami. Le terme *byte* a été créé en 1956 par Werner
+Buchholz, chez IBM, pour désigner le groupe de bits qui code un
+caractère ; sa taille a d'abord varié d'une machine à l'autre, avant de
+se fixer à $8$ bits dans les années 1960. Le français « octet » a
+l'avantage de ne laisser aucun doute. Les abréviations sont à surveiller :
+`o` ou `B` pour l'octet, `b` ou `bit` pour le bit. Les fournisseurs
+d'accès Internet expriment les débits en *bits* par seconde : un forfait
+de $100$ Mbit/s permet de télécharger au mieux
+$100 \div 8 = \num{12.5}$ mégaoctets par seconde.
+
+La mémoire d'un ordinateur est organisée comme un immense tableau
+d'octets numérotés : chaque octet a une [adresse]{.defi}, un entier que
+l'on écrit habituellement en hexadécimal. Le nombre de bits utilisés
+pour écrire les adresses limite la taille de la mémoire : avec des
+adresses de $32$ bits, on ne peut désigner que $2^{32}$ octets, soit
+$4$ Gio (voir plus bas). C'est pourquoi les versions $32$ bits de
+Windows ne pouvaient pas utiliser plus de $4$ Gio de mémoire vive, une
+limite levée par le passage aux processeurs $64$ bits.
+
+### Préfixes décimaux et préfixes binaires
+
+Pour les grandes quantités, on utilise les préfixes du Système
+international d'unités (SI) : kilo, méga, giga, téra, péta, qui
+désignent des puissances de $1000$.
+
+::: {#tab:num-prefixes-si}
+Les multiples décimaux de l'octet, avec des ordres de grandeur.
+
+| Nom | Symbole | Nombre d'octets | Ordre de grandeur |
+|:--|:-:|:-:|:--|
+| kilooctet | ko | $10^3$ | une page de texte brut : quelques ko |
+| mégaoctet | Mo | $10^6$ | une photo de téléphone : quelques Mo |
+| gigaoctet | Go | $10^9$ | un film en haute définition : quelques Go |
+| téraoctet | To | $10^{12}$ | un disque dur actuel : quelques To |
+| pétaoctet | Po | $10^{15}$ | les archives d'une grande bibliothèque numérique |
+| exaoctet | Eo | $10^{18}$ | le trafic Internet mondial en quelques jours |
+:::
+
+Or, l'informatique a une préférence naturelle pour les puissances de
+$2$, et il se trouve que $2^{10} = 1024$ est très proche de $1000$.
+Pendant des décennies, les informaticiens ont donc employé « kilooctet »
+pour $1024$ octets, « mégaoctet » pour $1024^2$ octets, et ainsi de
+suite. L'écart, de $\SI{2.4}{\percent}$ pour le kilo, grandit avec l'exposant.
+Pour lever l'ambiguïté, la Commission électrotechnique internationale
+(CEI) a introduit en 1998 des [préfixes binaires]{.defi} : kibi, mébi,
+gibi, tébi, formés des deux premières lettres du préfixe décimal suivies
+de « bi », pour *binaire*.
+
+::: {#tab:num-prefixes-binaires}
+Les multiples binaires de l'octet et leur écart avec les multiples décimaux correspondants.
+
+| Nom | Symbole | Nombre d'octets | Écart |
+|:--|:-:|:-:|:-:|
+| kibioctet | Kio | $2^{10} = \num{1024}$ | $\SI{2.4}{\percent}$ de plus que $1$ ko |
+| mébioctet | Mio | $2^{20} = \num{1048576}$ | $\SI{4.9}{\percent}$ de plus que $1$ Mo |
+| gibioctet | Gio | $2^{30} = \num{1073741824}$ | $\SI{7.4}{\percent}$ de plus que $1$ Go |
+| tébioctet | Tio | $2^{40} = \num{1099511627776}$ | $\SI{10.0}{\percent}$ de plus que $1$ To |
+:::
+
+### Où sont passés les gigaoctets ?
+
+Les fabricants de disques durs ont toujours utilisé les préfixes
+décimaux, conformément au SI. Un disque de « $200$ Go » contient bien
+$200$ milliards d'octets. Mais Windows calcule la taille en gibioctets
+tout en affichant le symbole « Go ». Sur la figure
+\ref{fig:num-windows}, le disque de $\num{200048447488}$ octets est
+affiché comme un disque de $186$ « Go », car
+$$
+  \frac{\num{200048447488}}{2^{30}} \approx \num{186.3} .
+$$
+Personne ne ment sur la quantité d'octets : c'est l'unité qui change en
+chemin. Le système macOS, lui, affiche les tailles en unités décimales
+depuis 2009. Un disque de $1$ To apparaît dans Windows comme un disque
+de $931$ « Go », soit $\SI{7}{\percent}$ de moins.
+
+::: {#fig:num-windows}
+![](figures/numeration/capacite-windows.jpg){width=65%}
+
+Les propriétés d'un disque dur sous Windows. La capacité de $\num{200048447488}$ octets est affichée comme $186$ « Go » : il s'agit en fait de gibioctets.
+:::
+
+::: {.remark #rem:num-disquette title="La disquette de « $\num{1.44}$ Mo » et le CD de « $700$ Mo »"}
+Revenons à la figure \ref{fig:num-disquettes}. La disquette de
+$\num{3.5}$ pouces dite « haute densité » contient
+$\num{1474560}$ octets. Ce n'est ni $\num{1.44}$ million d'octets, ni
+$\num{1.44}$ Mio, mais $\num{1440} \times \num{1024}$ octets : le
+« Mo » de la disquette est une unité hybride de $1000 \times 1024$
+octets ! Un CD-R de $80$ minutes contient $\num{360000}$ secteurs de
+$\num{2048}$ octets de données, soit $\num{737280000}$ octets, ou
+environ $703$ Mio : son « Mo » est un mébioctet. Le rapport est
+exactement
+$$
+  \frac{\num{737280000}}{\num{1474560}} = 500 \text{ disquettes.}
+$$
+Pourquoi parle-t-on de $80$ minutes ? Sur un CD audio, chaque secteur
+contient $\num{2352}$ octets de son, au lieu de $\num{2048}$ octets de
+données : un CD-ROM réserve les $304$ octets restants à une correction
+d'erreurs supplémentaire, une erreur dans un programme étant plus grave
+qu'un petit craquement dans une chanson. Le son d'un CD est échantillonné
+$\num{44100}$ fois par seconde, sur $16$ bits ($2$ octets), en stéréo
+($2$ canaux), soit $\num{176400}$ octets par seconde. On vérifie que
+$$
+  \frac{\num{360000} \times \num{2352}}{\num{176400}} = \num{4800}
+  \text{ secondes} = 80 \text{ minutes.}
+$$
+:::
+
+## Mémoire vive et mémoire de stockage {#sec:num-memoire}
+
+### Le bureau et la bibliothèque
+
+Un ordinateur possède deux grandes sortes de mémoire, que l'on confond
+souvent parce qu'elles se mesurent avec les mêmes unités. Une analogie
+aide à les distinguer. La [mémoire de stockage]{.defi} (disque dur ou
+SSD) est la bibliothèque : elle est vaste, peu coûteuse, et ce qu'on y
+range y reste, même lorsque l'ordinateur est éteint. La [mémoire
+vive]{.defi} (ou RAM, pour *Random Access Memory*) est la surface du
+bureau : elle est plus petite et plus chère, mais tout ce qui s'y trouve
+est à portée de main. Pour travailler sur un document, le processeur le
+copie de la bibliothèque vers le bureau ; c'est ce que fait l'ordinateur
+quand on « ouvre » un fichier. À l'extinction, le bureau est vidé : la
+mémoire vive est *volatile*, et c'est pourquoi un document non enregistré
+est perdu lors d'une panne de courant.
+
+::: {#tab:num-memoires}
+Ordres de grandeur pour un ordinateur personnel en 2025. Les temps d'accès sont des valeurs typiques ; la dernière colonne les ramène à une échelle humaine, en supposant qu'un accès à la mémoire vive dure une seconde.
+
+| Mémoire | Capacité typique | Temps d'accès | À l'échelle humaine |
+|:--|:-:|:-:|:-:|
+| mémoire cache du processeur | quelques Mo | $1$ à $10$ ns | moins d'une seconde |
+| mémoire vive (DRAM) | $8$ à $64$ Go | $\approx 100$ ns | $1$ seconde |
+| disque SSD | $\num{0.5}$ à $4$ To | $\approx 100$ µs | $17$ minutes |
+| disque dur magnétique | $1$ à $30$ To | $\approx 10$ ms | plus d'une journée |
+:::
+
+Le tableau \ref{tab:num-memoires} montre que l'écart de vitesse est
+considérable : un disque dur magnétique est environ $\num{100000}$ fois
+plus lent que la mémoire vive. Si la mémoire vive répondait en une
+seconde, le disque dur mettrait plus d'une journée. C'est ce qui
+explique qu'un ordinateur dont la mémoire vive est saturée, et qui doit
+utiliser le disque comme mémoire d'appoint, devienne si lent.
+
+### Comment un bit est-il inscrit ?
+
+Revenons maintenant à la question posée au début du chapitre : où se
+trouvent physiquement les 0 et les 1 ? La réponse dépend du support,
+mais le principe est toujours le même : un phénomène physique qui peut
+se trouver dans deux états facilement distinguables et suffisamment
+stables.
+
+*La mémoire vive (DRAM).* Chaque bit est stocké par un minuscule
+condensateur, chargé ou déchargé, associé à un transistor qui sert de
+porte d'accès. Un condensateur chargé se vide lentement par fuites : la
+mémoire doit donc relire et réécrire chacun de ses bits toutes les
+$64$ millisecondes environ. C'est le *rafraîchissement*, qui explique
+le « D », pour *dynamique*, de DRAM, et le caractère volatile de cette
+mémoire. Une barrette de $16$ Go contient ainsi environ $137$ milliards
+de condensateurs.
+
+*Le disque dur magnétique.* Des plateaux de verre ou d'aluminium,
+recouverts d'une couche magnétique, tournent à $\num{5400}$ ou
+$\num{7200}$ tours par minute. Une tête de lecture, qui vole à quelques
+nanomètres de la surface, aimante de minuscules régions dans un sens ou
+dans l'autre, puis détecte ces orientations. En pratique, les bits sont
+codés par les *changements* d'orientation plutôt que par les
+orientations elles-mêmes, ce qui facilite la synchronisation de la
+lecture. Le temps d'accès de quelques millisecondes est celui qu'il faut
+pour déplacer la tête et attendre que le bon secteur passe sous elle.
+
+*Le disque optique (CD, DVD, Blu-ray).* La surface porte une spirale de
+minuscules creux. Un laser la parcourt, et la lumière réfléchie change
+d'intensité à chaque début et à chaque fin de creux ; ces transitions
+codent les bits. Le DVD et le Blu-ray stockent davantage parce que leurs
+lasers, de longueur d'onde plus courte (rouge, puis bleu-violet),
+permettent des creux plus petits et plus rapprochés.
+
+*La mémoire flash (clés USB, cartes mémoire, SSD).* Chaque cellule est
+un transistor muni d'une « grille flottante », une petite région isolée
+où l'on peut piéger des électrons. Les électrons piégés y restent des
+années sans alimentation, ce qui rend la mémoire non volatile. La
+quantité de charge piégée modifie la tension nécessaire pour faire
+conduire le transistor, et c'est cette tension que l'on mesure.
+
+::: {.remark #rem:num-flash title="Plus de deux états : un logarithme caché"}
+Les cellules flash les plus simples (SLC, *single-level cell*)
+distinguent deux niveaux de charge et stockent $1$ bit. Mais pour
+augmenter la capacité, les fabricants distinguent aujourd'hui davantage
+de niveaux dans une même cellule : $4$ niveaux pour les cellules MLC,
+$8$ pour les TLC et $16$ pour les QLC. Puisque $L$ niveaux distinguables
+permettent de représenter $\log_2 L$ bits, ces cellules stockent
+respectivement $2$, $3$ et $4$ bits. On retrouve, à l'échelle d'une
+cellule, le compromis de la section \ref{sec:num-binaire} : avec
+$16$ niveaux au lieu de $2$, les zones de tension sont beaucoup plus
+étroites, et les cellules QLC sont plus lentes, s'usent plus vite et
+exigent des codes correcteurs d'erreurs plus puissants. La mémoire est
+donc toujours lue en binaire, mais elle n'est pas toujours *stockée*
+en binaire !
+:::
+
+Sur tous ces supports, des erreurs se produisent : un bit de mémoire
+vive peut être inversé par une particule cosmique, un creux de CD peut
+être rayé. Les données sont donc toujours accompagnées de bits
+supplémentaires qui permettent de détecter et de corriger les erreurs.
+Nous avons rencontré l'idée de base de ces *codes correcteurs* au
+chapitre \ref{chap:metriques}, avec la distance de Hamming
+(définition \ref{def:hamming}).
+
+## Un historique des capacités de stockage {#sec:num-historique}
+
+Le premier disque dur, l'IBM 350, livré en 1956 avec l'ordinateur RAMAC
+305, contenait $5$ millions de caractères de $6$ bits, soit environ
+$\num{3.75}$ Mo. Il se composait de $50$ plateaux de $24$ pouces
+($61$ cm) de diamètre, pesait environ une tonne et était loué, avec
+l'ordinateur, quelques milliers de dollars par mois. En 1973, l'IBM
+3340, surnommé « Winchester », introduit la tête de lecture qui
+« vole » au-dessus du plateau, principe encore utilisé aujourd'hui. Le
+premier disque dur de $5{,}25$ pouces destiné aux micro-ordinateurs, le
+Seagate ST-506 (1980), contenait $5$ Mo et coûtait environ
+$\num{1500}$ dollars américains. Le gigaoctet est atteint en 1980 par
+les gros systèmes (IBM 3380) et en 1991 par les disques de $3{,}5$
+pouces ; le téraoctet, en 2007. En 2024, les premiers disques utilisant
+l'enregistrement magnétique assisté par la chaleur (HAMR), où un laser
+chauffe brièvement la surface avant l'écriture, dépassent les $30$ To.
+
+::: {#tab:num-historique}
+Quelques jalons de l'histoire du disque dur. Les capacités sont celles des modèles les plus grands de leur catégorie ; les valeurs sont arrondies.
+
+| Année | Modèle | Capacité | Remarque |
+|:-:|:--|:-:|:--|
+| $1956$ | IBM 350 (RAMAC) | $\num{3.75}$ Mo | $50$ plateaux de $61$ cm, environ une tonne |
+| $1973$ | IBM 3340 | $70$ Mo | tête volante « Winchester » |
+| $1980$ | Seagate ST-506 | $5$ Mo | premier disque de $5{,}25$ po |
+| $1980$ | IBM 3380 | $\num{2.52}$ Go | premier disque de plus d'un gigaoctet |
+| $1991$ | IBM 0663 | $1$ Go | $3{,}5$ po, tête magnétorésistive |
+| $1997$ | IBM Deskstar 16GP | $\num{16.8}$ Go | tête à magnétorésistance géante |
+| $2007$ | Hitachi Deskstar 7K1000 | $1$ To | premier disque d'un téraoctet |
+| $2013$ | HGST Ultrastar He6 | $6$ To | boîtier rempli d'hélium |
+| $2024$ | Seagate Exos M | $30$ To | enregistrement assisté par la chaleur |
+:::
+
+::: {#fig:num-capacites}
+![](figures/tikz/fig-num-capacites.tikz)
+
+La capacité des disques durs, sur une échelle logarithmique. Les points ronds suivent approximativement une droite : la croissance est exponentielle. Entre le ST-506 de 1980 ($5$ Mo) et les disques de $30$ To de 2024, la capacité a été multipliée par environ $6$ millions, ce qui correspond à un doublement tous les deux ans en moyenne.
+:::
+
+Sur une échelle logarithmique, une croissance exponentielle se traduit
+par une droite. La figure \ref{fig:num-capacites} montre que la
+capacité des disques a suivi une telle tendance pendant plus de
+quarante ans. Faisons le calcul : de $5$ Mo en 1980 à $30$ To en 2024,
+le facteur est
+$$
+  \frac{30 \times 10^{12}}{5 \times 10^{6}} = 6 \times 10^{6} \approx 2^{22{,}5},
+$$
+soit environ $22{,}5$ doublements en $44$ ans, un doublement tous les
+deux ans. Pendant ce temps, le prix du gigaoctet est passé d'environ
+$\num{300000}$ dollars ($\num{1500}$ dollars pour $5$ Mo) à environ deux
+cents, une division par plus de dix millions. Cette tendance, souvent
+appelée « loi de Kryder », est l'équivalent pour le stockage de la loi
+de Moore pour les transistors. Elle s'est toutefois nettement ralentie
+depuis 2010, à mesure que l'on s'approche des limites physiques de
+l'enregistrement magnétique. Dans les ordinateurs personnels, le disque
+dur magnétique a d'ailleurs été largement remplacé par le SSD, plus
+rapide et plus robuste ; il reste cependant le support le moins coûteux
+pour les grands centres de données.
+
+Les supports amovibles racontent la même histoire. La disquette de
+$8$ pouces (1971) contenait environ $80$ ko ; celle de $3{,}5$ pouces,
+$\num{1.44}$ « Mo ». Le CD-ROM (1985) contenait $650$ à $700$ Mo, le DVD
+(1996), $\num{4.7}$ Go par couche, et le Blu-ray (2006), $25$ Go par
+couche. Les premières clés USB, vers 2000, contenaient $8$ Mo ; on en
+trouve aujourd'hui de plusieurs téraoctets, dans un volume de quelques
+centimètres cubes.
+
+::: {.secondaire #rem:num-secondaire-exponentielle title="Une fonction exponentielle en contexte"}
+Les données du tableau \ref{tab:num-historique} constituent un bon
+contexte pour l'étude des fonctions exponentielles et logarithmiques en
+cinquième secondaire. Les élèves peuvent représenter les données sur
+une échelle ordinaire, constater que le graphique est illisible,
+passer au logarithme de la capacité, ajuster une droite, puis en déduire
+le temps de doublement. La comparaison avec la loi de Moore, et la
+discussion de la validité d'une extrapolation (la tendance va-t-elle se
+poursuivre ?), complètent naturellement l'activité.
+:::
+
+## Les images numériques {#sec:num-images}
+
+On appelle [image numérique]{.defi} toute image acquise, créée, traitée
+ou stockée sous forme binaire. Une photo prise avec un téléphone, une
+capture d'écran, un logo dessiné à l'ordinateur ou une figure de ce
+livre sont des images numériques. On en distingue deux grandes
+familles, qui reposent sur deux idées très différentes : décrire
+l'image *point par point*, ou la décrire *par des objets géométriques*.
+
+### Les images matricielles
+
+::: {.definition #def:num-matricielle title="Image matricielle"}
+Une [image matricielle]{.defi} est décrite par un tableau
+rectangulaire (une matrice) dont chaque case, appelée [pixel]{.defi}
+(de l'anglais *picture element*), contient une couleur. La
+[définition]{.defi} de l'image est le nombre de pixels, souvent donné
+sous la forme « largeur $\times$ hauteur ».
+:::
+
+::: {#fig:num-matricielle}
+![](figures/numeration/image-matricielle.jpg){width=75%}
+
+En agrandissant une image matricielle, on finit par voir les pixels, des carrés de couleur uniforme. Source : Ivanoff, « DigitalPicture.jpg », *Wikimedia Commons*.
+:::
+
+La taille des données d'une image matricielle dépend du nombre de bits
+utilisés pour décrire la couleur de chaque pixel, ce qu'on appelle la
+[profondeur]{.defi} de l'image :
+
+* pour une image en noir et blanc, $1$ bit par pixel suffit ;
+* pour une image en $256$ tons de gris, il faut $8$ bits, soit
+  $1$ octet par pixel ;
+* pour une image en couleurs RVB (définition \ref{def:num-rvb}), il faut
+  $3$ octets par pixel ; on ajoute parfois un quatrième octet, la
+  composante *alpha*, qui décrit la transparence.
+
+::: {.example #ex:num-taille-image title="La taille d'une photo"}
+Un téléphone prend des photos de $4000 \times 3000$ pixels, soit
+$12$ millions de pixels (« $12$ mégapixels »). En couleurs RVB, sans
+compression, les données occupent
+$$
+  4000 \times 3000 \times 3 = \num{36000000} \text{ octets},
+$$
+soit $36$ Mo. Pourtant, le fichier JPEG produit par le téléphone n'en
+occupe généralement que $3$ à $5$. La différence est due à la
+compression, que nous décrirons plus bas.
+:::
+
+Un fichier d'image matricielle comprend un [en-tête]{.defi}, qui
+précise notamment les dimensions de l'image et la façon dont les
+données sont encodées, suivi des [données]{.defi} elles-mêmes. L'en-tête
+peut aussi contenir des [métadonnées]{.defi} : la date, le modèle de
+l'appareil et, souvent, les coordonnées GPS du lieu de la prise de vue.
+Les formats les plus connus sont BMP (*bitmap*, sans compression), PNG
+(*Portable Network Graphics*, avec compression sans perte) et JPEG
+(*Joint Photographic Experts Group*, avec compression avec perte).
+
+::: {.example #ex:num-pbm title="Une image écrite à la main"}
+La famille de formats Netpbm, créée dans les années 1980, permet
+d'écrire une image dans un simple fichier texte. Le fichier suivant,
+que l'on peut taper dans un bloc-notes et enregistrer sous le nom
+`visage.pbm`, décrit une image en noir et blanc de $10 \times 9$ pixels.
+La première ligne, `P1`, est l'en-tête qui annonce le format ; la
+deuxième donne la largeur et la hauteur ; viennent ensuite les pixels,
+ligne par ligne, $1$ pour noir et $0$ pour blanc.
+
+```text
+P1
+10 9
+0 0 0 0 0 0 0 0 0 0
+0 0 1 1 0 0 1 1 0 0
+0 0 1 1 0 0 1 1 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 1 0 0 0 0 0 0 1 0
+0 0 1 0 0 0 0 1 0 0
+0 0 0 1 1 1 1 0 0 0
+0 0 0 0 0 0 0 0 0 0
+```
+
+Le logiciel libre GIMP, entre autres, ouvre ce fichier et affiche
+l'image de la figure \ref{fig:num-pixels}. Le format `P3` fonctionne de
+la même façon en couleurs : chaque pixel y est décrit par trois entiers
+de $0$ à $255$, ses composantes RVB (exercice \ref{exo:num-python-ppm}).
+:::
+
+::: {#fig:num-pixels}
+![](figures/tikz/fig-num-pixels.tikz)
+
+L'image décrite par le fichier `visage.pbm` de l'exemple \ref{ex:num-pbm}, agrandie : chaque case est un pixel.
+:::
+
+### La compression
+
+*Compresser* une image, c'est la décrire avec moins de bits que la
+description pixel par pixel. On distingue deux sortes de compression.
+
+La [compression sans perte]{.defi} permet de retrouver l'image
+d'origine exactement. Elle exploite les régularités des données. L'idée
+la plus simple, le *codage par plages* (*run-length encoding*),
+remplace une suite de pixels identiques par leur nombre. La ligne
+$$
+  \texttt{0000000000000111111000000000}
+$$
+de $28$ pixels peut s'écrire « $13$ blancs, $6$ noirs, $9$ blancs ».
+Cette méthode est très efficace pour un logo ou une capture d'écran,
+qui comportent de grandes plages de couleur uniforme, et beaucoup moins
+pour une photo, où deux pixels voisins sont rarement identiques. Le
+format PNG utilise des méthodes plus raffinées, mais fondées sur la
+même idée : repérer et abréger les répétitions.
+
+La [compression avec perte]{.defi} accepte de modifier légèrement
+l'image, en éliminant des détails que l'œil remarque peu. Le format
+JPEG découpe l'image en blocs de $8 \times 8$ pixels et décrit chaque
+bloc comme une combinaison de motifs plus ou moins fins, à l'aide d'une
+transformation mathématique voisine des séries de Fourier. L'œil étant
+peu sensible aux variations très fines, on conserve avec précision les
+coefficients des motifs grossiers, et on arrondit fortement, voire on
+élimine, ceux des motifs fins. Un bloc de couleur presque uniforme se
+décrit alors avec très peu d'information, alors qu'un bloc qui contient
+un contour net en exige davantage. On obtient couramment un rapport de
+compression de $10$ pour $1$ sans perte de qualité visible ; à des taux
+plus élevés, les blocs de $8 \times 8$ pixels deviennent apparents,
+comme des « artefacts » autour des contours. Le format JPEG convient
+donc aux photos, mais mal aux images qui comportent du texte ou des
+traits nets, pour lesquelles on préfère PNG.
+
+### Les images vectorielles
+
+::: {.definition #def:num-vectorielle title="Image vectorielle"}
+Une [image vectorielle]{.defi} est décrite par une liste d'objets
+géométriques (points, segments, cercles, courbes, polygones, textes),
+accompagnés de leurs caractéristiques : position, dimensions, couleur et
+épaisseur du trait, couleur de remplissage.
+:::
+
+Une image vectorielle ne contient aucun pixel : c'est une *recette* que
+le logiciel exécute au moment de l'affichage, en calculant quels pixels
+de l'écran colorer. Ce calcul s'appelle le *rendu*, ou la
+*matricialisation*. Comme il est refait à chaque affichage, à la taille
+demandée, l'image peut être agrandie autant qu'on le veut sans perte de
+qualité : un cercle reste un cercle parfait.
+
+::: {#fig:num-vectorielle}
+![](figures/tikz/fig-num-vectorielle.tikz)
+
+Une image vectorielle très simple : deux cercles et un segment.
+:::
+
+L'image de la figure \ref{fig:num-vectorielle} est décrite, en TikZ,
+le langage graphique utilisé pour les figures de ce livre, par les
+trois lignes suivantes :
+
+```text
+\draw[very thick, red] (0,0) circle (1cm);
+\draw[very thick, blue] (1,0) -- (2,0);
+\draw[very thick, green!60!black, fill=black!30] (2.5,0) circle (0.5cm);
+```
+
+Sur le Web, le format vectoriel standard est SVG (*Scalable Vector
+Graphics*). C'est lui aussi un fichier texte, que l'on peut écrire à la
+main et ouvrir dans n'importe quel navigateur :
+
+```{.html caption="La même image au format SVG. L'axe des ordonnées est orienté vers le bas, et les unités sont des pixels."}
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">
+  <circle cx="100" cy="100" r="50" stroke="red"
+          stroke-width="4" fill="none"/>
+  <line x1="150" y1="100" x2="200" y2="100"
+        stroke="blue" stroke-width="4"/>
+  <circle cx="225" cy="100" r="25" stroke="#008000"
+          stroke-width="4" fill="#B3B3B3"/>
+</svg>
+```
+
+On remarque au passage les codes de couleur hexadécimaux de la
+section \ref{sec:num-couleurs}. Le fichier SVG occupe quelques centaines
+d'octets, quelle que soit la taille à laquelle on affiche l'image. Les
+formats PDF et EPS sont aussi vectoriels, même s'ils peuvent contenir
+des images matricielles : c'est le cas de la figure
+\ref{fig:num-matricielle} dans la version PDF de ce livre.
+
+::: {.remark #rem:num-polices title="Les lettres que vous lisez sont des images vectorielles"}
+Les polices de caractères modernes (TrueType, OpenType) décrivent chaque
+lettre par son contour, formé de segments et de *courbes de Bézier*,
+des courbes paramétrées polynomiales de degré $2$ ou $3$ définies par
+quelques points de contrôle. C'est ce qui permet d'afficher le même
+texte, avec la même netteté, en petits caractères sur un téléphone et
+en lettres géantes sur une affiche. Le logiciel de dessin vectoriel
+libre Inkscape permet de manipuler ces points de contrôle et d'en
+observer l'effet.
+:::
+
+Les deux familles se prêtent différemment aux transformations
+géométriques du chapitre \ref{chap:transformations}. Pour appliquer une
+transformation affine à une image vectorielle, il suffit de
+l'appliquer aux points qui définissent ses objets : le résultat est
+exact. Pour une image matricielle, il faut *rééchantillonner* :
+chaque pixel de l'image d'arrivée provient d'un point de l'image de
+départ qui ne tombe généralement pas au centre d'un pixel, et dont il
+faut estimer la couleur à partir de ses voisins. Faire tourner une photo
+de quelques degrés, puis la remettre droite, la rend légèrement floue.
+
+::: {#tab:num-comparaison}
+Les images matricielles et vectorielles en résumé.
+
+| | Image matricielle | Image vectorielle |
+|:--|:--|:--|
+| Description | un tableau de pixels | une liste d'objets géométriques |
+| Agrandissement | les pixels deviennent visibles | aucune perte de qualité |
+| Taille du fichier | dépend de la définition | dépend du nombre d'objets |
+| Usages | photos, images numérisées | logos, plans, schémas, polices |
+| Formats | BMP, PNG, JPEG, GIF | SVG, PDF, EPS |
+| Logiciels | GIMP, Photoshop | Inkscape, Illustrator, GeoGebra, TikZ |
+:::
+
+Le choix dépend donc de la nature de l'image. Une photo n'a pas de
+description géométrique simple, et l'on ne peut que l'échantillonner :
+c'est le domaine des images matricielles. Un logo, un plan ou une figure
+géométrique sont, par nature, faits d'objets géométriques : les décrire
+par des pixels serait à la fois plus lourd et moins précis. Pour les
+enseignants de mathématiques, il y a là une conséquence pratique : les
+figures produites avec GeoGebra et destinées à un document imprimé
+gagnent à être exportées en SVG ou en PDF plutôt qu'en PNG.
+
+## Exercices {.unnumbered .exercices}
+
+:::: {.exercice #exo:num-binaire-decimal}
+Chacune des chaînes de $8$ bits suivantes est l'écriture en base deux
+d'un entier compris entre $0$ et $255$. Trouver cet entier.
+
+a) `00010000`
+b) `10101010`
+c) `00001111`
+d) `11111011`
+
+::: {.solution}
+a) $16$
+b) $128 + 32 + 8 + 2 = 170$
+c) $8 + 4 + 2 + 1 = 15$
+d) $255 - 4 = 251$
+:::
+::::
+
+:::: {.exercice #exo:num-decimal-binaire}
+Écrire chacun des entiers suivants sous la forme d'une chaîne de $8$
+bits.
+
+a) $0$
+b) $21$
+c) $144$
+d) $251$
+
+::: {.solution}
+a) `00000000`
+b) $21 = 16 + 4 + 1$ : `00010101`
+c) $144 = 128 + 16$ : `10010000`
+d) `11111011`
+:::
+::::
+
+:::: {.exercice #exo:num-decimal-hexa}
+Écrire en base seize les nombres suivants, donnés en base dix.
+
+a) $10$
+b) $100$
+c) $243$
+d) $\num{9999}$
+
+::: {.solution}
+a) `A`
+b) $100 = 6 \times 16 + 4$ : `64`
+c) $243 = 15 \times 16 + 3$ : `F3`
+d) $\num{9999} = 2 \times 4096 + 7 \times 256 + 0 \times 16 + 15$ : `270F`
+:::
+::::
+
+:::: {.exercice #exo:num-hexa-decimal}
+Écrire en base dix les nombres suivants, donnés en base seize.
+
+a) `123`
+b) `1AC`
+c) `ABBA`
+d) `9C9A`
+
+::: {.solution}
+a) $256 + 2 \times 16 + 3 = 291$
+b) $256 + 10 \times 16 + 12 = 428$
+c) $10 \times 4096 + 11 \times 256 + 11 \times 16 + 10 = \num{43962}$
+d) $9 \times 4096 + 12 \times 256 + 9 \times 16 + 10 = \num{40090}$
+:::
+::::
+
+:::: {.exercice #exo:num-regroupement}
+On utilise la proposition \ref{prop:num-regroupement}.
+
+a) Écrire $(1011\,0110\,1110)_2$ en base huit et en base seize, sans
+   passer par la base dix.
+b) Écrire $(\mathrm{7EA})_{16}$ en base deux, puis en base huit.
+c) Pourquoi ne peut-on pas convertir aussi simplement de la base deux à
+   la base dix ? Peut-on convertir par regroupement de la base trois à
+   la base neuf ?
+
+::: {.solution}
+a) Par blocs de $3$ : $101\,101\,101\,110$, soit $(5556)_8$. Par blocs
+   de $4$ : $1011\,0110\,1110$, soit $(\mathrm{B6E})_{16}$.
+b) $(\mathrm{7EA})_{16} = (0111\,1110\,1010)_2$. En regroupant par $3$,
+   $(011\,111\,101\,010)_2 = (3752)_8$ ; c'est l'année $2026$
+   (exemple \ref{ex:num-2026}).
+c) Parce que $10$ n'est pas une puissance de $2$ : un chiffre décimal ne
+   correspond pas à un nombre entier de bits. En revanche, $9 = 3^2$, et
+   la preuve de la proposition \ref{prop:num-regroupement} s'adapte
+   mot pour mot : chaque chiffre en base neuf correspond à un bloc de
+   deux chiffres en base trois.
+:::
+::::
+
+:::: {.exercice #exo:num-taille-hexa}
+Combien d'octets faut-il pour stocker un nombre écrit avec $16$ chiffres
+hexadécimaux ? Combien de valeurs différentes ces chiffres
+permettent-ils de représenter ?
+
+::: {.solution}
+Chaque chiffre hexadécimal correspond à $4$ bits : il faut
+$16 \times 4 = 64$ bits, soit $8$ octets. On peut représenter
+$16^{16} = 2^{64} \approx \num{1.8e19}$ valeurs.
+:::
+::::
+
+:::: {.exercice #exo:num-chiffres}
+On utilise la formule $\lfloor \log_b n \rfloor + 1$ donnant le nombre
+de chiffres de $n$ en base $b$.
+
+a) Combien de chiffres faut-il pour écrire $10^{100}$ en base deux ? en
+   base seize ?
+b) Montrer qu'un entier écrit en base dix avec $k$ chiffres s'écrit en
+   base deux avec au plus $\lfloor k \log_2 10 \rfloor + 1$ bits.
+
+::: {.solution}
+a) Le nombre de chiffres est $\lfloor \log_b 10^{100} \rfloor + 1$. En
+   base deux : $\lfloor 100 \log_2 10 \rfloor + 1 = \lfloor \num{332.19}
+   \rfloor + 1 = 333$. En base seize : $\lfloor 100 \log_{16} 10
+   \rfloor + 1 = \lfloor \num{83.05} \rfloor + 1 = 84$.
+b) Si $n$ a $k$ chiffres en base dix, alors $n < 10^k$, d'où
+   $\log_2 n < k \log_2 10$, et le nombre de bits,
+   $\lfloor \log_2 n \rfloor + 1$, est au plus
+   $\lfloor k \log_2 10 \rfloor + 1$.
+:::
+::::
+
+:::: {.exercice #exo:num-divisibilite}
+Cet exercice utilise les congruences de la section
+\ref{sec:E-congruences}.
+
+a) Montrer qu'un entier est divisible par $8$ si et seulement si les
+   trois derniers chiffres de son écriture binaire sont nuls.
+b) Montrer qu'un entier est divisible par $15$ si et seulement si la
+   somme de ses chiffres hexadécimaux est divisible par $15$. Quelle
+   règle de la base dix cette propriété généralise-t-elle ?
+c) Le nombre $(\mathrm{ABBA})_{16}$ est-il divisible par $3$ ? par $5$ ?
+
+::: {.solution}
+a) Si $n = \sum c_i 2^i$, tous les termes avec $i \geq 3$ sont
+   divisibles par $8$, donc $n \equiv (c_2 c_1 c_0)_2 \pmod 8$. Or
+   $(c_2 c_1 c_0)_2$ est compris entre $0$ et $7$ : il est divisible
+   par $8$ si et seulement s'il est nul.
+b) Comme $16 \equiv 1 \pmod{15}$, on a $16^i \equiv 1$ pour tout $i$,
+   d'où $n = \sum c_i 16^i \equiv \sum c_i \pmod{15}$. C'est la
+   généralisation de la preuve par neuf : en base $b$, un entier est
+   congru à la somme de ses chiffres modulo $b - 1$.
+c) La somme des chiffres est $10 + 11 + 11 + 10 = 42 \equiv 12 \pmod{15}$.
+   Comme $3$ et $5$ divisent $15$, on a aussi $n \equiv 42 \pmod 3$ et
+   $n \equiv 42 \pmod 5$, soit $n \equiv 0 \pmod 3$ et
+   $n \equiv 2 \pmod 5$ : $n$ est divisible par $3$ mais pas par $5$.
+   En effet, $\num{43962} = 3 \times \num{14654}$.
+:::
+::::
+
+:::: {.exercice #exo:num-complement}
+On travaille sur $8$ bits, en complément à deux.
+
+a) Écrire $5$, $-5$, $-1$ et $-100$.
+b) Vérifier sur un exemple que pour obtenir $-x$, on peut inverser tous
+   les bits de $x$ puis ajouter $1$. Justifier cette règle.
+c) Effectuer l'addition binaire $5 + (-5)$ et expliquer ce qu'il advient
+   de la retenue.
+d) Quel résultat donne $127 + 1$ ? Interpréter.
+
+::: {.solution}
+a) $5$ : `00000101` ; $-5 \equiv 251$ : `11111011` ; $-1 \equiv 255$ :
+   `11111111` ; $-100 \equiv 156$ : `10011100`.
+b) Inverser les bits de $5$ donne `11111010`, soit $250$, et $250 + 1 =
+   251$. En général, $x$ et la chaîne obtenue en inversant ses bits
+   ont pour somme `11111111`, soit $255 = 2^8 - 1$. Cette chaîne vaut
+   donc $255 - x$, et en ajoutant $1$ on obtient $256 - x \equiv -x
+   \pmod{256}$.
+c) `00000101` $+$ `11111011` $=$ `100000000`, soit $256$ : la retenue
+   déborde à gauche et est perdue, et il reste `00000000`, c'est-à-dire
+   $0$. C'est exactement le calcul modulo $256$.
+d) $127 + 1 = 128$ s'écrit `10000000`, qui représente $-128$ : deux
+   nombres positifs donnent une somme négative. C'est un dépassement de
+   capacité.
+:::
+::::
+
+:::: {.exercice #exo:num-patriot}
+On reprend la remarque \ref{rem:num-patriot}. On suppose que l'ordinateur
+du Patriot conserve $\num{0.1}$ en ne gardant que les $23$ premiers bits
+après la virgule de son développement binaire, et en tronquant le
+reste.
+
+a) À l'aide du développement $\num{0.1} = (0{,}0\,0011\,0011\ldots)_2$,
+   montrer que l'erreur commise est
+   $\num{0.1} \cdot 2^{-20} \approx \num{9.5e-8}$.
+b) Quelle est l'erreur accumulée sur l'horloge après $100$ heures de
+   fonctionnement ?
+c) Un Scud se déplace à environ $\num{1676}$ mètres par seconde. De
+   combien de mètres la position prédite est-elle erronée ?
+
+::: {.solution}
+a) Le développement est périodique, de période `0011`, à partir du
+   deuxième bit ; tronquer après $23$ bits revient à éliminer la partie
+   qui suit le bit de rang $23$. Or la suite des bits à partir du rang
+   $24$ est `0011 0011…`, qui est celle de $\num{0.1}$ à partir du rang
+   $4$ ; décaler de $20$ rangs divise par $2^{20}$. L'erreur est donc
+   $\num{0.1} \times 2^{-20} \approx \num{9.54e-8}$ seconde.
+b) En $100$ heures, il y a $100 \times 3600 \times 10 = \num{3600000}$
+   dixièmes de seconde, d'où une erreur de
+   $\num{3600000} \times \num{9.54e-8} \approx \num{0.34}$ seconde.
+c) $\num{0.34} \times \num{1676} \approx 575$ mètres.
+:::
+::::
+
+:::: {.exercice #exo:num-couleurs}
+On utilise les codes de couleur de la section \ref{sec:num-couleurs}.
+
+a) Quelles couleurs sont décrites par les codes `#00FF00`, `#000080`,
+   `#FFC0CB` et `#C0C0C0` ?
+b) Donner le code hexadécimal de la couleur RVB $(255, 165, 0)$.
+c) Donner le code de la couleur complémentaire de `#1C3F6E`.
+d) Combien de couleurs peut-on écrire avec la notation abrégée à trois
+   chiffres, comme `#F80` ?
+e) Une « palette » de $256$ couleurs, utilisée par le format GIF,
+   associe à chaque pixel le *numéro* d'une couleur plutôt que la
+   couleur elle-même. Combien d'octets économise-t-on ainsi pour une
+   image de $640 \times 480$ pixels, en tenant compte de la place
+   occupée par la palette ?
+
+::: {.solution}
+a) `#00FF00` est le vert pur ; `#000080` un bleu foncé (le *navy* ou
+   bleu marine) ; `#FFC0CB` beaucoup de rouge et une quantité égale,
+   assez grande, de vert et de bleu : un rose pâle ; `#C0C0C0` un gris
+   clair (l'*argent*).
+b) $255 = $ `FF`, $165 = 10 \times 16 + 5 = $ `A5`, $0 = $ `00` :
+   `#FFA500`, l'orange.
+c) $255 - 28 = 227 = $ `E3`, $255 - 63 = 192 = $ `C0`,
+   $255 - 110 = 145 = $ `91` : `#E3C091`, un beige orangé.
+d) $16^3 = \num{4096}$ couleurs.
+e) Sans palette, $640 \times 480 \times 3 = \num{921600}$ octets. Avec
+   palette, $640 \times 480 \times 1 = \num{307200}$ octets pour les
+   pixels, plus $256 \times 3 = 768$ octets pour la palette, soit
+   $\num{307968}$ octets. On économise $\num{613632}$ octets, soit
+   environ deux tiers.
+:::
+::::
+
+:::: {.exercice #exo:num-chmod}
+On utilise les permissions Unix décrites à la section
+\ref{sec:num-octal-hexa}.
+
+a) Que signifie la commande `chmod 640 notes.txt` ?
+b) Quelle commande donne au propriétaire tous les droits, et aucun droit
+   à quiconque d'autre ?
+c) Combien de combinaisons de permissions différentes existe-t-il ?
+
+::: {.solution}
+a) $(640)_8 = (110\,100\,000)_2$ : le propriétaire peut lire et écrire
+   (`rw-`), le groupe peut seulement lire (`r--`), les autres n'ont
+   aucun droit (`---`).
+b) `chmod 700`.
+c) $2^9 = 512$, soit les nombres octaux de $000$ à $777$.
+:::
+::::
+
+:::: {.exercice #exo:num-utf8}
+On utilise le gabarit de la définition \ref{def:num-utf8}.
+
+a) Encoder en UTF-8 les caractères « ç » (`U+00E7`), « « » (`U+00AB`)
+   et « œ » (`U+0153`). Donner le résultat en binaire et en
+   hexadécimal.
+b) Décoder la suite d'octets `43 61 66 C3 A9`.
+c) Combien d'octets occupe la phrase « Ça va? » en UTF-8 ? en
+   Windows-1252 ?
+d) Un texte UTF-8 contenant le mot « garçon » est lu comme du
+   Windows-1252. Qu'affiche-t-on ?
+e) Combien de bits utiles transporte un caractère de $4$ octets ?
+   Expliquer pourquoi l'espace des points de code d'Unicode, qui va
+   jusqu'à `U+10FFFF`, tient dans ce gabarit.
+
+::: {.solution}
+a) « ç » : $231 = (000\,1110\,0111)_2$, réparti en `00011` et `100111`,
+   d'où `11000011 10100111`, soit `C3 A7`. « « » : $171 =
+   (000\,1010\,1011)_2$, d'où `11000010 10101011`, soit `C2 AB`.
+   « œ » : $339 = (001\,0101\,0011)_2$, réparti en `00101` et `010011`,
+   d'où `11000101 10010011`, soit `C5 93`.
+b) `43`, `61` et `66` sont des caractères ASCII : « C », « a », « f ».
+   `C3 A9` est « é » (exemple \ref{ex:num-utf8}). On lit « Café ».
+c) « Ç » occupe $2$ octets, les cinq autres caractères (« a », l'espace,
+   « v », « a », « ? ») un seul : $7$ octets en UTF-8, contre $6$ en
+   Windows-1252.
+d) « ç » est `C3 A7`, lu comme « Ã » et « § » : on affiche « garÃ§on ».
+e) $3 + 6 + 6 + 6 = 21$ bits, soit $2^{21} = \num{2097152}$ valeurs. Or
+   `10FFFF` $= \num{1114111} < 2^{21}$ : il s'écrit sur $21$ bits.
+:::
+::::
+
+:::: {.exercice #exo:num-unites}
+On distingue soigneusement les préfixes décimaux et binaires, ainsi que
+les bits et les octets.
+
+a) Un disque dur est vendu comme un disque de $2$ To. Quelle capacité
+   Windows affichera-t-il ?
+b) Combien de temps faut-il au minimum pour télécharger un film de
+   $4$ Go avec une connexion de $50$ Mbit/s ?
+c) Une clé USB de « $64$ Go » contient-elle assez d'espace pour
+   $\num{10000}$ photos de $\num{4.5}$ Mo chacune ?
+d) Pour quelle puissance $k$ l'écart entre $2^{10k}$ et $10^{3k}$
+   dépasse-t-il $\SI{20}{\percent}$ ?
+
+::: {.solution}
+a) $\frac{2 \times 10^{12}}{2^{30}} \approx \num{1862.6}$ : Windows
+   affiche environ $\num{1862}$ « Go », ou $\num{1.82}$ « To ».
+b) $4$ Go $= 32 \times 10^9$ bits, et
+   $\frac{32 \times 10^9}{50 \times 10^6} = 640$ secondes, soit un peu
+   plus de $10$ minutes.
+c) Les photos occupent $\num{45000}$ Mo, soit $45$ Go : oui, avec une
+   bonne marge.
+d) L'écart vaut $\big(\frac{1024}{1000}\big)^k - 1$. On cherche
+   $\num{1.024}^k > \num{1.2}$, soit
+   $k > \frac{\ln \num{1.2}}{\ln \num{1.024}} \approx \num{7.7}$ : à
+   partir de $k = 8$, les yottaoctets ($10^{24}$) et les yobioctets
+   ($2^{80}$), l'écart dépasse $\SI{20}{\percent}$ ($\SI{20.9}{\percent}$).
+:::
+::::
+
+:::: {.exercice #exo:num-images}
+Pour chaque type d'image décrit ci-dessous, calculer la taille des
+données, en octets, d'une image de $1024 \times 1280$ pixels.
+
+a) Une image en noir et blanc.
+b) Une image en $256$ tons de gris.
+c) Une image en couleurs RVB, où chaque composante peut prendre $256$
+   valeurs.
+d) L'image de la question c), après une compression de rapport $4 : 1$.
+
+::: {.solution}
+L'image compte $1024 \times 1280 = \num{1310720}$ pixels.
+
+a) Un bit par pixel : $\num{1310720}$ bits, soit $\num{163840}$ octets.
+b) Comme $256 = 2^8$, un octet par pixel : $\num{1310720}$ octets.
+c) Trois octets par pixel : $\num{3932160}$ octets.
+d) $\num{3932160} \div 4 = \num{983040}$ octets.
+:::
+::::
+
+:::: {.exercice #exo:num-rle}
+On compresse les lignes d'une image en noir et blanc par codage par
+plages : chaque ligne est décrite par la longueur de ses plages
+successives, en commençant toujours par une plage de pixels blancs
+(éventuellement de longueur nulle).
+
+a) Coder la ligne `0000111111110000000000011`.
+b) Décoder la ligne « $0, 3, 5, 2$ ».
+c) Donner un exemple de ligne de $16$ pixels pour laquelle le codage par
+   plages est inefficace.
+
+::: {.solution}
+a) $4$ blancs, $8$ noirs, $11$ blancs, $2$ noirs : « $4, 8, 11, 2$ ».
+b) La ligne commence par $0$ blanc : `1110000011`.
+c) Une ligne qui alterne : `0101010101010101`, codée
+   « $1, 1, 1, \dots, 1$ », par $16$ nombres, ce qui est plus long que la
+   ligne elle-même.
+:::
+::::
+
+:::: {.exercice #exo:num-matricielle-vectorielle}
+Répondre en quelques phrases.
+
+a) Quelle est la différence entre une image vectorielle et une image
+   matricielle ? Donner deux exemples d'usage de chacune.
+b) Pourquoi une image au format BMP est-elle plus volumineuse, à
+   définition égale, qu'une image au format JPEG ?
+c) Une figure géométrique conçue dans GeoGebra doit être imprimée sur
+   une affiche de $1$ mètre de large. Faut-il l'exporter en PNG ou en
+   SVG ? Pourquoi ?
+
+::: {.solution}
+a) Une image matricielle est décrite pixel par pixel ; une image
+   vectorielle, par des objets géométriques et leurs caractéristiques.
+   L'image vectorielle est recalculée à chaque affichage et peut être
+   agrandie sans perte de qualité, contrairement à l'image matricielle.
+   Exemples : photos et images numérisées (matricielles) ; logos, plans,
+   figures géométriques, polices de caractères (vectorielles).
+b) Le format BMP stocke les données sans compression : chaque pixel
+   occupe le même nombre de bits. Le format JPEG utilise une compression
+   avec perte, qui décrit chaque bloc de $8 \times 8$ pixels par ses
+   motifs grossiers et élimine une partie des détails fins, peu visibles
+   à l'œil.
+c) En SVG : la figure est faite d'objets géométriques, et une image
+   vectorielle s'agrandit sans perte. Une image PNG assez fine pour une
+   affiche serait très volumineuse, et ses contours paraîtraient
+   crénelés à une définition plus faible.
+:::
+::::
+
+:::: {.exercice .python #exo:num-python-base}
+On programme les deux conversions de la section
+\ref{sec:num-positionnelle}.
+
+a) Écrire une fonction `ecrire(n, b)` qui renvoie la liste des chiffres
+   de l'entier $n \geq 0$ en base $b$, à l'aide de
+   l'algorithme \ref{alg:num-divisions}.
+b) Écrire la fonction réciproque `lire(chiffres, b)`, à l'aide du
+   schéma de Horner.
+c) Vérifier les deux fonctions sur les écritures de $2026$ en bases
+   $2$, $8$ et $16$, et les comparer avec `bin`, `oct` et `hex`.
+
+::: {.solution}
+```python
+def ecrire(n, b):
+    if n == 0:
+        return [0]
+    chiffres = []
+    while n > 0:
+        n, r = divmod(n, b)      # division euclidienne
+        chiffres.append(r)
+    return chiffres[::-1]        # restes lus du dernier au premier
+
+def lire(chiffres, b):
+    n = 0
+    for c in chiffres:
+        n = n * b + c            # schéma de Horner
+    return n
+
+for b in (2, 8, 16):
+    print(b, ecrire(2026, b), lire(ecrire(2026, b), b))
+print(bin(2026), oct(2026), hex(2026))
+```
+On obtient `[1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0]`, `[3, 7, 5, 2]` et
+`[7, 14, 10]`, c'est-à-dire `0b11111101010`, `0o3752` et `0x7ea`.
+:::
+::::
+
+:::: {.exercice .python #exo:num-python-utf8}
+Écrire une fonction `utf8(p)` qui renvoie la liste des octets de
+l'encodage UTF-8 du point de code `p`, en appliquant le gabarit de la
+définition \ref{def:num-utf8}. La comparer avec la méthode `encode` sur
+les caractères `"A"`, `"é"`, `"€"` et `chr(0x1F600)`.
+
+::: {.solution}
+Les opérations `p >> k` (décalage de $k$ bits vers la droite, soit le
+quotient par $2^k$) et `p & 0b111111` (les $6$ derniers bits, soit le
+reste modulo $64$) extraient les blocs de bits.
+```python
+def utf8(p):
+    if p < 0x80:
+        return [p]
+    if p < 0x800:
+        return [0b11000000 | (p >> 6),
+                0b10000000 | (p & 0b111111)]
+    if p < 0x10000:
+        return [0b11100000 | (p >> 12),
+                0b10000000 | ((p >> 6) & 0b111111),
+                0b10000000 | (p & 0b111111)]
+    return [0b11110000 | (p >> 18),
+            0b10000000 | ((p >> 12) & 0b111111),
+            0b10000000 | ((p >> 6) & 0b111111),
+            0b10000000 | (p & 0b111111)]
+
+for c in ["A", "é", "€", chr(0x1F600)]:
+    print(c, bytes(utf8(ord(c))).hex(" "), c.encode("utf-8").hex(" "))
+```
+:::
+::::
+
+:::: {.exercice .python #exo:num-python-ppm}
+Le format PPM « texte » (en-tête `P3`) décrit une image en couleurs :
+la première ligne est `P3`, la deuxième donne la largeur et la hauteur,
+la troisième la valeur maximale d'une composante (ici $255$), puis
+viennent les composantes R, V et B de chaque pixel, ligne par ligne.
+
+a) Écrire un programme qui produit un fichier `degrade.ppm` de
+   $256 \times 256$ pixels, où le pixel de la colonne $x$ et de la ligne
+   $y$ a pour couleur $(x, y, 128)$. Ouvrir le fichier avec GIMP.
+b) Quelle est la taille du fichier produit ? La comparer avec la taille
+   des données brutes, $256 \times 256 \times 3$ octets, et expliquer
+   l'écart.
+
+::: {.solution}
+a)
+```python
+with open("degrade.ppm", "w") as f:
+    f.write("P3\n256 256\n255\n")
+    for y in range(256):
+        for x in range(256):
+            f.write(f"{x} {y} 128\n")
+```
+b) Les données brutes occupent $\num{196608}$ octets. Le fichier texte
+   en occupe $\num{730127}$, près de quatre fois plus : chaque composante
+   y est écrite en caractères ASCII, avec jusqu'à $3$ chiffres et un
+   séparateur, au lieu d'un seul octet. C'est le prix de la lisibilité.
+   Le format binaire `P6` stocke au contraire chaque composante sur un
+   octet.
+:::
+::::
+
+:::: {.exercice .classe #exo:reflexion-ch6}
+Ce chapitre répond à une question que les élèves posent souvent :
+comment l'information est-elle stockée dans un ordinateur ?
+
+a) Relever trois notions du programme du secondaire [@PDA2016] qui
+   interviennent dans ce chapitre, et préciser le rôle de chacune.
+b) Un élève affirme : « Un ordinateur, c'est juste des 0 et des 1,
+   parce que le courant passe ou ne passe pas. » Rédiger une réponse de
+   quelques lignes, adaptée à un élève de quatrième secondaire, qui
+   nuance cette affirmation sans la rejeter.
+c) Concevoir les grandes lignes d'une activité d'une période qui amène
+   les élèves à découvrir la notion de base de numération à partir des
+   codes de couleur du Web.
+
+::: {.solution}
+Plusieurs réponses sont possibles ; en voici une.
+
+a) La *notation exponentielle et les puissances* : elles sont au cœur de
+   la numération positionnelle et des unités de stockage
+   ($2^{10}$, $10^3$). Le *dénombrement* (principe multiplicatif) : il
+   donne le nombre de valeurs représentables avec $n$ bits, ou le nombre
+   de couleurs RVB. Les *fonctions exponentielles et logarithmiques*
+   (cinquième secondaire, TS et SN) : elles donnent le nombre de
+   chiffres d'un entier dans une base, le nombre de bits stockés dans
+   une cellule flash et décrivent la croissance des capacités de
+   stockage. On pourrait ajouter les *fractions et leur développement
+   décimal*, à propos de l'arrondi de $\num{0.1}$.
+b) « Ton idée est bonne, mais incomplète. Dans un circuit, on ne
+   regarde pas si le courant passe, mais si la tension est basse ou
+   haute ; on choisit deux niveaux très éloignés pour ne pas les
+   confondre, même s'il y a du bruit. Sur un disque, ce n'est pas du
+   courant, mais de petits aimants orientés dans un sens ou dans l'autre ;
+   sur une clé USB, des électrons emprisonnés. Et les 0 et les 1 ne
+   veulent rien dire seuls : il faut une convention, comme un code
+   secret, pour savoir si `01000001` est le nombre $65$, la lettre « A »
+   ou un morceau de couleur. »
+c) On projette des carrés colorés accompagnés de leur code
+   (`#FF0000`, `#00FF00`, `#FFFF00`, `#808080`…), et les élèves
+   formulent des hypothèses sur la signification des trois paires.
+   Ils découvrent que chaque paire va de `00` à `FF` et doivent
+   déterminer combien de valeurs cela représente. La question « que
+   vient-il après `09` ? après `0F` ? » amène à expliciter la
+   règle de position en base seize, par analogie avec l'odomètre d'une
+   voiture. On conclut par un défi : produire une couleur donnée à l'aide
+   d'un sélecteur de couleur, puis prédire le code d'une couleur sans
+   l'afficher.
+:::
+::::

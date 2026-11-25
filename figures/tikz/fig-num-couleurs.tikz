@@ -1,0 +1,13 @@
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \foreach \code/\nom [count=\i from 0] in {%
+      FF0000/rouge, 00FF00/vert, 0000FF/bleu, FFFF00/jaune,
+      00FFFF/cyan, FF00FF/magenta, 000000/noir, FFFFFF/blanc,
+      808080/gris, FF8000/orange, 800080/pourpre, 1C3F6E/{bleu du livre}} {
+    \pgfmathtruncatemacro{\col}{mod(\i,4)}
+    \pgfmathtruncatemacro{\lig}{div(\i,4)}
+    \definecolor{nuance}{HTML}{\code}
+    \fill[nuance, draw=gray!60] (3.2*\col, -2*\lig) rectangle ++(2.4, 1.1);
+    \node[font=\footnotesize\ttfamily, anchor=north] at (3.2*\col+1.2, -2*\lig-0.05) {\#\code};
+    \node[font=\scriptsize, anchor=north, gray!80!black] at (3.2*\col+1.2, -2*\lig-0.42) {\nom};
+  }
+\end{tikzpicture}

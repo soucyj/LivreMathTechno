@@ -39,6 +39,7 @@ book:
     - 03-fractales.qmd
     - 04-markov.qmd
     - 05-acp.qmd
+    - 06-numeration.qmd
   # Annexes : numérotées A, B, C, D, E (\appendix dans le PDF) ; les solutions
   # et la bibliographie suivent, sans numéro.
   appendices:

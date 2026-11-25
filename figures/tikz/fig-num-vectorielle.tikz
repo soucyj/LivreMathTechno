@@ -1,0 +1,5 @@
+\begin{tikzpicture}
+  \draw[very thick, red] (0,0) circle (1cm);
+  \draw[very thick, blue] (1,0) -- (2,0);
+  \draw[very thick, green!60!black, fill=black!30] (2.5,0) circle (0.5cm);
+\end{tikzpicture}
