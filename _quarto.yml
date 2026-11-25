@@ -40,6 +40,7 @@ book:
     - 04-markov.qmd
     - 05-acp.qmd
     - 06-numeration.qmd
+    - 07-cryptographie.qmd
   # Annexes : numérotées A, B, C, D, E (\appendix dans le PDF) ; les solutions
   # et la bibliographie suivent, sans numéro.
   appendices:

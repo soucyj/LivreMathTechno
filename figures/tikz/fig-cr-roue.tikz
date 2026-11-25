@@ -1,0 +1,18 @@
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \fill[thmboxbg] (0,0) circle (2.95);
+  \fill[white] (0,0) circle (2.3);
+  \fill[secboxbg] (0,0) circle (2.3);
+  \fill[white] (0,0) circle (1.65);
+  \draw[sectioncolor, thick] (0,0) circle (2.95) (0,0) circle (2.3) (0,0) circle (1.65);
+  \foreach \l [count=\i from 0] in {a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z} {
+    \pgfmathsetmacro{\ang}{90 - \i*360/26}
+    \draw[sectioncolor!50] (\ang+180/26:1.65) -- (\ang+180/26:2.95);
+    \node[font=\small\itshape] at (\ang:2.62) {\l};
+  }
+  \foreach \L [count=\i from 0] in {D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,A,B,C} {
+    \pgfmathsetmacro{\ang}{90 - \i*360/26}
+    \node[font=\small\sffamily\bfseries, firebrick3] at (\ang:1.97) {\L};
+  }
+  \node[font=\scriptsize, align=center] at (0,0.25) {clair : anneau extérieur};
+  \node[font=\scriptsize, align=center, firebrick3] at (0,-0.25) {chiffré : anneau intérieur};
+\end{tikzpicture}

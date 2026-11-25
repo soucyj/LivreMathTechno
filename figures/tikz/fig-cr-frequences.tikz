@@ -1,0 +1,20 @@
+\begin{tikzpicture}
+  \begin{axis}[
+    width=11.5cm, height=5.2cm, scale only axis,
+    ybar, bar width=0.28cm,
+    ymin=0, ymax=21,
+    xtick=data, symbolic x coords={e,s,n,t,i,a,r,o,u,l,d,c,p,m,g,f,v,q,b,h,x,y,j,k,z,w},
+    x tick label style={font=\small\itshape},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    ylabel={Fréquence (\%)},
+    axis line style={gray!70}, tick style={gray!70},
+    ymajorgrids, grid style={gray!18, very thin},
+    enlarge x limits=0.03,
+    nodes near coords, every node near coord/.append style={font=\tiny, rotate=90, anchor=west},
+    nodes near coords style={/pgf/number format/.cd, fixed, fixed zerofill, precision=1, use comma}]
+    \addplot[fill=steelblue4, draw=steelblue4!80!black] coordinates {
+      (e,17.6) (s,7.7) (n,7.6) (t,7.5) (i,7.2) (a,7.0) (r,6.7) (o,6.1) (u,5.7)
+      (l,5.6) (d,4.1) (c,3.7) (p,3.4) (m,2.7) (g,1.2) (f,1.2) (v,1.1) (q,1.1)
+      (b,0.9) (h,0.8) (x,0.6) (y,0.2) (j,0.2) (k,0.1) (z,0.1) (w,0.0)};
+  \end{axis}
+\end{tikzpicture}
