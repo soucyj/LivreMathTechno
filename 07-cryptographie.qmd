@@ -1,0 +1,2257 @@
+# La cryptographie {#chap:crypto}
+
+Chaque fois que nous payons en ligne, que nous consultons nos courriels
+ou que nous envoyons un message sur notre téléphone, un petit cadenas
+apparaît quelque part, et des calculs se font en silence. Ces calculs
+ont un but très ancien : permettre à deux personnes de communiquer sans
+qu'une troisième, qui écoute, puisse comprendre ce qu'elles se disent.
+Pendant des siècles, ce besoin a été celui des rois, des généraux et des
+espions. Il est aujourd'hui celui de tout le monde.
+
+L'art de cacher le sens d'un message s'appelle la *cryptographie*, et
+son histoire est une longue course entre ceux qui inventent des
+chiffrements et ceux qui les cassent. Ce chapitre suit cette course. Nous
+commencerons par les chiffrements les plus simples, ceux de César et le
+chiffre affine, qui ne demandent que de l'arithmétique modulaire et des
+fonctions du premier degré. Nous verrons comment l'*analyse des
+fréquences*, inventée au \siecle{9} par le savant Al-Kindi, permet de
+les casser, et comment Blaise de Vigenère, au \siecle{16}, a tenté d'y
+échapper. Le chiffre de Hill nous montrera que les matrices, vues au
+chapitre \ref{chap:transformations}, ont aussi leur place en
+cryptographie. Nous ferons ensuite un détour par la machine Enigma, dont
+le décryptage pendant la Seconde Guerre mondiale a donné naissance aux
+premiers ordinateurs.
+
+La seconde partie du chapitre raconte une révolution. Jusqu'en 1976,
+tout le monde pensait que deux personnes devaient partager un secret,
+la clé, *avant* de pouvoir communiquer en secret. La *cryptographie à
+clé publique* a montré que c'était faux. Nous étudierons l'échange de
+clés de Diffie et Hellman, puis le chiffrement RSA, qui repose
+directement sur le théorème d'Euler. Les résultats d'arithmétique
+utilisés (divisibilité, PGCD, algorithme d'Euclide, inverses modulaires,
+théorèmes de Fermat et d'Euler) sont rassemblés, avec leurs
+démonstrations, dans l'annexe \ref{annexe:nombres} ; nous y renverrons
+au besoin plutôt que de les répéter. Les programmes sont écrits en
+Python (annexe \ref{annexe:python}).
+
+## Le vocabulaire de la cryptologie {#sec:cr-vocabulaire}
+
+### Chiffrer, déchiffrer, décrypter
+
+La tradition veut que l'on appelle *Alice* la personne qui envoie un
+message, *Bob* celle qui le reçoit, et *Ève* l'indiscrète qui écoute
+(de l'anglais *eavesdropper*). Alice veut transmettre un message,
+appelé le [texte clair]{.defi}. Elle le transforme en un [texte
+chiffré]{.defi} (ou [cryptogramme]{.defi}), incompréhensible pour qui
+ne connaît pas le secret, et l'envoie par un canal où Ève peut le lire.
+Cette transformation est le [chiffrement]{.defi}. Bob, qui connaît le
+secret, effectue l'opération inverse, le [déchiffrement]{.defi}, et
+retrouve le texte clair. Le secret partagé par Alice et Bob est la
+[clé]{.defi}.
+
+::: {#fig:cr-schema}
+![](figures/tikz/fig-cr-schema.tikz)
+
+Le schéma d'une communication chiffrée. Alice et Bob partagent une clé secrète $K$. Ève peut intercepter le texte chiffré $c$, mais, sans la clé, elle ne devrait pas pouvoir retrouver le texte clair $m$.
+:::
+
+Ève, elle, ne connaît pas la clé. Si elle parvient tout de même à
+retrouver le texte clair, on dit qu'elle a [décrypté]{.defi} le
+message, ou qu'elle a [cassé]{.defi} le chiffrement. La
+[cryptographie]{.defi} est l'art de concevoir des chiffrements, et la
+[cryptanalyse]{.defi}, celui de les casser ; les deux forment la
+[cryptologie]{.defi}. En français, on évite le mot « crypter » et on
+parle de chiffrer ; « décrypter » n'est pas un synonyme de
+« déchiffrer », puisqu'on décrypte précisément *sans* la clé.
+
+On ne confondra pas non plus chiffrement et *code*. Un code remplace
+des mots ou des expressions entières par d'autres, à l'aide d'un
+dictionnaire : « l'aigle a atterri » pour « l'opération a réussi ».
+Un chiffrement agit sur les lettres (ou sur les bits) du message, sans
+tenir compte de son sens. C'est ce second procédé, beaucoup plus
+mathématique, qui nous intéressera.
+
+::: {.definition #def:cr-cryptosysteme title="Cryptosystème"}
+Un [cryptosystème]{.defi} est formé
+d'un ensemble $\mathcal{M}$ de textes clairs, d'un ensemble $\mathcal{C}$
+de textes chiffrés et d'un ensemble $\mathcal{K}$ de clés, ainsi que,
+pour chaque clé $K \in \mathcal{K}$, d'une fonction de chiffrement
+$E_K : \mathcal{M} \to \mathcal{C}$ et d'une fonction de déchiffrement
+$D_K : \mathcal{C} \to \mathcal{M}$ telles que
+$$
+  D_K\big(E_K(m)\big) = m \qquad \text{pour tout } m \in \mathcal{M} .
+$$
+:::
+
+La condition $D_K \circ E_K = \mathrm{id}$ exprime simplement que Bob
+doit pouvoir retrouver le message. Elle entraîne que $E_K$ est
+*injective* : deux messages différents ne peuvent pas avoir le même
+chiffré. Lorsque $\mathcal{M} = \mathcal{C}$ est un ensemble fini,
+comme ce sera souvent le cas, $E_K$ est donc une bijection, et $D_K$ est
+sa réciproque.
+
+### Le principe de Kerckhoffs
+
+Que doit-on garder secret : la méthode de chiffrement, ou seulement la
+clé ? En 1883, le linguiste et cryptographe Auguste Kerckhoffs a donné
+une réponse qui fait encore autorité [@Kerckhoffs1883] : un
+cryptosystème doit rester sûr même si l'ennemi en connaît tout, sauf la
+clé. Une méthode finit toujours par être connue (un appareil est
+capturé, un employé change de camp), alors qu'une clé se change
+facilement. Les méthodes de chiffrement utilisées aujourd'hui sur
+Internet sont d'ailleurs publiques, étudiées et attaquées par des
+chercheurs du monde entier ; c'est justement parce qu'elles ont résisté
+à ces attaques qu'on leur fait confiance.
+
+Dans tout ce chapitre, nous supposerons donc qu'Ève connaît la méthode
+utilisée et cherche la clé. Une première conséquence est immédiate :
+*il doit y avoir beaucoup de clés*. Sinon, Ève les essaie toutes, ce que
+l'on appelle une [attaque exhaustive]{.defi} (ou attaque par force
+brute). Ce n'est toutefois pas suffisant, comme nous le verrons à la
+section \ref{sec:cr-frequences}.
+
+### Des lettres aux nombres
+
+Pour faire des mathématiques avec des lettres, on les remplace par des
+nombres. Nous utiliserons la correspondance du
+tableau \ref{tab:cr-alphabet}, qui numérote les lettres à partir de $0$.
+Nous écrirons les textes clairs en minuscules et les textes chiffrés en
+majuscules. Nous ne garderons que les $26$ lettres, sans accents,
+espaces ni ponctuation : « Rendez-vous à midi ! » devient
+`rendezvousamidi`. Les espaces trahiraient la longueur des mots, ce qui
+faciliterait grandement le travail d'Ève. Les textes chiffrés sont
+souvent présentés en groupes de cinq lettres, pour faciliter leur
+lecture.
+
+::: {#tab:cr-alphabet}
+La correspondance entre les lettres et les entiers de $0$ à $25$.
+
+| $a$ | $b$ | $c$ | $d$ | $e$ | $f$ | $g$ | $h$ | $i$ | $j$ | $k$ | $l$ | $m$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| $0$ | $1$ | $2$ | $3$ | $4$ | $5$ | $6$ | $7$ | $8$ | $9$ | $10$ | $11$ | $12$ |
+| $n$ | $o$ | $p$ | $q$ | $r$ | $s$ | $t$ | $u$ | $v$ | $w$ | $x$ | $y$ | $z$ |
+| $13$ | $14$ | $15$ | $16$ | $17$ | $18$ | $19$ | $20$ | $21$ | $22$ | $23$ | $24$ | $25$ |
+:::
+
+Lorsqu'on dépasse $z$, on revient à $a$ : après $25$ vient $0$. C'est
+exactement l'arithmétique modulo $26$ (section \ref{sec:E-congruences}).
+Dans ce chapitre, sauf mention contraire, $\Z_{26}$ désigne l'ensemble
+$\{0, 1, \dots, 25\}$ muni de l'addition et de la multiplication
+modulo $26$, et l'on écrira, par exemple, $20 + 9 = 3$ dans $\Z_{26}$,
+puisque $29 \equiv 3 \pmod{26}$.
+
+::: {.secondaire #rem:cr-secondaire-horloge title="L'arithmétique de l'horloge"}
+Les élèves pratiquent l'arithmétique modulaire sans le savoir : quelle
+heure sera-t-il dans $50$ heures ? Quel jour de la semaine tombera le
+$1$\ap{er} janvier prochain ? Le passage de $z$ à $a$ dans le chiffre
+de César est de même nature, et une roue de chiffrement comme celle de
+la figure \ref{fig:cr-roue} rend la chose tangible : on la construit en
+classe avec deux disques de carton et une attache parisienne. La notion
+de reste de la division euclidienne, vue au primaire, suffit pour
+travailler ; le symbole $\equiv$ peut venir plus tard, lorsque les élèves
+en ressentent le besoin.
+:::
+
+## Les chiffrements par décalage {#sec:cr-cesar}
+
+### Le chiffre de César
+
+L'historien romain Suétone rapporte que Jules César, dans sa
+correspondance privée, remplaçait chaque lettre par celle qui se trouve
+trois rangs plus loin dans l'alphabet : $a$ devient $D$, $b$ devient
+$E$, et ainsi de suite, jusqu'à $x$, $y$ et $z$, qui deviennent $A$,
+$B$ et $C$ [@Singh1999]. La figure \ref{fig:cr-roue} présente ce
+chiffrement sous la forme d'une roue.
+
+::: {#fig:cr-roue}
+![](figures/tikz/fig-cr-roue.tikz){width=45%}
+
+Une roue de chiffrement réglée pour le chiffre de César. Chaque lettre claire, sur l'anneau extérieur, est remplacée par la lettre chiffrée placée juste en dessous. En faisant tourner l'anneau intérieur, on obtient les $26$ décalages possibles.
+:::
+
+Avec la numérotation du tableau \ref{tab:cr-alphabet}, le chiffre de
+César est la fonction $x \mapsto x + 3$ dans $\Z_{26}$. Rien n'oblige à
+décaler de trois rangs.
+
+::: {.definition #def:cr-decalage title="Chiffrement par décalage"}
+Soit $k \in \Z_{26}$. Le [chiffrement par décalage]{.defi} de clé $k$
+remplace chaque lettre $x$ du texte clair par
+$$
+  E_k(x) = x + k \bmod 26 .
+$$
+Le déchiffrement est $D_k(y) = y - k \bmod 26$. Le chiffre de César
+correspond à $k = 3$.
+:::
+
+::: {.example #ex:cr-cesar title="Alea jacta est"}
+Chiffrons `aleajactaest` avec la clé $k = 3$. La lettre $a$ ($0$)
+devient $D$ ($3$), $l$ ($11$) devient $O$ ($14$), $e$ ($4$) devient $H$
+($7$), et ainsi de suite ; la lettre $t$ ($19$) devient $W$ ($22$). On
+obtient `DOHDMDFWDHVW`. Pour déchiffrer, Bob recule de trois rangs.
+:::
+
+On peut toujours ramener le déchiffrement à un chiffrement :
+reculer de $k$ rangs revient à avancer de $26 - k$ rangs. Un cas
+particulier amusant est $k = 13$ : comme $13 + 13 = 26 \equiv 0$,
+chiffrer deux fois redonne le texte clair. Ce chiffrement, appelé
+ROT13, sert encore sur certains forums pour masquer la réponse d'une
+devinette ou la fin d'un film.
+
+### Une attaque exhaustive
+
+Le chiffrement par décalage n'a que $26$ clés, dont une, $k = 0$, ne
+chiffre rien du tout. Ève peut donc les essayer toutes : parmi les $26$
+textes obtenus, un seul, en général, aura un sens. Sur un message assez
+long, il n'y a aucune hésitation possible.
+
+::: {.example #ex:cr-exhaustive title="Essayer toutes les clés"}
+Ève intercepte `LEELBFPKOPXLTY`. Elle recule le texte de $k$ rangs, pour
+$k = 0, 1, \dots, 25$ :
+$$
+\begin{array}{llll}
+  0 : \texttt{leelbfpkopxlty} & 7 : \texttt{exxeuyidhiqemr} & 14 : \texttt{xqqxnrbwabjxfk} & 21 : \texttt{qjjqgkuptucqyd} \\
+  1 : \texttt{kddkaeojnowksx} & 8 : \texttt{dwwdtxhcghpdlq} & 15 : \texttt{wppwmqavzaiwej} & 22 : \texttt{piipfjtostbpxc} \\
+  2 : \texttt{jccjzdnimnvjrw} & 9 : \texttt{cvvcswgbfgockp} & 16 : \texttt{voovlpzuyzhvdi} & 23 : \texttt{ohhoeisnrsaowb} \\
+  3 : \texttt{ibbiycmhlmuiqv} & 10 : \texttt{buubrvfaefnbjo} & 17 : \texttt{unnukoytxyguch} & 24 : \texttt{nggndhrmqrznva} \\
+  4 : \texttt{haahxblgklthpu} & 11 : \texttt{attaquezdemain} & 18 : \texttt{tmmtjnxswxftbg} & 25 : \texttt{mffmcgqlpqymuz} \\
+  5 : \texttt{gzzgwakfjksgot} & 12 : \texttt{zsszptdycdlzhm} & 19 : \texttt{sllsimwrvwesaf} & \\
+  6 : \texttt{fyyfvzjeijrfns} & 13 : \texttt{yrryoscxbckygl} & 20 : \texttt{rkkrhlvquvdrze} & \\
+\end{array}
+$$
+Une seule ligne a un sens : avec $k = 11$, on lit « attaquez demain ».
+Ève a trouvé la clé et le message en quelques secondes.
+:::
+
+Pour Ève, la seule difficulté est de reconnaître le bon texte parmi les
+autres. Un ordinateur le fait aussi : il suffit de retenir le décalage
+qui produit le plus de lettres fréquentes en français, une idée que
+nous développerons à la section \ref{sec:cr-frequences}.
+
+## Le chiffre affine {#sec:cr-affine}
+
+### Chiffrer avec une fonction affine
+
+Pour augmenter le nombre de clés, on peut remplacer l'addition par une
+fonction affine, la fonction du premier degré bien connue des élèves du
+secondaire, mais calculée modulo $26$.
+
+::: {.definition #def:cr-affine title="Chiffre affine"}
+Soit $\alpha, \beta \in \Z_{26}$. Le [chiffre affine]{.defi} de clé
+$(\alpha, \beta)$ remplace chaque lettre $x$ du texte clair par
+$$
+  E_{\alpha,\beta}(x) = \alpha x + \beta \bmod 26 .
+$$
+:::
+
+Le chiffrement par décalage est le cas particulier $\alpha = 1$.
+
+::: {.example #ex:cr-affine title="Chiffrer avec la clé $(7, 3)$"}
+Chiffrons le mot `tableau` avec $\alpha = 7$ et $\beta = 3$. La lettre
+$t$ vaut $19$, et $7 \times 19 + 3 = 136 = 5 \times 26 + 6$ : elle
+devient $6$, soit $G$. De même,
+$$
+\begin{array}{c|ccccccc}
+  \text{clair} & t & a & b & l & e & a & u \\
+  x & 19 & 0 & 1 & 11 & 4 & 0 & 20 \\
+  7x + 3 & 136 & 3 & 10 & 80 & 31 & 3 & 143 \\
+  7x + 3 \bmod 26 & 6 & 3 & 10 & 2 & 5 & 3 & 13 \\
+  \text{chiffré} & G & D & K & C & F & D & N
+\end{array}
+$$
+Le texte chiffré est `GDKCFDN`. Les deux $a$ donnent la même lettre $D$ :
+comme tous les chiffrements de cette section, le chiffre affine est une
+*substitution monoalphabétique*, où chaque lettre est toujours remplacée
+par la même.
+:::
+
+### Quelles clés sont admissibles ?
+
+Toutes les valeurs de $\alpha$ ne conviennent pas. Avec $\alpha = 2$ et
+$\beta = 0$, la lettre $a$ ($0$) et la lettre $n$ ($13$) deviennent
+toutes les deux $A$, puisque $2 \times 13 = 26 \equiv 0$ ; plus
+généralement, $x$ et $x + 13$ ont toujours le même chiffré, et le texte
+chiffré `ACE` peut provenir de `abc`, de `nbc`, de `apc`… Bob ne peut pas
+déchiffrer. La proposition suivante dit exactement quand le chiffrement
+est inversible.
+
+::: {.proposition #prop:cr-affine-bijective title="Clés admissibles du chiffre affine"}
+La fonction $E_{\alpha,\beta}(x) = \alpha x + \beta$ est une bijection
+de $\Z_{26}$ dans lui-même si et seulement si $\pgcd(\alpha, 26) = 1$.
+Dans ce cas, sa réciproque est
+$$
+  D(y) = \alpha'(y - \beta) = \alpha' y - \alpha'\beta \bmod 26 ,
+$$
+où $\alpha'$ est l'inverse de $\alpha$ modulo $26$. Le déchiffrement est
+donc lui-même un chiffre affine, de clé $(\alpha', -\alpha'\beta)$.
+:::
+
+::: {.proof}
+Si $\pgcd(\alpha, 26) = 1$, l'entier $\alpha$ possède un inverse
+$\alpha'$ modulo $26$ (proposition \ref{prop:E-inverse}). Alors, pour
+tout $x$,
+$$
+  D\big(E_{\alpha,\beta}(x)\big) = \alpha'(\alpha x + \beta - \beta)
+  = \alpha'\alpha\, x \equiv x \pmod{26},
+$$
+et de même $E_{\alpha,\beta}(D(y)) \equiv y$. La fonction
+$E_{\alpha,\beta}$ est donc bijective, de réciproque $D$.
+
+Si au contraire $d = \pgcd(\alpha, 26) > 1$, posons $x_1 = 26/d$, un
+entier compris entre $1$ et $25$. Comme $\alpha = d\alpha_1$ pour un
+certain entier $\alpha_1$, on a
+$\alpha x_1 = \alpha_1 \cdot 26 \equiv 0 \pmod{26}$, d'où
+$E_{\alpha,\beta}(x_1) = \beta = E_{\alpha,\beta}(0)$. Deux lettres
+différentes ont le même chiffré, et $E_{\alpha,\beta}$ n'est pas
+injective.
+:::
+
+Comme $26 = 2 \times 13$, la condition $\pgcd(\alpha, 26) = 1$ signifie
+que $\alpha$ est impair et différent de $13$. Il y a donc
+$\varphi(26) = 12$ valeurs admissibles (section \ref{sec:E-euler}) :
+$$
+  \alpha \in \{1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25\} ,
+$$
+et $26$ valeurs de $\beta$, soit $12 \times 26 = 312$ clés, dont une,
+$(1, 0)$, qui ne chiffre rien. C'est mieux que $26$, mais un ordinateur
+les essaie toutes en une fraction de seconde.
+
+::: {.example #ex:cr-affine-dechiffrer title="Déchiffrer"}
+Bob reçoit `GDKCFDN`, chiffré avec la clé $(7, 3)$. L'inverse de $7$
+modulo $26$ est $15$, puisque $7 \times 15 = 105 = 4 \times 26 + 1$
+(exemple \ref{ex:E-inverse}). La clé de déchiffrement est donc
+$(15, -15 \times 3) = (15, -45) \equiv (15, 7)$, c'est-à-dire
+$D(y) = 15y + 7$. Pour la première lettre, $G = 6$ donne
+$15 \times 6 + 7 = 97 = 3 \times 26 + 19$, soit $t$. On retrouve ainsi
+`tableau`.
+:::
+
+Le programme \ref{lst:cr-affine} réalise ces calculs. La fonction
+`pow(a, -1, 26)` de Python (version 3.8 et suivantes) calcule
+directement l'inverse modulaire, à l'aide de l'algorithme d'Euclide
+étendu.
+
+```{.python #lst:cr-affine caption="Le chiffre affine (et le chiffrement par décalage, lorsque `alpha = 1`)."}
+ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+
+def vers_nombres(texte):
+    """Garde les lettres de a à z et les remplace par 0, 1, ..., 25."""
+    return [ALPHABET.index(c) for c in texte.lower() if c in ALPHABET]
+
+def vers_lettres(nombres):
+    return "".join(ALPHABET[x % 26] for x in nombres).upper()
+
+def affine(texte, alpha, beta):
+    """Chiffre affine x -> alpha x + beta (mod 26)."""
+    return vers_lettres([alpha * x + beta for x in vers_nombres(texte)])
+
+def cle_dechiffrement(alpha, beta):
+    a = pow(alpha, -1, 26)          # inverse de alpha modulo 26
+    return a, (-a * beta) % 26
+
+print(affine("Alea jacta est", 1, 3))        # DOHDMDFWDHVW
+print(affine("tableau", 7, 3))               # GDKCFDN
+print(cle_dechiffrement(7, 3))               # (15, 7)
+print(affine("GDKCFDN", 15, 7))              # TABLEAU
+for k in range(26):                          # attaque exhaustive
+    print(k, affine("LEELBFPKOPXLTY", 1, -k))
+```
+
+Les accents posent un petit problème : `"é"` n'est pas dans
+`ALPHABET` et serait simplement supprimé. On peut d'abord retirer les
+accents à l'aide du module `unicodedata`, qui décompose « é » en « e »
+suivi d'un accent (section \ref{sec:num-texte}) :
+`"".join(c for c in unicodedata.normalize("NFD", texte) if c.isascii())`.
+
+### Une attaque à texte clair connu
+
+Ève n'a pas toujours besoin d'essayer toutes les clés. Il arrive
+qu'elle connaisse, ou devine, une partie du texte clair : une formule de
+politesse, un en-tête, une date. Elle mène alors une [attaque à texte
+clair connu]{.defi}. Pour le chiffre affine, deux lettres suffisent
+souvent, car la clé est solution d'un système de deux équations.
+
+::: {.example #ex:cr-texte-connu title="Deux lettres suffisent (presque)"}
+Ève intercepte `PCRZCQJ` et sait que le message est une salutation. Elle
+devine `bonjour`. Les lettres $b = 1$ et $u = 20$ sont devenues
+$P = 15$ et $Q = 16$, d'où le système
+$$
+  \alpha + \beta \equiv 15, \qquad 20\alpha + \beta \equiv 16
+  \pmod{26} .
+$$
+En soustrayant, $19\alpha \equiv 1 \pmod{26}$ : $\alpha$ est l'inverse de
+$19$, soit $11$ (en effet, $19 \times 11 = 209 = 8 \times 26 + 1$).
+Alors $\beta \equiv 15 - 11 = 4$. Ève vérifie avec les autres lettres :
+$o = 14$ donne $11 \times 14 + 4 = 158 \equiv 2$, soit $C$. La clé est
+$(11, 4)$.
+
+Si Ève avait choisi les lettres $b$ et $o$, elle aurait obtenu
+$13\alpha \equiv 15 - 2 = 13 \pmod{26}$. Comme $13$ n'est pas inversible
+modulo $26$, cette congruence a $13$ solutions (tous les $\alpha$
+impairs) : elle ne détermine pas la clé. En général, la différence de
+deux équations donne une congruence $(x_1 - x_2)\,\alpha \equiv y_1 - y_2$,
+qui se résout par la proposition \ref{prop:E-congruence-lineaire} ;
+lorsque $x_1 - x_2$ est pair, on obtient deux valeurs de $\alpha$
+modulo $26$, dont une seule est impaire.
+:::
+
+### Activité : retrouver la clé {#sec:cr-activite}
+
+L'attaque à texte clair connu se prête bien à une activité en classe.
+L'enseignante ou l'enseignant chiffre la liste des prénoms des élèves
+avec une clé affine secrète, et distribue la liste chiffrée, dans le
+désordre. Les élèves connaissent les prénoms de leurs camarades : ils
+disposent donc d'un texte clair connu, mais ne savent pas quel prénom
+correspond à quel chiffré. Ils doivent d'abord apparier les deux listes,
+en s'appuyant sur la longueur des prénoms, les lettres doublées
+(`camille`, `isabelle`) ou les lettres répétées (`anna`, `emma`), puis
+résoudre un système de congruences pour trouver $\alpha$ et $\beta$.
+
+:::: {.content-visible when-format="html"}
+::: {.figure-interactive}
+**À vous de jouer.** Entrez une liste de prénoms, un par ligne. Les
+accents sont retirés avant le chiffrement, et les traits d'union sont
+conservés. Une clé admissible $(\alpha, \beta)$ est tirée au hasard.
+Trouvez-la, puis vérifiez votre réponse ou révélez la clé.
+
+```{ojs}
+//| echo: false
+viewof prenoms = Inputs.textarea({
+  label: "Prénoms (un par ligne)", rows: 9,
+  value: "Béatrice\nCamille\nÉloïse\nFélix\nGabriel\nJérémie\nLéa\nMathis\nNoémie\nOlivier\nRosalie\nZoé"})
+viewof sansDecalage = Inputs.toggle({label: "Exclure les simples décalages (α = 1)", value: true})
+viewof melanger = Inputs.toggle({label: "Mélanger l'ordre des prénoms chiffrés", value: true})
+viewof nouvelleCle = Inputs.button("Tirer une nouvelle clé")
+```
+
+```{ojs}
+//| echo: false
+// Clé tirée au hasard parmi les clés admissibles : pgcd(alpha, 26) = 1,
+// et jamais la clé (1, 0), qui ne chiffre rien.
+cle = {
+  nouvelleCle;
+  const alphas = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25]
+    .filter(a => !(sansDecalage && a === 1));
+  const alpha = alphas[Math.floor(Math.random() * alphas.length)];
+  let beta = Math.floor(Math.random() * 26);
+  if (alpha === 1 && beta === 0) beta = 1 + Math.floor(Math.random() * 25);
+  return {alpha, beta};
+}
+inverse26 = a => [...Array(26).keys()].find(u => (a * u) % 26 === 1)
+sansAccents = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/œ/g, "oe").replace(/æ/g, "ae").toLowerCase()
+chiffrer = (s, a, b) => sansAccents(s).replace(/[a-z]/g,
+  c => String.fromCharCode(97 + (a * (c.charCodeAt(0) - 97) + b) % 26)).toUpperCase()
+paires = {
+  cle;
+  const noms = prenoms.split("\n").map(s => s.trim()).filter(s => s.length > 0);
+  const p = noms.map(n => ({clair: n, chiffre: chiffrer(n, cle.alpha, cle.beta)}));
+  const q = p.slice();
+  if (melanger) for (let i = q.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [q[i], q[j]] = [q[j], q[i]];
+  }
+  return {dansOrdre: p, affichees: q};
+}
+```
+
+```{ojs}
+//| echo: false
+html`<div style="display:flex; flex-wrap:wrap; gap:0.4em 0.6em; margin:0.8em 0;">
+  ${paires.affichees.map(p => html`<code style="font-size:1.05em; padding:0.2em 0.55em;
+     border:1px solid #c9d3e3; border-radius:5px; background:#f4f7fb;">${p.chiffre}</code>`)}
+</div>`
+```
+
+```{ojs}
+//| echo: false
+viewof essaiAlpha = Inputs.range([1, 25], {step: 1, value: 1, label: "Votre α"})
+viewof essaiBeta = Inputs.range([0, 25], {step: 1, value: 0, label: "Votre β"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const a = essaiAlpha, b = essaiBeta;
+  if (a % 2 === 0 || a === 13)
+    return html`<p style="color:#7a4f00;">α = ${a} n'est pas une clé admissible :
+      il faut pgcd(α, 26) = 1.</p>`;
+  if (a === cle.alpha && b === cle.beta)
+    return html`<p style="color:#2e7d32;"><strong>Bravo !</strong> La clé est bien
+      (${a}, ${b}).</p>`;
+  return html`<p style="color:#555;">Ce n'est pas la clé. Avec (${a}, ${b}), le premier
+    prénom de la liste, ${paires.dansOrdre.length ? paires.dansOrdre[0].clair : "—"},
+    serait chiffré en <code>${paires.dansOrdre.length ?
+    chiffrer(paires.dansOrdre[0].clair, a, b) : ""}</code>.</p>`;
+}
+```
+
+```{ojs}
+//| echo: false
+// Le bouton est recréé à chaque nouvelle clé, ce qui remet la révélation à zéro.
+viewof revele = { cle; return Inputs.button("Révéler la clé de chiffrement"); }
+```
+
+```{ojs}
+//| echo: false
+{
+  if (revele === 0) return html`<span></span>`;
+  const a = cle.alpha, b = cle.beta, ai = inverse26(a);
+  return html`<div style="border:1px solid #c9d3e3; border-radius:8px; padding:0.6em 1em;
+      background:#f4f7fb;">
+    <p>La clé de chiffrement est <strong>(α, β) = (${a}, ${b})</strong> :
+      <em>y</em> = ${a}<em>x</em> + ${b} mod 26.
+      La clé de déchiffrement est (${ai}, ${((-ai * b) % 26 + 26) % 26}).</p>
+    <div style="display:grid; grid-template-columns:max-content max-content; gap:0.15em 1.5em;">
+      ${paires.dansOrdre.map(p => html`<span>${p.clair}</span><code>${p.chiffre}</code>`)}
+    </div></div>`;
+}
+```
+:::
+::::
+
+::: {.content-visible when-format="pdf"}
+La version web de ces notes contient une page interactive pour cette
+activité : on y entre une liste de prénoms, une clé admissible est tirée
+au hasard, et la liste chiffrée s'affiche dans le désordre. Un bouton
+permet de révéler la clé une fois l'enquête terminée. L'exercice
+\ref{exo:cr-prenoms} en propose une version sur papier.
+:::
+
+::: {.secondaire #rem:cr-secondaire-affine title="Une fonction et sa réciproque"}
+Le chiffre affine réinvestit plusieurs notions du secondaire. Chiffrer,
+c'est appliquer une fonction ; déchiffrer, c'est appliquer sa
+réciproque, et la proposition \ref{prop:cr-affine-bijective} rappelle
+qu'une fonction n'a de réciproque que si elle est bijective. Trouver la
+clé à partir de deux lettres, c'est résoudre un système de deux
+équations à deux inconnues, comme on le fait pour trouver la règle d'une
+fonction affine passant par deux points. La différence, et elle est
+riche de discussions, tient à l'arithmétique modulo $26$ : on ne peut
+pas toujours « diviser », et une équation du premier degré peut avoir
+zéro, une ou plusieurs solutions. L'activité des prénoms ajoute une
+étape de raisonnement (apparier les deux listes) qui motive fortement
+les élèves : la clé leur est cachée, mais la réponse se vérifie d'un
+clic.
+:::
+
+## La substitution et l'analyse des fréquences {#sec:cr-frequences}
+
+### Un nombre astronomique de clés
+
+Le chiffre affine n'est qu'un cas particulier. Une [substitution
+monoalphabétique]{.defi} remplace chaque lettre par une autre selon une
+permutation quelconque de l'alphabet, c'est-à-dire une bijection de
+$\{a, b, \dots, z\}$ dans lui-même, que l'on peut écrire sous la forme
+d'un tableau à deux lignes :
+$$
+\left(\begin{array}{*{26}{@{\,}c@{\,}}}
+  a & b & c & d & e & f & g & h & i & j & k & l & m & n & o & p & q & r & s & t & u & v & w & x & y & z \\
+  Q & W & E & R & T & Y & U & I & O & P & A & S & D & F & G & H & J & K & L & Z & X & C & V & B & N & M
+\end{array}\right) .
+$$
+La clé est ici facile à retenir : c'est l'ordre des touches d'un clavier
+QWERTY. Combien y a-t-il de clés ? L'image de $a$ peut être choisie de
+$26$ façons, celle de $b$ de $25$ façons, et ainsi de suite ; par le
+principe multiplicatif, il y a
+$$
+  26! = 26 \times 25 \times \cdots \times 2 \times 1 \approx \num{4.03e26}
+$$
+permutations. Un ordinateur qui en essaierait un milliard par seconde
+mettrait plus de dix milliards d'années à toutes les essayer, soit
+nettement plus que l'âge de l'Univers. L'attaque exhaustive est
+impossible. Pourtant, ce chiffrement se casse à la main, en une heure ou
+deux, comme le savent les amateurs de cryptogrammes des journaux.
+
+### L'analyse des fréquences
+
+Le défaut de toute substitution monoalphabétique est qu'elle respecte
+les répétitions : si le $e$ est la lettre la plus fréquente du texte
+clair, son remplaçant sera la lettre la plus fréquente du texte chiffré.
+Or, dans une langue donnée, les lettres n'apparaissent pas toutes aussi
+souvent. La figure \ref{fig:cr-frequences} montre les fréquences
+mesurées sur le texte des six premiers chapitres de ce livre, après
+avoir retiré les accents, les formules et le code, soit environ
+$\num{290000}$ lettres.
+
+::: {#fig:cr-frequences}
+![](figures/tikz/fig-cr-frequences.tikz)
+
+Les fréquences des lettres (en pour cent) dans le texte des chapitres \ref{chap:transformations} à \ref{chap:numeration} de ce livre, une fois les accents retirés. Le $e$ (qui regroupe ici $e$, $é$, $è$, $ê$ et $ë$) représente à lui seul plus d'une lettre sur six.
+:::
+
+Le $e$ domine nettement, avec environ $\num{17.6}$ % des lettres. Viennent
+ensuite, dans un ordre qui varie d'un texte à l'autre, les lettres $s$,
+$n$, $t$, $i$, $a$, $r$, $o$, $u$ et $l$, toutes entre $5$ % et $8$ %.
+Les lettres $k$, $w$ et $z$ sont rarissimes en français, alors que $w$
+est fréquent en anglais : les fréquences permettent même de deviner la
+langue d'un texte chiffré.
+
+::: {.historical #hist:alkindi title="Al-Kindi, le premier cryptanalyste"}
+Abu Yusuf Ya'qub ibn Ishaq al-Kindi (vers 801--873) vécut à Bagdad, au
+temps où la « Maison de la sagesse » faisait traduire en arabe les
+ouvrages des savants grecs. Philosophe, mathématicien, astronome et
+musicien, il écrivit plusieurs centaines de traités. L'un d'eux, le
+*Manuscrit sur le déchiffrement des messages cryptographiques*, ne fut
+redécouvert qu'en 1987, dans les archives ottomanes d'Istanbul. On y
+trouve la plus ancienne description connue de l'analyse des
+fréquences. Pour élucider un message chiffré dont on connaît la
+langue, explique Al-Kindi, on se procure un autre texte dans cette
+langue, long d'environ une page, et l'on y compte les apparitions de
+chaque lettre ; on classe ensuite de la même façon les symboles du
+message chiffré, et l'on remplace le plus fréquent par la lettre la plus
+fréquente du texte de référence, et ainsi de suite [@Singh1999].
+L'idée tient en une phrase ; il a pourtant fallu attendre plus de six
+siècles pour que l'Europe de la Renaissance la redécouvre et que les
+substitutions monoalphabétiques soient abandonnées par les diplomates.
+:::
+
+### Casser un chiffre affine par les fréquences
+
+Pour une substitution quelconque, il faut deviner les $26$ lettres, en
+s'aidant des fréquences, des lettres doublées (`ss`, `ll`, `ee`), des
+petits mots et du contexte. Pour un chiffre affine, c'est beaucoup plus
+rapide : il suffit d'identifier *deux* lettres, puisque deux équations
+déterminent la clé.
+
+::: {.example #ex:cr-frequences title="Un message chiffré avec une clé affine inconnue"}
+Ève intercepte le texte suivant, qu'elle sait chiffré par un chiffre
+affine.
+
+> `JOGLW TDKQL OTZIY YUDJK BQDYS TULYU DYYMB YOHHO ILYPY PITJK SODYU YDPYS IJIDO ILYUJ YULKI UJYUQ YBYLO MNYDJ YUYUT IKBUV KMJOI YBDTL KDYQY LJYML UUYGL YDUYD JYMLU OPVYL UOILY UGZYL GZOIY BDUOB UGYUU YOJYU TYLGY LOMRK MLPZM IYJJY TLKDY QYBKU OGZOD UYBJI QBYBK USYUU OQYUY DBKUG OLDYU XOBGO ILYUG ZOCMY HKIUC MYBKM UVIUI DKBUM BUIDY UYGML IUYPY UGOJG MJUUM LPYDL YUQLO BPUBK SXLYU YBDIY LUUYP YLKMJ YBDYB UIJYB GYPOB UBKDL YDYJY TZKBY`
+
+Ce texte compte $360$ lettres. Les plus fréquentes sont $Y$ ($69$
+fois), $U$ ($48$ fois), puis $L$ ($29$), $B$ ($25$), $O$ et $D$ ($24$
+chacune). Ève fait l'hypothèse que $Y$ ($24$) chiffre $e$ ($4$), et que
+$U$ ($20$) chiffre $s$ ($18$) :
+$$
+  4\alpha + \beta \equiv 24, \qquad 18\alpha + \beta \equiv 20 \pmod{26}.
+$$
+En soustrayant, $14\alpha \equiv -4 \equiv 22 \pmod{26}$. Comme
+$\pgcd(14, 26) = 2$ divise $22$, on divise tout par $2$ :
+$7\alpha \equiv 11 \pmod{13}$. L'inverse de $7$ modulo $13$ est $2$, d'où
+$\alpha \equiv 22 \equiv 9 \pmod{13}$, c'est-à-dire $\alpha = 9$ ou
+$\alpha = 22$ dans $\Z_{26}$. Seule la valeur impaire est admissible :
+$\alpha = 9$, puis $\beta \equiv 24 - 36 = -12 \equiv 14$.
+
+La clé de déchiffrement est $(9', -9' \times 14)$, où $9' = 3$ est
+l'inverse de $9$ modulo $26$ ($9 \times 3 = 27$), soit $(3, -42) \equiv
+(3, 10)$. Le texte déchiffré commence par
+`lacryptographieestlongtempsrestee…` : l'hypothèse était bonne. Si elle
+ne l'avait pas été, Ève aurait essayé d'associer $U$ à une autre lettre
+fréquente ($n$, $t$, $a$…), jusqu'à obtenir un texte lisible.
+:::
+
+Cet exemple montre que le nombre de clés n'est pas tout : un bon
+chiffrement doit aussi *effacer les régularités* du texte clair. C'est
+ce que vont tenter de faire les chiffrements des deux sections
+suivantes.
+
+::: {.secondaire #rem:cr-secondaire-stats title="Statistique et cryptanalyse"}
+L'analyse des fréquences est une belle activité de statistique pour le
+premier cycle du secondaire. Les élèves dressent le tableau de
+distribution des lettres d'un texte de leur choix, calculent des
+fréquences relatives et construisent un diagramme à bandes. En
+comparant leurs résultats, ils constatent que les fréquences varient
+d'un texte à l'autre, mais d'autant moins que les textes sont longs :
+c'est une première rencontre avec l'idée qu'une fréquence observée
+estime une probabilité. Ils peuvent ensuite casser un cryptogramme
+préparé par l'enseignant, ce qui donne un but concret à toute la
+démarche. Un texte court, ou écrit volontairement sans la lettre $e$
+(comme le roman *La Disparition* de Georges Perec), montre les limites
+de la méthode.
+:::
+
+::: {.outil #outil:cr-cryptool title="Des outils en ligne"}
+Le site *CrypTool-Online* (`www.cryptool.org`) propose, en français,
+la plupart des chiffrements de ce chapitre, avec des outils d'analyse
+des fréquences. En Python, la classe `Counter` du module `collections`
+compte les lettres d'un texte en une ligne :
+`Counter(vers_lettres(vers_nombres(texte))).most_common()` donne la
+liste des lettres, de la plus fréquente à la moins fréquente.
+:::
+
+## Le chiffre de Vigenère {#sec:cr-vigenere}
+
+### Plusieurs décalages
+
+Pour échapper à l'analyse des fréquences, il faut qu'une même lettre
+claire ne soit pas toujours chiffrée de la même façon. L'idée la plus
+simple consiste à utiliser plusieurs décalages, à tour de rôle. Elle a
+été décrite par Giovan Battista Bellaso en 1553, puis popularisée par le
+diplomate français Blaise de Vigenère dans son *Traicté des chiffres*
+(1586), et c'est le nom de ce dernier qui est resté.
+
+::: {.definition #def:cr-vigenere title="Chiffre de Vigenère"}
+Soit $(k_0, k_1, \dots, k_{\ell - 1})$ une suite de $\ell$ éléments de
+$\Z_{26}$, appelée la clé, de [longueur]{.defi} $\ell$. Le [chiffre de
+Vigenère]{.defi} remplace la lettre $x_i$ en position $i$ du texte clair
+(les positions sont numérotées à partir de $0$) par
+$$
+  y_i = x_i + k_{i \bmod \ell} \bmod 26 .
+$$
+La lettre en position $i$ est donc décalée de $k_0$, $k_1$, …, selon que
+$i$ est congru à $0$, $1$, … modulo $\ell$. Le déchiffrement soustrait
+les mêmes décalages.
+:::
+
+Pour retenir la clé, on la choisit souvent sous la forme d'un mot, dont
+les lettres donnent les décalages.
+
+::: {.example #ex:cr-vigenere title="Rendez-vous à minuit"}
+Chiffrons `rendezvousaminuit` avec le mot-clé `cle`, c'est-à-dire avec
+les décalages $(2, 11, 4)$. On écrit le mot-clé de façon répétée sous le
+texte, et on additionne les colonnes modulo $26$ :
+$$
+\begin{array}{c|ccccccccccccccccc}
+  \text{clair} & r & e & n & d & e & z & v & o & u & s & a & m & i & n & u & i & t \\
+  \text{clé} & c & l & e & c & l & e & c & l & e & c & l & e & c & l & e & c & l \\
+  \text{chiffré} & T & P & R & F & P & D & X & Z & Y & U & L & Q & K & Y & Y & K & E
+\end{array}
+$$
+Le texte chiffré est `TPRFPDXZYULQKYYKE`. La lettre $n$ apparaît deux
+fois dans le texte clair, et elle est chiffrée une fois en $R$, une fois
+en $Y$. À l'inverse, $Y$ apparaît trois fois dans le chiffré, pour deux
+lettres claires différentes ($u$ et $n$). Les deux $e$, eux, sont tous
+deux devenus $P$, parce qu'ils sont séparés par $3$ positions, la
+longueur de la clé : c'est par ce genre de répétitions que le chiffre
+se trahit.
+:::
+
+Pendant trois siècles, ce chiffrement a eu la réputation d'être
+inviolable : on le surnommait « le chiffre indéchiffrable ». Il a
+pourtant été cassé, vers 1854 par Charles Babbage, qui ne publia pas sa
+méthode, puis en 1863 par l'officier prussien Friedrich Kasiski
+[@Singh1999]. L'attaque se fait en deux temps : trouver la longueur de la
+clé, puis chacun des décalages.
+
+### Trouver la longueur de la clé
+
+Supposons qu'Ève connaisse la longueur $\ell$ de la clé. Les lettres
+en positions $0, \ell, 2\ell, \dots$ ont toutes été décalées de $k_0$ :
+elles forment un texte chiffré par un simple décalage, dont les
+fréquences sont celles du français, permutées circulairement. La
+lettre la plus fréquente de cette colonne chiffre probablement $e$, ce
+qui donne $k_0$. On procède de même pour les positions $1, \ell + 1,
+2\ell + 1, \dots$, et ainsi de suite. Un chiffre de Vigenère de longueur
+$\ell$ n'est donc que $\ell$ chiffres de César entrelacés.
+
+Il reste à trouver $\ell$. Une méthode simple, due à William Friedman
+(1922), consiste à compter les [coïncidences]{.defi}. On écrit le texte
+chiffré sur une bande, on en fait une copie que l'on décale de $d$
+positions, et on compte le nombre de positions où les deux bandes portent
+la même lettre. Si $d$ est un multiple de $\ell$, les deux lettres
+superposées ont subi le même décalage : elles coïncident aussi souvent
+que deux lettres prises au hasard dans un texte français, soit environ
+$\num{7.8}$ % du temps avec les fréquences de la
+figure \ref{fig:cr-frequences}. (Cette probabilité est la somme des
+carrés des fréquences : $\num{0.176}^2 + \num{0.077}^2 + \cdots$.) Si
+$d$ n'est pas un multiple de $\ell$, les décalages sont différents, et
+les coïncidences sont plus rares, autour de $1/26 \approx \num{3.8}$ %.
+Le nombre de coïncidences présente donc des pics aux multiples de
+$\ell$.
+
+::: {.example #ex:cr-coincidences title="Le texte de l'exemple \ref{ex:cr-frequences}, chiffré par Vigenère"}
+On chiffre les $360$ lettres de l'exemple \ref{ex:cr-frequences} par
+Vigenère, avec le mot-clé `secondaire`. Les nombres de coïncidences
+pour les décalages $d = 1, 2, \dots, 12$ sont
+$$
+  24, \; 17, \; 15, \; 14, \; 12, \; 19, \; 16, \; 15, \; 13, \;
+  \mathbf{43}, \; 18, \; 10 .
+$$
+Le pic à $d = 10$ ($43$ coïncidences sur $350$ comparaisons, soit
+$\num{12.3}$ %, contre $3$ à $7$ % ailleurs) révèle la longueur de la
+clé. Il reste à analyser dix colonnes de $36$ lettres chacune. Le
+programme \ref{lst:cr-vigenere} retrouve alors le mot `SECONDAIRE`.
+:::
+
+Les colonnes sont courtes, et la lettre la plus fréquente d'une colonne
+n'est pas toujours le chiffré de $e$. Plutôt que de ne regarder que le
+maximum, le programme \ref{lst:cr-vigenere} essaie les $26$ décalages
+de chaque colonne et retient celui qui donne le texte le « plus
+français », c'est-à-dire celui pour lequel la somme des fréquences
+françaises des lettres obtenues est la plus grande.
+
+```{.python #lst:cr-vigenere caption="Le chiffre de Vigenère et sa cryptanalyse (on utilise les fonctions du programme \ref{lst:cr-affine})."}
+def vigenere(texte, cle, signe=1):
+    """Chiffre (signe = 1) ou déchiffre (signe = -1) avec le mot-clé cle."""
+    k = vers_nombres(cle)
+    x = vers_nombres(texte)
+    return vers_lettres([x[i] + signe * k[i % len(k)] for i in range(len(x))])
+
+def coincidences(texte, d):
+    """Nombre de positions où le texte et sa copie décalée de d coïncident."""
+    x = vers_nombres(texte)
+    return sum(x[i] == x[i + d] for i in range(len(x) - d))
+
+# Fréquences du français (en %), de a à z (figure des fréquences)
+FREQ = [7.0, 0.9, 3.7, 4.1, 17.6, 1.2, 1.2, 0.8, 7.2, 0.2, 0.1, 5.6, 2.7,
+        7.6, 6.1, 3.4, 1.1, 6.7, 7.7, 7.5, 5.7, 1.1, 0.0, 0.6, 0.2, 0.1]
+
+def meilleur_decalage(colonne):
+    """Le décalage k qui rend la colonne la plus semblable à du français."""
+    return max(range(26), key=lambda k: sum(FREQ[(y - k) % 26] for y in colonne))
+
+def trouver_cle(chiffre, longueur):
+    y = vers_nombres(chiffre)
+    return vers_lettres([meilleur_decalage(y[j::longueur]) for j in range(longueur)])
+
+c = vigenere("rendez-vous à minuit", "cle")
+print(c, vigenere(c, "cle", -1))     # TPRFPDXZYULQKYYKE RENDEZVOUSAMINUIT
+```
+
+L'expression `y[j::longueur]` extrait les éléments de la liste `y` en
+positions $j$, $j + \ell$, $j + 2\ell$, …, c'est-à-dire la $j$-ième
+colonne.
+
+### Le masque jetable
+
+Les attaques précédentes exploitent la périodicité de la clé. Que se
+passe-t-il si la clé est aussi longue que le message, choisie
+entièrement au hasard, et jamais réutilisée ? On obtient le [masque
+jetable]{.defi}, proposé par Gilbert Vernam et Joseph Mauborgne vers
+1917. Claude Shannon a démontré en 1949 que ce chiffrement est
+*parfaitement sûr* : un texte chiffré de $n$ lettres peut provenir de
+n'importe quel texte clair de $n$ lettres, chacun avec la même
+probabilité, puisqu'il existe exactement une clé qui transforme l'un en
+l'autre. Ève, même dotée d'une puissance de calcul infinie, n'apprend
+rien d'autre que la longueur du message.
+
+Le prix à payer est lourd : il faut produire, transporter et garder
+secrète une clé aussi longue que tous les messages que l'on échangera.
+Le masque jetable a été utilisé pour des communications diplomatiques
+et militaires de très haute importance, mais il est inutilisable pour
+les milliards de connexions quotidiennes d'Internet. Il pose de façon
+aiguë le problème qui nous occupera à la
+section \ref{sec:cr-cle-publique} : comment Alice et Bob peuvent-ils se
+mettre d'accord sur une clé ?
+
+## Le chiffre de Hill {#sec:cr-hill}
+
+### Chiffrer par blocs avec une matrice
+
+Les chiffrements précédents traitent les lettres une à une. En 1929, le
+mathématicien américain Lester S. Hill a proposé de chiffrer des
+*blocs* de lettres à l'aide d'une matrice [@Hill1929]. On découpe le
+texte clair en blocs de $n$ lettres, que l'on voit comme des vecteurs
+de $\Z_{26}^n$, et l'on multiplie chaque vecteur par une même matrice
+$A$ de taille $n \times n$, en calculant modulo $26$.
+
+::: {.definition #def:cr-hill title="Chiffre de Hill"}
+Soit $A$ une matrice $n \times n$ à coefficients entiers. Le [chiffre
+de Hill]{.defi} de clé $A$ découpe le texte clair en blocs
+$\vec{x} = (x_1, \dots, x_n)$ de $n$ lettres (en complétant le dernier
+bloc au besoin, par exemple avec des $x$) et remplace chaque bloc par
+$$
+  \vec{y} = A\vec{x} \bmod 26 ,
+$$
+où le produit matrice-vecteur est réduit coefficient par coefficient
+modulo $26$.
+:::
+
+::: {.example #ex:cr-hill title="Un chiffre de Hill $2 \times 2$"}
+Prenons
+$$
+  A = \begin{pmatrix} 3 & 2 \\ 5 & 7 \end{pmatrix}
+$$
+et chiffrons `cryptage`. Les blocs sont `cr`, `yp`, `ta` et `ge`, soit
+les vecteurs $(2, 17)$, $(24, 15)$, $(19, 0)$ et $(6, 4)$. Pour le
+premier,
+$$
+  \begin{pmatrix} 3 & 2 \\ 5 & 7 \end{pmatrix}
+  \begin{pmatrix} 2 \\ 17 \end{pmatrix}
+  = \begin{pmatrix} 6 + 34 \\ 10 + 119 \end{pmatrix}
+  = \begin{pmatrix} 40 \\ 129 \end{pmatrix}
+  \equiv \begin{pmatrix} 14 \\ 25 \end{pmatrix} \pmod{26},
+$$
+ce qui donne `OZ`. Les autres blocs donnent `YR`, `FR` et `AG`, et le
+texte chiffré est `OZYRFRAG`.
+:::
+
+Le chiffre de Hill est le premier chiffrement *polygraphique* dont le
+fonctionnement soit entièrement algébrique. Il a deux qualités qui
+manquent aux chiffrements précédents. D'abord, il brouille les
+fréquences : le $a$ du bloc `ta` devient $R$, celui du bloc `ag` d'un
+autre texte deviendrait autre chose, puisque l'image d'une lettre dépend
+de sa voisine. Ensuite, il réalise une certaine *diffusion* : modifier
+une seule lettre du clair modifie en général toutes les lettres du bloc
+chiffré. On retrouve ici les applications linéaires du
+chapitre \ref{chap:transformations}, à ceci près que le « plan » est
+maintenant la grille finie $\Z_{26} \times \Z_{26}$.
+
+### Inverser une matrice modulo 26
+
+Pour déchiffrer, Bob doit résoudre $A\vec{x} \equiv \vec{y}$, donc
+disposer d'une matrice $B$ telle que $BA \equiv I \pmod{26}$. Dans
+$\R$, une matrice est inversible lorsque son déterminant n'est pas nul.
+Modulo $26$, il faut davantage : il faut pouvoir *diviser* par le
+déterminant.
+
+::: {.theorem #thm:cr-inverse-mod title="Matrice inversible modulo $m$"}
+Soit $A$ une matrice carrée à coefficients entiers, et $m \geq 2$ un
+entier. Il existe une matrice $B$ à coefficients entiers telle que
+$AB \equiv BA \equiv I \pmod m$ si et seulement si
+$\pgcd(\det A, m) = 1$. Dans ce cas, on peut prendre
+$$
+  B = \delta \,\operatorname{adj}(A) \bmod m ,
+$$
+où $\delta$ est l'inverse de $\det A$ modulo $m$ et $\operatorname{adj}(A)$
+est la matrice adjointe de $A$, c'est-à-dire la transposée de la matrice
+des cofacteurs.
+:::
+
+::: {.proof}
+Rappelons que $A\,\operatorname{adj}(A) = \operatorname{adj}(A)\,A =
+(\det A)\, I$. Cette identité classique, qui découle du développement
+par cofacteurs (annexe \ref{annexe:algebre}), n'utilise que des sommes
+et des produits : elle est donc vraie entre matrices à coefficients
+entiers. Si $\pgcd(\det A, m) = 1$, soit $\delta$
+l'inverse de $\det A$ modulo $m$ (proposition \ref{prop:E-inverse}).
+Alors
+$$
+  A \big(\delta \operatorname{adj}(A)\big) = \delta (\det A)\, I
+  \equiv I \pmod m ,
+$$
+et de même dans l'autre ordre.
+
+Réciproquement, si $AB \equiv I \pmod m$, alors $AB = I + mC$ pour une
+certaine matrice entière $C$. Le déterminant d'une matrice entière se
+calcule par sommes et produits de ses coefficients ; réduire tous les
+coefficients modulo $m$ ne change donc pas son reste modulo $m$. Ainsi,
+$\det(A)\det(B) = \det(AB) \equiv \det(I) = 1 \pmod m$, et
+$\det A$ est inversible modulo $m$, ce qui exige
+$\pgcd(\det A, m) = 1$ (proposition \ref{prop:E-inverse}).
+:::
+
+Pour une matrice $2 \times 2$, la matrice adjointe s'obtient en
+échangeant les coefficients de la diagonale et en changeant le signe
+des deux autres :
+$$
+  A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}, \qquad
+  \operatorname{adj}(A) = \begin{pmatrix} d & -b \\ -c & a \end{pmatrix}, \qquad
+  A^{-1} \equiv \delta \begin{pmatrix} d & -b \\ -c & a \end{pmatrix}
+  \pmod{26},
+$$
+avec $\delta (ad - bc) \equiv 1 \pmod{26}$. C'est la formule bien
+connue de l'inverse d'une matrice $2 \times 2$, dans laquelle on a
+remplacé la division par $ad - bc$ par une multiplication par son
+inverse modulaire.
+
+::: {.example #ex:cr-hill-inverse title="Déchiffrer `OZYRFRAG`"}
+Pour la matrice de l'exemple \ref{ex:cr-hill}, $\det A = 21 - 10 = 11$,
+et $\pgcd(11, 26) = 1$. L'inverse de $11$ modulo $26$ est $19$, car
+$11 \times 19 = 209 = 8 \times 26 + 1$. Ainsi,
+$$
+  A^{-1} \equiv 19 \begin{pmatrix} 7 & -2 \\ -5 & 3 \end{pmatrix}
+  = \begin{pmatrix} 133 & -38 \\ -95 & 57 \end{pmatrix}
+  \equiv \begin{pmatrix} 3 & 14 \\ 9 & 5 \end{pmatrix} \pmod{26} .
+$$
+On vérifie que $A^{-1} A = \begin{pmatrix} 9 + 70 & 6 + 98 \\ 27 + 25 &
+18 + 35 \end{pmatrix} = \begin{pmatrix} 79 & 104 \\ 52 & 53
+\end{pmatrix} \equiv I \pmod{26}$. Le bloc `OZ`, soit $(14, 25)$, donne
+$(3 \times 14 + 14 \times 25,\; 9 \times 14 + 5 \times 25) = (392, 251)
+\equiv (2, 17)$, c'est-à-dire `cr`.
+:::
+
+Combien de clés le chiffre de Hill offre-t-il ? Pour $n = 2$, il y a
+$26^4 = \num{456976}$ matrices, dont $\num{157248}$ sont inversibles
+modulo $26$ (exercice \ref{exo:cr-hill-denombrer}) ; pour $n = 3$, il y
+en a plus de $\num{1.6e12}$. Le nombre de clés croît très vite avec la
+taille des blocs.
+
+Le programme \ref{lst:cr-hill} chiffre avec une matrice de taille
+quelconque. Le déterminant et les cofacteurs sont calculés avec des
+entiers exacts, par développement selon la première ligne ; on évite
+ainsi les erreurs d'arrondi des fonctions de `numpy`, qui travaillent
+avec des nombres à virgule.
+
+```{.python #lst:cr-hill caption="Le chiffre de Hill (on utilise les fonctions du programme \ref{lst:cr-affine})."}
+def produit_mod(M, v, m=26):
+    return [sum(M[i][k] * v[k] for k in range(len(v))) % m for i in range(len(M))]
+
+def determinant(M):
+    """Déterminant exact, par développement selon la première ligne."""
+    if len(M) == 1:
+        return M[0][0]
+    return sum((-1) ** j * M[0][j] * determinant([ligne[:j] + ligne[j+1:] for ligne in M[1:]])
+               for j in range(len(M)))
+
+def inverse_mod(M, m=26):
+    n = len(M)
+    delta = pow(determinant(M) % m, -1, m)   # erreur si pgcd(det, m) != 1
+    def cofacteur(i, j):
+        mineur = [ligne[:j] + ligne[j+1:] for k, ligne in enumerate(M) if k != i]
+        return (-1) ** (i + j) * determinant(mineur)
+    # inverse = delta x adj(M), où adj(M) est la transposée des cofacteurs
+    return [[delta * cofacteur(j, i) % m for j in range(n)] for i in range(n)]
+
+def hill(texte, M):
+    n = len(M)
+    x = vers_nombres(texte)
+    x += [23] * (-len(x) % n)                # on complète avec des x
+    y = []
+    for i in range(0, len(x), n):
+        y += produit_mod(M, x[i:i+n])
+    return vers_lettres(y)
+
+A = [[3, 2], [5, 7]]
+print(hill("cryptage", A))                   # OZYRFRAG
+print(inverse_mod(A))                        # [[3, 14], [9, 5]]
+print(hill("OZYRFRAG", inverse_mod(A)))      # CRYPTAGE
+```
+
+### Une attaque à texte clair connu
+
+Le chiffre de Hill résiste à l'analyse des fréquences des lettres, mais
+il a un défaut grave : il est *linéaire*. Si Ève connaît $n$ blocs
+clairs et les blocs chiffrés correspondants, elle peut les placer en
+colonnes dans deux matrices $X$ et $Y$, de sorte que $Y \equiv AX$. Si
+$X$ est inversible modulo $26$, elle obtient immédiatement la clé :
+$$
+  A \equiv Y X^{-1} \pmod{26} .
+$$
+
+::: {.example #ex:cr-hill-attaque title="Retrouver la matrice"}
+Ève a intercepté `OZYRFRAG` et sait que le message est le mot
+`cryptage`. Les blocs `cr` et `ta` sont devenus `OZ` et `FR`. Elle forme
+$$
+  X = \begin{pmatrix} 2 & 19 \\ 17 & 0 \end{pmatrix}, \qquad
+  Y = \begin{pmatrix} 14 & 5 \\ 25 & 17 \end{pmatrix} .
+$$
+On a $\det X = -323 \equiv 15 \pmod{26}$, dont l'inverse est $7$
+($15 \times 7 = 105 \equiv 1$). Ainsi
+$$
+  X^{-1} \equiv 7 \begin{pmatrix} 0 & -19 \\ -17 & 2 \end{pmatrix}
+  \equiv \begin{pmatrix} 0 & 23 \\ 11 & 14 \end{pmatrix}, \qquad
+  A \equiv Y X^{-1} = \begin{pmatrix} 55 & 392 \\ 187 & 813 \end{pmatrix}
+  \equiv \begin{pmatrix} 3 & 2 \\ 5 & 7 \end{pmatrix} \pmod{26} .
+$$
+Elle a retrouvé la clé, et peut lire tous les autres messages chiffrés
+avec elle. Si elle avait choisi les blocs `cr` et `yp`, la matrice $X$
+aurait eu pour déterminant $30 - 408 = -378 \equiv 12$, qui n'est pas
+inversible modulo $26$ : il aurait fallu utiliser un autre couple de
+blocs.
+:::
+
+Cette faiblesse est commune à tous les chiffrements linéaires. Les
+chiffrements modernes à clé secrète, comme l'AES, adopté en 2001 et
+utilisé aujourd'hui pour chiffrer la plupart des données sur Internet,
+reprennent l'idée de Hill (des blocs, des opérations algébriques, de la
+diffusion), mais ils y ajoutent une étape *non linéaire* et répètent
+l'ensemble une dizaine de fois.
+
+::: {.secondaire #rem:cr-secondaire-matrices title="Des matrices sans le dire"}
+Les matrices ne figurent au programme que de la séquence
+Technico-sciences, où elles servent surtout à organiser des données
+[@PDA2016]. Le chiffre de Hill $2 \times 2$ peut toutefois se présenter
+sans le vocabulaire matriciel : chaque paire de lettres $(x_1, x_2)$
+devient
+$(3x_1 + 2x_2,\; 5x_1 + 7x_2)$, réduit modulo $26$. Les élèves
+chiffrent sans difficulté. Le déchiffrement est un système de deux
+équations à deux inconnues, que l'on résout par élimination, et la
+condition $\pgcd(\det A, 26) = 1$ apparaît naturellement au moment de
+« diviser ». C'est une belle occasion de montrer que les mêmes
+techniques algébriques fonctionnent dans d'autres systèmes de nombres
+que $\R$, pourvu qu'on sache y faire les quatre opérations.
+:::
+
+## Enigma, la mécanisation du chiffrement {#sec:cr-enigma}
+
+### La machine
+
+Au début du \siecle{20}, la radio transforme la guerre : les ordres
+voyagent instantanément, mais l'ennemi peut les capter. Il faut chiffrer
+vite, beaucoup et sans erreur, ce que le crayon et le papier ne
+permettent plus. L'ingénieur allemand Arthur Scherbius dépose en 1918 le
+brevet d'une machine électromécanique, l'Enigma, d'abord vendue aux
+entreprises, puis adoptée par l'armée allemande à la fin des années
+1920. Pendant la Seconde Guerre mondiale, des dizaines de milliers
+d'exemplaires chiffrent les communications de l'armée de terre, de
+l'aviation et de la marine allemandes.
+
+Vue de l'extérieur, l'Enigma ressemble à une machine à écrire : un
+clavier, et au-dessus, un tableau de $26$ lampes. Lorsque l'opérateur
+enfonce une touche, une lampe s'allume, qui donne la lettre chiffrée.
+Entre les deux, le courant traverse les pièces représentées à la
+figure \ref{fig:cr-enigma} :
+
+* le [tableau de connexions]{.defi}, où des câbles échangent des paires
+  de lettres (dix paires, en général) ;
+* trois [rotors]{.defi}, des disques dont chaque face porte $26$
+  contacts, reliés deux à deux par un câblage interne fixe : chaque rotor
+  réalise une permutation des $26$ lettres ;
+* le [réflecteur]{.defi}, qui relie les contacts deux à deux et renvoie
+  le courant à travers les rotors, par un autre chemin, jusqu'au tableau
+  de connexions puis à une lampe.
+
+::: {#fig:cr-enigma}
+![](figures/tikz/fig-cr-enigma.tikz)
+
+Le principe de l'Enigma, illustré avec six lettres au lieu de vingt-six. Le courant de la touche $b$ traverse le tableau de connexions, les trois rotors et le réflecteur (en rouge), puis revient par un autre chemin (en bleu) et allume la lampe $e$. Après chaque frappe, le rotor rapide tourne d'un cran, et tous les câblages sont décalés.
+:::
+
+Ce qui fait la force de l'Enigma, c'est que les rotors *tournent*. Après
+chaque lettre, le rotor rapide avance d'un cran ; après un tour complet,
+il entraîne le rotor médian d'un cran, à la manière d'un compteur
+kilométrique, et le rotor médian entraîne de même le rotor lent. La
+substitution change donc à chaque lettre : l'Enigma est un chiffre
+polyalphabétique, comme celui de Vigenère, mais dont la « clé » ne se
+répète qu'après près de $\num{17000}$ lettres, bien plus que la
+longueur d'un message.
+
+### Une involution sans point fixe
+
+Notons $P$ la permutation réalisée par le tableau de connexions, $R$ la
+permutation réalisée par les trois rotors dans leur position du moment
+(pour le trajet aller), et $U$ celle du réflecteur. Le trajet retour
+traverse les mêmes pièces en sens inverse, et réalise donc les
+permutations réciproques. La lettre $x$ devient ainsi
+$$
+  E(x) = P^{-1}\big(R^{-1}\big(U\big(R(P(x))\big)\big)\big),
+  \qquad\text{soit}\qquad E = \sigma^{-1} \circ U \circ \sigma,
+  \quad \text{où } \sigma = R \circ P .
+$$
+Le réflecteur relie les contacts deux à deux : $U$ échange les lettres
+par paires, de sorte que $U \circ U = \mathrm{id}$ et que $U(z) \neq z$
+pour toute lettre $z$.
+
+::: {.proposition #prop:cr-enigma title="Les deux propriétés de l'Enigma"}
+Pour chaque position des rotors, la permutation $E$ réalisée par
+l'Enigma vérifie :
+
+(i) $E \circ E = \mathrm{id}$ : déchiffrer, c'est chiffrer une seconde
+    fois, avec le même réglage ;
+(ii) $E(x) \neq x$ pour toute lettre $x$ : une lettre n'est jamais
+    chiffrée par elle-même.
+:::
+
+::: {.proof}
+(i) On a
+$E \circ E = \sigma^{-1} \circ U \circ \sigma \circ \sigma^{-1} \circ U
+\circ \sigma = \sigma^{-1} \circ U \circ U \circ \sigma = \sigma^{-1}
+\circ \sigma = \mathrm{id}$.
+
+(ii) Si $E(x) = x$, alors $U(\sigma(x)) = \sigma(x)$, en appliquant
+$\sigma$ aux deux membres. La lettre $z = \sigma(x)$ serait un point fixe
+de $U$, ce qui est impossible.
+:::
+
+La propriété (i) était voulue : la même machine, réglée de la même
+façon, sert à chiffrer et à déchiffrer, ce qui simplifie l'usage. La
+propriété (ii), qui en est le prix, s'est révélée être une faiblesse
+fatale. Supposons que les cryptanalystes devinent un mot du message,
+par exemple `wetterbericht` (« bulletin météo »), présent chaque matin
+dans certains messages. Ils ne savent pas où il se trouve, mais ils
+peuvent éliminer toutes les positions où une lettre du mot coïncide avec
+la lettre chiffrée correspondante. Ce genre de mot probable, appelé
+*crib* par les Britanniques, était le point de départ de leurs attaques.
+
+### Le nombre de clés
+
+Combien de réglages l'opérateur doit-il choisir ? Comptons, pour la
+version la plus répandue dans l'armée de terre allemande.
+
+* L'*ordre des rotors* : on en place trois, choisis parmi cinq et
+  rangés dans un certain ordre, soit $5 \times 4 \times 3 = 60$
+  possibilités.
+* La *position de départ* des trois rotors : $26^3 = \num{17576}$
+  possibilités.
+* Le *tableau de connexions* : on relie dix paires de lettres. On
+  choisit d'abord les $20$ lettres reliées, puis on les regroupe en dix
+  paires. En choisissant les paires une à une, on obtient
+  $\binom{26}{2}\binom{24}{2}\cdots\binom{8}{2}$ ; mais chaque ensemble
+  de dix paires a alors été compté $10!$ fois, une fois pour chaque ordre
+  dans lequel on peut choisir les mêmes paires. Il y a donc
+  $$
+    \frac{1}{10!}\binom{26}{2}\binom{24}{2}\cdots\binom{8}{2}
+    = \frac{26!}{6!\; 10!\; 2^{10}} = \num{150738274937250}
+    \approx \num{1.5e14}
+  $$
+  façons de brancher le tableau.
+
+Au total, par le principe multiplicatif, il y a environ
+$$
+  60 \times \num{17576} \times \num{1.5e14} \approx \num{1.6e20}
+$$
+réglages, sans compter les bagues de chaque rotor, qui ajoutaient
+encore un facteur. Une attaque exhaustive était hors de question avec
+les moyens de l'époque. Remarquons que le tableau de connexions, qui ne
+semble être qu'un accessoire, fournit à lui seul la plus grande partie
+de ces clés.
+
+::: {.historical #hist:enigma title="Casser Enigma : de Varsovie à Bletchley Park"}
+Les premiers à casser l'Enigma militaire furent trois jeunes
+mathématiciens polonais, Marian Rejewski, Jerzy Różycki et Henryk
+Zygalski, recrutés par le service du chiffre polonais en 1932. Rejewski
+reconstitua le câblage des rotors, sans avoir jamais vu la machine, en
+appliquant la théorie des permutations, alors fort peu utilisée en
+dehors des mathématiques, aux messages interceptés et à des documents
+fournis par un espion. Les Polonais construisirent des machines,
+appelées *bomby*, pour retrouver chaque jour les réglages. En juillet
+1939, quelques semaines avant l'invasion de leur pays, ils transmirent
+tous leurs résultats aux services français et britanniques.
+
+Les Britanniques réunirent à Bletchley Park, au nord de Londres, des
+mathématiciens, des linguistes, des champions d'échecs et des
+cruciverbistes. Alan Turing y conçut, avec Gordon Welchman, la *bombe*,
+une machine électromécanique qui testait rapidement les réglages
+compatibles avec un *crib*, en exploitant notamment la
+proposition \ref{prop:cr-enigma}. La capture de documents de
+chiffrement, comme ceux du sous-marin U-110 en mai 1941, aida aussi à
+percer les réglages de la marine. Pour casser un autre chiffrement
+allemand, celui de la machine Lorenz, l'ingénieur Tommy Flowers
+construisit en 1944 le *Colossus*, l'un des premiers ordinateurs
+électroniques programmables. Le secret de Bletchley Park fut gardé
+jusqu'aux années 1970 [@Singh1999].
+:::
+
+::: {.outil #outil:cr-enigma title="Simuler une Enigma"}
+Plusieurs simulateurs d'Enigma sont accessibles dans un navigateur,
+notamment sur le site `enigmaco.de`, qui montre le trajet du courant
+lettre par lettre, et sur *CrypTool-Online*. On y vérifie en quelques
+frappes les deux propriétés de la proposition \ref{prop:cr-enigma}.
+L'exercice \ref{exo:cr-python-enigma} propose de programmer une Enigma
+simplifiée en Python.
+:::
+
+::: {.secondaire #rem:cr-secondaire-denombrement title="Dénombrer les clés"}
+Le dénombrement des clés de l'Enigma, comme celui des
+substitutions ($26!$) ou des clés du chiffre affine ($12 \times 26$),
+est un excellent problème de dénombrement pour le secondaire. Le
+principe multiplicatif suffit pour les rotors, et le calcul des
+branchements du tableau de connexions fait apparaître une difficulté
+classique : éviter de compter plusieurs fois la même configuration. On
+peut commencer par une version réduite, avec $6$ lettres et $2$ câbles,
+que les élèves énumèrent à la main (il y a $45$ branchements), avant de
+généraliser.
+:::
+
+## La cryptographie à clé publique {#sec:cr-cle-publique}
+
+### Le problème de l'échange des clés
+
+Tous les chiffrements rencontrés jusqu'ici sont [symétriques]{.defi} :
+la même clé sert à chiffrer et à déchiffrer, ou du moins chacune se
+déduit facilement de l'autre. Alice et Bob doivent donc s'être mis
+d'accord sur une clé *avant* de communiquer, par un moyen sûr : une
+rencontre, un messager, une valise diplomatique. Pour une armée, c'est
+une lourde logistique ; pour Internet, où l'on communique à chaque
+instant avec des serveurs que l'on n'a jamais rencontrés, c'est
+impossible. Avec $N$ personnes qui veulent toutes communiquer deux à
+deux, il faudrait d'ailleurs $\binom{N}{2} = N(N-1)/2$ clés différentes.
+
+Pendant des siècles, ce problème a semblé sans solution : comment
+partager un secret sans s'être d'abord partagé un secret ? Une image
+permet de comprendre que c'est possible. Bob distribue à tout le monde
+des *cadenas ouverts*, dont il est le seul à posséder la clé. Pour lui
+écrire, Alice met son message dans une boîte, la ferme avec un cadenas de
+Bob et l'envoie. Ève peut intercepter la boîte, mais pas l'ouvrir ;
+Alice elle-même ne pourrait plus l'ouvrir. Fermer le cadenas est à la
+portée de tous, l'ouvrir est réservé à Bob.
+
+En mathématiques, le cadenas est une fonction facile à calculer, mais
+difficile à inverser, sauf pour qui détient un renseignement
+supplémentaire. C'est l'idée des [systèmes à clé publique]{.defi},
+publiée en 1976 par Whitfield Diffie et Martin Hellman, de l'Université
+Stanford [@DiffieHellman1976]. On sait aujourd'hui que des chercheurs
+des services secrets britanniques, James Ellis, Clifford Cocks et
+Malcolm Williamson, avaient fait des découvertes équivalentes quelques
+années plus tôt, mais elles sont restées secrètes jusqu'en 1997.
+
+### L'échange de clés de Diffie et Hellman
+
+Diffie et Hellman n'ont pas proposé un chiffrement, mais une façon,
+pour Alice et Bob, de fabriquer une clé secrète commune en ne
+s'échangeant que des messages publics. Leur fonction « facile à
+calculer, difficile à inverser » est l'exponentiation modulaire.
+
+::: {.algorithme #alg:cr-diffie-hellman title="Échange de clés de Diffie et Hellman"}
+Alice et Bob conviennent publiquement d'un grand nombre premier $p$ et
+d'un entier $g$, avec $1 < g < p$.
+
+1. Alice choisit un entier secret $a$ et envoie à Bob
+   $A = g^a \bmod p$.
+2. Bob choisit un entier secret $b$ et envoie à Alice
+   $B = g^b \bmod p$.
+3. Alice calcule $B^a \bmod p$, et Bob calcule $A^b \bmod p$.
+:::
+
+Les deux résultats sont égaux, puisque
+$B^a \equiv (g^b)^a = g^{ab} = (g^a)^b \equiv A^b \pmod p$. Alice et
+Bob partagent donc le nombre $s = g^{ab} \bmod p$, qu'ils peuvent
+utiliser comme clé d'un chiffrement symétrique.
+
+::: {.example #ex:cr-diffie-hellman title="Diffie et Hellman avec de petits nombres"}
+Prenons $p = 29$ et $g = 2$. Alice choisit $a = 5$ et envoie
+$A = 2^5 = 32 \equiv 3$. Bob choisit $b = 12$ et envoie
+$B = 2^{12} = \num{4096} = 141 \times 29 + 7 \equiv 7$. Alice calcule
+$7^5 = \num{16807} \equiv 16$, et Bob calcule
+$3^{12} = \num{531441} \equiv 16 \pmod{29}$. La clé commune est $s = 16$.
+:::
+
+Ève a vu passer $p = 29$, $g = 2$, $A = 3$ et $B = 7$. Pour trouver
+$s$, il lui suffirait de connaître $a$, c'est-à-dire de résoudre
+$2^a \equiv 3 \pmod{29}$. Ce problème, appelé le [logarithme
+discret]{.defi}, se résout ici en essayant les exposants un à un. Mais
+pour un nombre premier $p$ de plusieurs centaines de chiffres, on ne
+connaît aucune méthode beaucoup plus rapide que l'essai d'un nombre
+astronomique de possibilités, alors que le calcul de $g^a \bmod p$ ne
+prend qu'une fraction de seconde (algorithme \ref{alg:cr-exponentiation}).
+Le logarithme ordinaire, que les élèves rencontrent au deuxième
+cycle du secondaire, se calcule facilement parce que la fonction exponentielle
+est croissante ; modulo $p$, les puissances de $g$ « sautent » d'un
+bout à l'autre de $\{1, \dots, p - 1\}$ sans aucune régularité
+apparente.
+
+### Le chiffrement RSA
+
+Un an plus tard, en 1977, trois chercheurs du MIT, Ronald Rivest, Adi
+Shamir et Leonard Adleman, proposèrent le premier véritable chiffrement à
+clé publique, connu depuis sous le nom de RSA [@RSA1978]. Sa fonction
+« cadenas » est l'élévation à une puissance modulo un nombre $n$, et le
+renseignement secret qui permet d'ouvrir le cadenas est la factorisation
+de $n$. Nous en avons donné le principe à la remarque \ref{rem:E-rsa} ;
+reprenons-le en détail.
+
+::: {.algorithme #alg:cr-rsa title="Le chiffrement RSA"}
+*Création des clés, par Bob.*
+
+1. Choisir deux grands nombres premiers distincts $p$ et $q$, et
+   calculer $n = pq$ et $\varphi(n) = (p - 1)(q - 1)$.
+2. Choisir un entier $e$, avec $1 < e < \varphi(n)$ et
+   $\pgcd(e, \varphi(n)) = 1$.
+3. Calculer l'inverse $d$ de $e$ modulo $\varphi(n)$, à l'aide de
+   l'algorithme d'Euclide étendu (section \ref{sec:E-bezout}).
+4. Publier la [clé publique]{.defi} $(n, e)$, et garder secrète la
+   [clé privée]{.defi} $d$ (ainsi que $p$, $q$ et $\varphi(n)$).
+
+*Chiffrement, par Alice.* Le message est un entier $m$ avec
+$0 \leq m < n$. Alice envoie $c = m^e \bmod n$.
+
+*Déchiffrement, par Bob.* Bob calcule $c^d \bmod n$, qui est égal à $m$.
+:::
+
+La formule $\varphi(n) = (p-1)(q-1)$ découle de la
+proposition \ref{prop:E-phi} : parmi les entiers de $1$ à $pq$, ceux qui
+ne sont pas premiers avec $pq$ sont les $q$ multiples de $p$ et les $p$
+multiples de $q$, $pq$ étant compté deux fois, d'où
+$\varphi(pq) = pq - q - p + 1 = (p-1)(q-1)$. Le théorème suivant
+justifie le déchiffrement, pour *tout* message $m$.
+
+::: {.theorem #thm:cr-rsa title="Le déchiffrement RSA fonctionne"}
+Soient $p \neq q$ deux nombres premiers, $n = pq$, et $e$, $d$ deux
+entiers positifs tels que $ed \equiv 1 \pmod{\varphi(n)}$. Alors, pour
+tout entier $m$,
+$$
+  \left(m^e\right)^d = m^{ed} \equiv m \pmod n .
+$$
+:::
+
+::: {.proof}
+Écrivons $ed = 1 + k(p-1)(q-1)$, avec $k \geq 0$ un entier. Montrons
+d'abord que $p$ divise $m^{ed} - m$. Si $p$ divise $m$, il divise aussi
+$m^{ed}$, et donc leur différence. Sinon, le petit théorème de Fermat
+(théorème \ref{thm:E-fermat}) donne $m^{p-1} \equiv 1 \pmod p$, d'où
+$$
+  m^{ed} = m \cdot \left(m^{p-1}\right)^{k(q-1)} \equiv m \cdot 1 = m
+  \pmod p .
+$$
+De la même façon, $q$ divise $m^{ed} - m$. Comme $p$ et $q$ sont des
+nombres premiers distincts, ils sont premiers entre eux, et leur produit
+$n = pq$ divise $m^{ed} - m$ (corollaire \ref{cor:E-produit-diviseurs}).
+:::
+
+Lorsque $\pgcd(m, n) = 1$, on peut aussi invoquer directement le
+théorème d'Euler, comme à la remarque \ref{rem:E-rsa} :
+$m^{ed} = m \cdot (m^{\varphi(n)})^k \equiv m$. La démonstration
+ci-dessus a l'avantage de couvrir aussi les messages divisibles par $p$
+ou par $q$ (qui sont, de toute façon, extrêmement rares lorsque $p$ et
+$q$ sont grands).
+
+::: {.example #ex:cr-rsa title="RSA avec de petits nombres premiers"}
+Bob choisit $p = 47$ et $q = 59$. Il calcule $n = \num{2773}$ et
+$\varphi(n) = 46 \times 58 = \num{2668}$. Il choisit $e = 17$, qui est
+premier avec $\num{2668} = 2^2 \times 23 \times 29$. L'algorithme
+d'Euclide donne
+$$
+  \num{2668} = 156 \times 17 + 16, \qquad 17 = 1 \times 16 + 1,
+$$
+d'où $1 = 17 - 16 = 17 - (\num{2668} - 156 \times 17) = 157 \times 17 -
+\num{2668}$. L'inverse de $17$ modulo $\num{2668}$ est donc $d = 157$.
+Bob publie $(n, e) = (\num{2773}, 17)$ et garde $d = 157$ secret.
+
+Alice veut envoyer `bonjour`. Elle découpe le message en blocs de deux
+lettres, `bo`, `nj`, `ou` et `rx` (elle complète avec un $x$), et
+écrit chaque bloc comme un nombre de quatre chiffres : `bo` devient
+$0114$, puisque $b = 01$ et $o = 14$. Comme le plus grand bloc possible,
+`zz`, donne $\num{2525} < n$, chaque bloc est un message admissible.
+Elle obtient
+$$
+  m = 0114, \; 1309, \; 1420, \; 1723
+  \quad\longmapsto\quad
+  c = m^{17} \bmod \num{2773} = 1684, \; 0840, \; 0381, \; 1339 .
+$$
+Bob calcule, par exemple, $1684^{157} \bmod \num{2773} = 114$, et
+retrouve `bo`.
+:::
+
+On remarque que, contrairement aux chiffrements des sections
+précédentes, *n'importe qui* peut chiffrer un message pour Bob : la clé
+de chiffrement est publique. La sécurité repose entièrement sur la
+difficulté de retrouver $d$ à partir de $(n, e)$.
+
+### L'exponentiation rapide
+
+Calculer $1684^{157}$ puis réduire modulo $\num{2773}$ serait absurde :
+ce nombre a plus de $500$ chiffres. Dans la vraie vie, avec des
+exposants de plus de $600$ chiffres, il en aurait davantage qu'il n'y a
+d'atomes dans l'Univers. Deux idées rendent le calcul très rapide.
+D'abord, on réduit modulo $n$ après *chaque* multiplication
+(proposition \ref{prop:E-congruence-proprietes}) : les nombres manipulés
+restent inférieurs à $n^2$. Ensuite, on utilise les carrés successifs
+$a, a^2, a^4, a^8, \dots$, obtenus en élevant au carré le précédent,
+et l'écriture de l'exposant en base deux (section
+\ref{sec:num-positionnelle}).
+
+::: {.example #ex:cr-exponentiation title="Calculer $114^{17} \bmod \num{2773}$"}
+Comme $17 = (10001)_2 = 16 + 1$, on a $114^{17} = 114^{16} \cdot 114$.
+On élève au carré quatre fois, en réduisant à chaque étape :
+$$
+  114^2 \equiv 1904, \quad 114^4 \equiv 1904^2 \equiv 905, \quad
+  114^8 \equiv 905^2 \equiv 990, \quad 114^{16} \equiv 990^2 \equiv 1231,
+$$
+puis $114^{17} \equiv 1231 \times 114 = \num{140334} \equiv 1684
+\pmod{\num{2773}}$. Cinq multiplications ont suffi, au lieu de seize.
+:::
+
+::: {.algorithme #alg:cr-exponentiation title="Exponentiation rapide (carrés successifs)"}
+Pour calculer $a^k \bmod n$, partir de $r = 1$, puis, tant que
+$k > 0$ :
+
+1. si $k$ est impair, remplacer $r$ par $r \cdot a \bmod n$ ;
+2. remplacer $a$ par $a^2 \bmod n$, et $k$ par le quotient de $k$
+   par $2$.
+
+À la fin, $r = a^k \bmod n$.
+:::
+
+À chaque passage dans la boucle, l'exposant $k$ est divisé par deux :
+le nombre de passages est le nombre de chiffres de $k$ en base deux, soit
+$\lfloor \log_2 k \rfloor + 1$. Pour un exposant de $\num{2048}$ bits,
+il faut donc au plus $\num{4096}$ multiplications, ce qu'un téléphone
+fait en un instant. La fonction `pow(a, k, n)` de Python applique
+cette méthode.
+
+```{.python #lst:cr-rsa caption="Le chiffrement RSA de l'exemple \ref{ex:cr-rsa} (on utilise la fonction `vers_nombres` du programme \ref{lst:cr-affine})."}
+def puissance_mod(a, k, n):
+    """Exponentiation rapide : renvoie a^k mod n."""
+    r = 1
+    a = a % n
+    while k > 0:
+        if k % 2 == 1:
+            r = r * a % n
+        a = a * a % n
+        k = k // 2
+    return r
+
+p, q, e = 47, 59, 17
+n, phi = p * q, (p - 1) * (q - 1)
+d = pow(e, -1, phi)                       # clé privée : 157
+
+def blocs(texte):
+    """Blocs de deux lettres, écrits comme des nombres de 4 chiffres."""
+    x = vers_nombres(texte)
+    x += [23] * (len(x) % 2)              # on complète avec un x
+    return [100 * x[i] + x[i + 1] for i in range(0, len(x), 2)]
+
+m = blocs("bonjour")                      # [114, 1309, 1420, 1723]
+c = [puissance_mod(b, e, n) for b in m]   # [1684, 840, 381, 1339]
+print(m, c, [pow(b, d, n) for b in c])
+```
+
+### Pourquoi RSA est-il sûr ?
+
+Ève connaît $n$ et $e$. Pour calculer $d$, il lui suffirait de connaître
+$\varphi(n)$, et donc $p$ et $q$ : elle doit *factoriser* $n$. Avec
+$n = \num{2773}$, c'est immédiat : il suffit d'essayer de diviser par les
+nombres premiers inférieurs à $\sqrt{\num{2773}} \approx 52{,}7$, et l'on
+trouve $\num{2773} = 47 \times 59$. Mais si $p$ et $q$ ont chacun plus
+de $300$ chiffres, le nombre de divisions à essayer dépasse de très loin
+les capacités de tous les ordinateurs du monde, et les meilleures
+méthodes connues, beaucoup plus subtiles, restent elles aussi hors
+d'atteinte. La sécurité de RSA repose sur une asymétrie remarquable :
+*multiplier* deux grands nombres premiers est facile, retrouver les
+facteurs à partir du produit est extraordinairement difficile.
+
+Cette difficulté n'est pas démontrée ; c'est un constat, sans cesse remis
+à l'épreuve. En 1977, Martin Gardner publia dans le *Scientific
+American* un défi des auteurs de RSA : un message chiffré avec un
+nombre $n$ de $129$ chiffres. Il fallut attendre 1994 et le travail
+coordonné de centaines d'ordinateurs pour le factoriser. Le record
+actuel, établi en 2020, est la factorisation d'un nombre de $250$
+chiffres ($829$ bits). C'est pourquoi on recommande aujourd'hui des clés
+d'au moins $\num{2048}$ bits, soit environ $617$ chiffres. Par
+ailleurs, Peter Shor a montré en 1994 qu'un ordinateur *quantique*
+suffisamment puissant pourrait factoriser rapidement de grands nombres,
+et calculer aussi des logarithmes discrets. De telles machines n'existent
+pas encore, mais, par précaution, de nouveaux algorithmes
+« post-quantiques », fondés sur d'autres problèmes mathématiques, ont
+été normalisés en 2024 et commencent à remplacer RSA et Diffie--Hellman.
+
+En pratique, RSA est lent comparé aux chiffrements symétriques. Lors
+d'une connexion sécurisée à un site Web (le petit cadenas du
+navigateur), on utilise la cryptographie à clé publique pour
+s'authentifier et pour convenir d'une clé secrète, puis un chiffrement
+symétrique rapide, comme l'AES, pour échanger les données. Les deux
+familles de chiffrements sont donc complémentaires.
+
+### La signature numérique
+
+La cryptographie à clé publique offre un autre service, peut-être plus
+précieux encore que la confidentialité : l'*authentification*. Comment
+Bob peut-il être certain qu'un message vient bien d'Alice, et qu'il n'a
+pas été modifié ? Il suffit d'inverser les rôles des deux clés. Alice,
+dont la clé publique est $(n_A, e_A)$ et la clé privée $d_A$, joint à son
+message $m$ la [signature]{.defi}
+$$
+  s = m^{d_A} \bmod n_A ,
+$$
+qu'elle seule peut calculer. N'importe qui peut la vérifier, à l'aide
+de la clé publique d'Alice : par le théorème \ref{thm:cr-rsa},
+$s^{e_A} = m^{d_A e_A} \equiv m \pmod{n_A}$. Si le message a été
+modifié, ou si la signature a été fabriquée par quelqu'un d'autre,
+l'égalité n'est pas vérifiée. Pour garder le message confidentiel, Alice
+peut ensuite chiffrer le tout avec la clé publique de Bob.
+
+En pratique, on ne signe pas le message lui-même, souvent très long,
+mais une courte « empreinte » calculée à partir de celui-ci par une
+fonction de hachage. Les signatures numériques garantissent
+l'authenticité des mises à jour de logiciels, des certificats des sites
+Web et des transactions bancaires.
+
+::: {.secondaire #rem:cr-secondaire-rsa title="RSA en classe"}
+Le chiffrement RSA peut se faire en classe avec de petits nombres et une
+calculatrice. Avec $p = 5$ et $q = 11$, on a $n = 55$,
+$\varphi(n) = 40$, $e = 3$ et $d = 27$ ; le message $m = 8$ devient
+$8^3 = 512 \equiv 17 \pmod{55}$. Le déchiffrement, $17^{27} \bmod 55$,
+est une belle occasion de réinvestir les lois des exposants :
+$17^{27} = 17^{16} \cdot 17^8 \cdot 17^2 \cdot 17$, chaque facteur
+s'obtenant du précédent par une élévation au carré. Les élèves y
+découvrent qu'un calcul impossible à la calculatrice devient facile
+lorsqu'on réduit à chaque étape. On peut aussi organiser un
+« annuaire » de clés publiques de la classe : chaque équipe publie sa
+clé, et les autres lui envoient des messages qu'elle seule peut lire,
+puis tentent de casser les clés des autres en factorisant $n$.
+:::
+
+## Exercices {.unnumbered .exercices}
+
+:::: {.exercice #exo:cr-cesar}
+On utilise le chiffrement par décalage (définition \ref{def:cr-decalage}).
+
+a) Chiffrer le mot `guitare` avec le chiffre de César.
+b) Le mot `DXWR` a été chiffré avec le chiffre de César. Quel était le
+   texte clair ?
+c) Un chiffrement par décalage transforme `chien` en `HMNJS`. Comment
+   chiffre-t-il le mot `chat` ?
+d) Combien de fois faut-il appliquer le chiffre de César à un texte pour
+   retrouver le texte de départ ? Et un décalage de clé $k$ quelconque ?
+
+::: {.solution}
+a) `JXLWDUH`.
+b) On recule de trois rangs : `auto`.
+c) La lettre $c$ ($2$) est devenue $H$ ($7$) : la clé est $k = 5$. Le mot
+   `chat` devient `HMFY`.
+d) Appliquer $j$ fois le chiffre de César revient à décaler de $3j$. On
+   retrouve le texte de départ lorsque $3j \equiv 0 \pmod{26}$, soit,
+   puisque $\pgcd(3, 26) = 1$, lorsque $26 \mid j$ : il faut l'appliquer
+   $26$ fois. Pour une clé $k$, il faut le plus petit $j \geq 1$ tel que
+   $26 \mid jk$, c'est-à-dire $j = 26 / \pgcd(k, 26)$. Par exemple, $j = 2$
+   pour $k = 13$ (ROT13) et $j = 13$ pour $k = 2$.
+:::
+::::
+
+:::: {.exercice #exo:cr-vigenere-main}
+On utilise le chiffre de Vigenère (définition \ref{def:cr-vigenere}).
+
+a) Chiffrer `jaimelesexpos` avec la clé $(1, 3, 24)$.
+b) Montrer qu'un chiffre de Vigenère dont la clé est de longueur $1$ est
+   un chiffrement par décalage.
+c) On chiffre un texte avec une clé de longueur $\ell_1$, puis on
+   chiffre le résultat avec une clé de longueur $\ell_2$. Montrer que le
+   résultat est un chiffre de Vigenère dont la clé est de longueur au plus
+   $\ppcm(\ell_1, \ell_2)$. Est-ce une bonne idée pour renforcer le
+   chiffrement ?
+
+::: {.solution}
+a) `KDGNHJFVCYSMT`.
+b) Si $\ell = 1$, on a $i \bmod \ell = 0$ pour tout $i$, et chaque lettre
+   est décalée de $k_0$.
+c) Soient $(k_0, \dots, k_{\ell_1 - 1})$ et $(k'_0, \dots,
+   k'_{\ell_2 - 1})$ les deux clés. La lettre en position $i$ est décalée
+   de $s_i = k_{i \bmod \ell_1} + k'_{i \bmod \ell_2}$. Posons
+   $L = \ppcm(\ell_1, \ell_2)$. Comme $\ell_1$ et $\ell_2$ divisent $L$,
+   on a $(i + L) \bmod \ell_1 = i \bmod \ell_1$ et de même pour $\ell_2$,
+   d'où $s_{i + L} = s_i$ : le résultat est un chiffre de Vigenère de clé
+   $(s_0, \dots, s_{L - 1})$. Avec $\ell_1 = 5$ et $\ell_2 = 6$, on obtient
+   une clé de longueur $30$, plus longue que chacune des deux, ce qui
+   complique l'attaque de la section \ref{sec:cr-vigenere}. Mais si
+   $\ell_1 = \ell_2$, on ne gagne rien du tout, et la méthode de Friedman
+   s'applique de toute façon, avec un texte plus long.
+:::
+::::
+
+:::: {.exercice #exo:cr-affine}
+On utilise le chiffre affine de clé $(\alpha, \beta) = (5, 8)$.
+
+a) Chiffrer le mot `secondaire`.
+b) Trouver la clé de déchiffrement, puis déchiffrer `FYZRIMAPC`.
+c) Une clé affine est une *involution* si chiffrer deux fois redonne le
+   texte clair. Trouver toutes les clés affines qui sont des involutions.
+
+::: {.solution}
+a) `UCSAVXIWPC`.
+b) L'inverse de $5$ modulo $26$ est $21$, car $5 \times 21 = 105 = 4
+   \times 26 + 1$. La clé de déchiffrement est $(21, -21 \times 8) =
+   (21, -168) \equiv (21, 14)$. On obtient `pythagore`.
+c) Chiffrer deux fois donne $\alpha(\alpha x + \beta) + \beta = \alpha^2
+   x + (\alpha + 1)\beta$. Il faut que $\alpha^2 x + (\alpha + 1)\beta
+   \equiv x$ pour tout $x$. Avec $x = 0$, on obtient $(\alpha + 1)\beta
+   \equiv 0$, puis, avec $x = 1$, $\alpha^2 \equiv 1 \pmod{26}$. En
+   essayant les douze valeurs admissibles de $\alpha$, on trouve
+   $\alpha = 1$ et $\alpha = 25$. Si $\alpha = 1$, il faut $2\beta \equiv
+   0$, soit $\beta = 0$ ou $\beta = 13$. Si $\alpha = 25$, $(\alpha + 1)
+   \beta = 26\beta \equiv 0$ pour tout $\beta$. Il y a donc $28$
+   involutions : $(1, 0)$, $(1, 13)$ et les $26$ clés $(25, \beta)$, qui
+   correspondent à $x \mapsto \beta - x$.
+:::
+::::
+
+:::: {.exercice #exo:cr-affine-attaque}
+Ève intercepte le message `MUZMCK`, chiffré par un chiffre affine. Elle
+sait que le message commence par les lettres `eu`. Retrouver la clé et
+le message.
+
+::: {.solution}
+On a $e = 4 \mapsto M = 12$ et $u = 20 \mapsto U = 20$, d'où
+$4\alpha + \beta \equiv 12$ et $20\alpha + \beta \equiv 20 \pmod{26}$.
+En soustrayant, $16\alpha \equiv 8 \pmod{26}$. Comme $\pgcd(16, 26) = 2$
+divise $8$, on divise par $2$ : $8\alpha \equiv 4 \pmod{13}$. L'inverse
+de $8$ modulo $13$ est $5$ ($8 \times 5 = 40 = 3 \times 13 + 1$), d'où
+$\alpha \equiv 20 \equiv 7 \pmod{13}$, soit $\alpha = 7$ ou
+$\alpha = 20$ modulo $26$. Seule la valeur impaire est admissible :
+$\alpha = 7$, puis $\beta \equiv 12 - 28 = -16 \equiv 10$. La clé de
+déchiffrement est $(15, -150) \equiv (15, 6)$, et le message est
+`eureka`.
+:::
+::::
+
+:::: {.exercice #exo:cr-prenoms}
+Une enseignante a chiffré les prénoms de six élèves, Camille, Félix,
+Noémie, Olivier, Rosalie et Samuel, avec un chiffre affine, après avoir
+retiré les accents. Elle a ensuite mélangé la liste chiffrée :
+$$
+  \texttt{MFXHYRZ}, \quad \texttt{KZYRA}, \quad \texttt{XHJTZY}, \quad
+  \texttt{DHJRYYZ}, \quad \texttt{FYRERZM}, \quad \texttt{UFZJRZ} .
+$$
+
+a) Associer chaque prénom à son chiffré.
+b) Trouver la clé de chiffrement, et la clé de déchiffrement.
+
+::: {.solution}
+a) Seul `camille` contient une lettre doublée, et seul `DHJRYYZ`
+   aussi : `camille` $\mapsto$ `DHJRYYZ`. On en déduit que
+   $c \mapsto D$, $a \mapsto H$, $m \mapsto J$, $i \mapsto R$,
+   $l \mapsto Y$ et $e \mapsto Z$. Le seul prénom de cinq lettres est
+   `felix` $\mapsto$ `KZYRA`. Parmi les prénoms de six lettres,
+   `samuel` commence par une lettre dont l'image ($a \mapsto H$ en
+   deuxième position) permet de le reconnaître : `samuel` $\mapsto$
+   `XHJTZY` et `noemie` $\mapsto$ `UFZJRZ`. Enfin, `olivier` $\mapsto$
+   `FYRERZM` (le $i$ apparaît deux fois, comme le $R$) et `rosalie`
+   $\mapsto$ `MFXHYRZ`.
+b) Comme $a = 0 \mapsto H = 7$, on a directement $\beta = 7$. Puis
+   $c = 2 \mapsto D = 3$ donne $2\alpha + 7 \equiv 3$, soit $2\alpha
+   \equiv 22 \pmod{26}$, d'où $\alpha \equiv 11 \pmod{13}$ : $\alpha = 11$
+   ou $\alpha = 24$, et seule la valeur impaire convient. La clé est
+   $(11, 7)$. L'inverse de $11$ modulo $26$ est $19$, et la clé de
+   déchiffrement est $(19, -133) \equiv (19, 23)$.
+:::
+::::
+
+:::: {.exercice #exo:cr-substitution}
+Cet exercice reprend une question d'un travail pratique sur les
+substitutions monoalphabétiques. On note $E = \{a, b, \dots, z\}$, et
+l'on appelle [permutation]{.defi} de $E$ toute bijection de $E$ dans
+$E$. Voici un exemple de permutation :
+$$
+\left(\begin{array}{*{26}{@{\,}c@{\,}}}
+  a & b & c & d & e & f & g & h & i & j & k & l & m & n & o & p & q & r & s & t & u & v & w & x & y & z \\
+  g & f & e & d & c & b & a & h & i & j & z & x & y & k & l & m & q & r & s & t & u & v & w & p & o & n
+\end{array}\right) .
+$$
+
+a) Combien y a-t-il de permutations de $E$ ?
+b) Un chiffre affine de clé admissible définit-il toujours une
+   permutation de $E$ ?
+c) Toute permutation de $E$ est-elle un chiffre affine ? La permutation
+   ci-dessus en est-elle un ?
+d) Une lettre peut-elle être inchangée par un chiffre affine ? Décrire
+   les lettres inchangées par le chiffre affine de clé $(\alpha, \beta)$.
+
+::: {.solution}
+a) Par le principe multiplicatif, $26! \approx \num{4.03e26}$.
+b) Oui : par la proposition \ref{prop:cr-affine-bijective}, la fonction
+   $x \mapsto \alpha x + \beta$ est une bijection de $\Z_{26}$ lorsque
+   $\pgcd(\alpha, 26) = 1$.
+c) Non : il n'y a que $312$ chiffres affines, beaucoup moins que $26!$
+   permutations. Pour la permutation donnée, $a = 0 \mapsto g = 6$ forcerait
+   $\beta = 6$, puis $b = 1 \mapsto f = 5$ forcerait $\alpha + 6 \equiv
+   5$, soit $\alpha = 25$. Le chiffre affine $x \mapsto 25x + 6$ envoie
+   bien $c$, $d$, $e$, $f$, $g$ sur $e$, $d$, $c$, $b$, $a$, mais il
+   envoie $h = 7$ sur $25 \times 7 + 6 = 181 \equiv 25$, soit $z$, alors
+   que la permutation fixe $h$. Ce n'est donc pas un chiffre affine.
+d) La lettre $x$ est inchangée si $\alpha x + \beta \equiv x$, soit
+   $(\alpha - 1)x \equiv -\beta \pmod{26}$. Comme $\alpha$ est impair,
+   $\alpha - 1$ est pair, et $\pgcd(\alpha - 1, 26)$ vaut $2$, sauf si
+   $\alpha = 1$, auquel cas il vaut $26$ (il ne peut pas valoir $13$,
+   qui est impair). Par la proposition \ref{prop:E-congruence-lineaire} :
+   - si $\alpha = 1$ (un décalage), aucune lettre n'est inchangée, sauf
+     si $\beta = 0$, auquel cas toutes le sont ;
+   - si $\alpha \neq 1$ et $\beta$ est impair, aucune lettre n'est
+     inchangée ;
+   - si $\alpha \neq 1$ et $\beta = 2j$ est pair, la congruence devient
+     $\frac{\alpha - 1}{2}\, x \equiv -j \pmod{13}$, qui a une seule
+     solution $x_0$ modulo $13$ : exactement deux lettres sont
+     inchangées, $x_0$ et $x_0 + 13$.
+
+   Par exemple, pour la clé $(7, 4)$, on résout $3x \equiv -2 \equiv 11
+   \pmod{13}$ ; l'inverse de $3$ est $9$, d'où $x \equiv 99 \equiv 8$ : les
+   lettres $i$ ($8$) et $v$ ($21$) sont inchangées. Contrairement à
+   l'Enigma (proposition \ref{prop:cr-enigma}), le chiffre affine laisse
+   donc souvent des lettres en place.
+:::
+::::
+
+:::: {.exercice #exo:cr-hill-exo}
+On utilise le chiffre de Hill de clé
+$K = \begin{pmatrix} 4 & 1 \\ -1 & 2 \end{pmatrix}$.
+
+a) Calculer l'inverse de $K$ dans $\R$, puis montrer que $K$ est
+   inversible modulo $26$ et calculer son inverse modulo $26$.
+b) Déchiffrer `WOFVCUTMWYGORC`.
+c) Ève sait que les blocs `th` et `at` du texte clair sont devenus `FV`
+   et `TM`. Montrer qu'elle peut retrouver $K$.
+d) Ève sait aussi que `ma` est devenu `WO`. Pourquoi les blocs `ma` et
+   `th` ne lui suffiraient-ils pas ?
+
+::: {.solution}
+a) $\det K = 8 + 1 = 9$, et $K^{-1} = \frac19 \begin{pmatrix} 2 & -1 \\
+   1 & 4 \end{pmatrix}$ dans $\R$. Comme $\pgcd(9, 26) = 1$, $K$ est
+   inversible modulo $26$ (théorème \ref{thm:cr-inverse-mod}). L'inverse
+   de $9$ modulo $26$ est $3$ ($27 \equiv 1$), d'où
+   $$
+     K^{-1} \equiv 3 \begin{pmatrix} 2 & -1 \\ 1 & 4 \end{pmatrix}
+     = \begin{pmatrix} 6 & -3 \\ 3 & 12 \end{pmatrix}
+     \equiv \begin{pmatrix} 6 & 23 \\ 3 & 12 \end{pmatrix} \pmod{26} .
+   $$
+b) Le premier bloc, `WO` $= (22, 14)$, donne $(6 \times 22 + 23 \times
+   14,\; 3 \times 22 + 12 \times 14) = (454, 234) \equiv (12, 0)$, soit
+   `ma`. On obtient `mathematiquesx` : le $x$ final complète le dernier
+   bloc.
+c) $X = \begin{pmatrix} 19 & 0 \\ 7 & 19 \end{pmatrix}$ et
+   $Y = \begin{pmatrix} 5 & 19 \\ 21 & 12 \end{pmatrix}$. On a
+   $\det X = 361 \equiv 23 \pmod{26}$, d'inverse $17$ ($23 \times 17 =
+   391 = 15 \times 26 + 1$), d'où
+   $X^{-1} \equiv 17 \begin{pmatrix} 19 & 0 \\ -7 & 19 \end{pmatrix}
+   \equiv \begin{pmatrix} 11 & 0 \\ 11 & 11 \end{pmatrix}$ et
+   $$
+     YX^{-1} = \begin{pmatrix} 264 & 209 \\ 363 & 132 \end{pmatrix}
+     \equiv \begin{pmatrix} 4 & 1 \\ 25 & 2 \end{pmatrix} \pmod{26},
+   $$
+   qui est bien $K$, puisque $-1 \equiv 25$.
+d) Avec `ma` $= (12, 0)$ et `th` $= (19, 7)$, la matrice
+   $X = \begin{pmatrix} 12 & 19 \\ 0 & 7 \end{pmatrix}$ a pour
+   déterminant $84 \equiv 6 \pmod{26}$, qui n'est pas premier avec $26$ :
+   $X$ n'est pas inversible modulo $26$, et l'équation $Y \equiv KX$ a
+   plusieurs solutions. Cherchons une ligne $(r_1, r_2)$, non nulle,
+   telle que $(r_1, r_2)\,X \equiv (0, 0)$ : il faut $12 r_1 \equiv 0$,
+   d'où $r_1 = 13$ (ou $0$), puis $19 \times 13 + 7 r_2 \equiv 0$, soit
+   $7 r_2 \equiv 13$, d'où $r_2 = 13$. La matrice
+   $K' = K + \begin{pmatrix} 13 & 13 \\ 0 & 0 \end{pmatrix}
+   \equiv \begin{pmatrix} 17 & 14 \\ 25 & 2 \end{pmatrix}$ envoie donc
+   elle aussi `ma` sur `WO` et `th` sur `FV`. Ces deux blocs ne permettent
+   pas de distinguer $K$ de $K'$.
+:::
+::::
+
+:::: {.exercice #exo:cr-hill-denombrer}
+On veut compter les clés du chiffre de Hill $2 \times 2$, c'est-à-dire
+les matrices $2 \times 2$ à coefficients dans $\Z_{26}$ qui sont
+inversibles modulo $26$.
+
+a) Soit $p$ un nombre premier. Montrer qu'une matrice $2 \times 2$ à
+   coefficients dans $\Z_p$ est inversible modulo $p$ si et seulement si
+   sa première colonne est non nulle et sa seconde colonne n'est pas un
+   multiple de la première. En déduire qu'il y a $(p^2 - 1)(p^2 - p)$
+   matrices inversibles modulo $p$.
+b) À l'aide du théorème des restes chinois (théorème \ref{thm:E-chinois})
+   appliqué à chaque coefficient, montrer qu'une matrice est inversible
+   modulo $26$ si et seulement si elle est inversible modulo $2$ et
+   modulo $13$, et en déduire le nombre de clés.
+
+::: {.solution}
+a) Comme $p$ est premier, tout élément non nul de $\Z_p$ est inversible,
+   et une matrice est inversible modulo $p$ si et seulement si son
+   déterminant n'est pas nul modulo $p$. Si la première colonne
+   $(a, c)$ est nulle, ou si la seconde vaut $\lambda(a, c)$, le
+   déterminant est $ad - bc = a\lambda c - \lambda a c = 0$. Réciproquement,
+   si $ad - bc \equiv 0$ et $(a, c) \neq (0, 0)$, disons $a \neq 0$, alors
+   $(b, d) = \lambda (a, c)$ avec $\lambda = b a^{-1}$, puisque
+   $\lambda c = b a^{-1} c = a^{-1}(ad) = d$ (le cas $c \neq 0$ est
+   semblable). Il y a $p^2 - 1$ choix pour la première colonne, et, une
+   fois celle-ci choisie, $p^2 - p$ choix pour la seconde (tous les
+   vecteurs sauf les $p$ multiples de la première).
+b) Par le théorème des restes chinois, se donner un coefficient modulo
+   $26$, c'est se donner son reste modulo $2$ et son reste modulo $13$ ;
+   une matrice modulo $26$ correspond donc à un couple formé d'une
+   matrice modulo $2$ et d'une matrice modulo $13$. Elle est inversible
+   modulo $26$ si et seulement si $\pgcd(\det A, 26) = 1$, c'est-à-dire si
+   $\det A$ n'est divisible ni par $2$ ni par $13$ : si et seulement si
+   elle est inversible modulo $2$ et modulo $13$. Par la partie a), il y
+   a $(4 - 1)(4 - 2) = 6$ matrices inversibles modulo $2$ et
+   $(169 - 1)(169 - 13) = \num{26208}$ modulo $13$, d'où
+   $6 \times \num{26208} = \num{157248}$ clés, soit environ $34$ % des
+   $26^4 = \num{456976}$ matrices.
+:::
+::::
+
+:::: {.exercice #exo:cr-enigma-exo}
+On reprend le dénombrement des branchements du tableau de connexions de
+l'Enigma (section \ref{sec:cr-enigma}).
+
+a) Avec $6$ lettres et $2$ câbles, combien y a-t-il de branchements ?
+   Les énumérer pour vérifier.
+b) Montrer qu'avec $26$ lettres et $k$ câbles ($0 \leq k \leq 13$), il y
+   a
+   $$
+     N_k = \frac{26!}{(26 - 2k)!\; k!\; 2^k}
+   $$
+   branchements.
+c) À l'aide d'une calculatrice ou de Python, calculer $N_k$ pour
+   $k = 9, 10, 11, 12, 13$. Quel nombre de câbles donne le plus de clés ?
+   Pourquoi utiliser tous les câbles n'est-il pas le meilleur choix ?
+
+::: {.solution}
+a) On choisit les $4$ lettres reliées ($\binom64 = 15$ façons), puis on
+   les groupe en deux paires ($3$ façons : $\{1,2\}\{3,4\}$,
+   $\{1,3\}\{2,4\}$, $\{1,4\}\{2,3\}$), d'où $45$ branchements. La formule
+   de b) donne bien $6!/(2! \cdot 2! \cdot 2^2) = 720/16 = 45$.
+b) On choisit les $2k$ lettres reliées, de $\binom{26}{2k}$ façons. On
+   les range ensuite dans un certain ordre ($(2k)!$ façons), et l'on relie
+   la première à la deuxième, la troisième à la quatrième, et ainsi de
+   suite. Chaque branchement est alors obtenu $k!\,2^k$ fois : on peut
+   permuter les $k$ paires, et échanger les deux lettres de chaque paire.
+   Ainsi
+   $N_k = \binom{26}{2k}\frac{(2k)!}{k!\,2^k} = \frac{26!}{(26-2k)!\,k!\,2^k}$.
+c) $N_9 \approx \num{5.4e13}$, $N_{10} \approx \num{1.51e14}$,
+   $N_{11} \approx \num{2.06e14}$, $N_{12} \approx \num{1.03e14}$ et
+   $N_{13} \approx \num{7.9e12}$. Le maximum est atteint pour $k = 11$.
+   Avec $13$ câbles, toutes les lettres sont reliées, et il reste moins de
+   choix : il n'y a plus qu'à décider *comment* apparier les lettres, et
+   non *lesquelles*. Les Allemands utilisaient $10$ câbles, presque
+   l'optimum.
+:::
+::::
+
+:::: {.exercice #exo:cr-rsa-main}
+Bob choisit $p = 7$, $q = 17$ et $e = 5$.
+
+a) Calculer $n$ et $\varphi(n)$, vérifier que $e$ est admissible et
+   calculer la clé privée $d$ à l'aide de l'algorithme d'Euclide étendu.
+b) Alice envoie le message $m = 10$. Calculer le message chiffré $c$.
+c) Déchiffrer $c$ à l'aide de l'exponentiation rapide, sans
+   calculatrice.
+d) Ève connaît la clé publique $(n, e)$. Comment peut-elle retrouver
+   $d$ ?
+
+::: {.solution}
+a) $n = 119$ et $\varphi(n) = 6 \times 16 = 96 = 2^5 \times 3$, premier
+   avec $5$. On a $96 = 19 \times 5 + 1$, d'où $1 = 96 - 19 \times 5$ et
+   $5 \times (-19) \equiv 1 \pmod{96}$ : $d = -19 + 96 = 77$. On vérifie :
+   $5 \times 77 = 385 = 4 \times 96 + 1$.
+b) $10^2 = 100$, $10^4 \equiv 100^2 = \num{10000} = 84 \times 119 + 4
+   \equiv 4$, d'où $10^5 \equiv 40 \pmod{119}$ : $c = 40$.
+c) $77 = 64 + 8 + 4 + 1$. On calcule les carrés successifs modulo $119$ :
+   $40^2 = 1600 \equiv 53$, $40^4 \equiv 53^2 = 2809 \equiv 72$,
+   $40^8 \equiv 72^2 = 5184 \equiv 67$, $40^{16} \equiv 67^2 = 4489
+   \equiv 86$, $40^{32} \equiv 86^2 = 7396 \equiv 18$, $40^{64} \equiv
+   18^2 = 324 \equiv 86$. Alors $40^{77} = 40^{64} \cdot 40^8 \cdot 40^4
+   \cdot 40 \equiv 86 \times 67 \times 72 \times 40$. On a $86 \times 67
+   = 5762 \equiv 50$, $50 \times 72 = 3600 \equiv 30$ et $30 \times 40 =
+   1200 \equiv 10 \pmod{119}$. On retrouve $m = 10$.
+d) Elle factorise $119$ : en essayant les nombres premiers jusqu'à
+   $\sqrt{119} < 11$, elle trouve $119 = 7 \times 17$. Elle calcule alors
+   $\varphi(n) = 96$ et $d$ comme en a).
+:::
+::::
+
+:::: {.exercice #exo:cr-rsa-double}
+Wilbrod utilise RSA, avec la clé publique $(n, e)$. Pauline, de nature
+méfiante, chiffre son message $m$ (premier avec $n$) pour obtenir $c$,
+puis chiffre $c$ une seconde fois avec la même clé, et envoie le
+résultat $b$ à Wilbrod. Pour son plus grand malheur, la clé publique de
+Wilbrod vérifie $e^2 \equiv 1 \pmod{\varphi(n)}$.
+
+a) Expliquer pourquoi toute personne qui intercepte $b$ lit le message
+   de Pauline sans effort.
+b) Si Wilbrod avait choisi $p = 3$ et $q = 11$, quelles valeurs de $e$
+   aurait-il dû éviter ?
+
+::: {.solution}
+a) On a $b \equiv c^e \equiv (m^e)^e = m^{e^2} \pmod n$. Comme
+   $e^2 = 1 + k\varphi(n)$ pour un certain entier $k \geq 0$, le
+   théorème d'Euler donne
+   $b \equiv m \cdot \left(m^{\varphi(n)}\right)^k \equiv m \pmod n$ :
+   le message chiffré deux fois est le message clair. Autrement dit, $e$
+   est son propre inverse modulo $\varphi(n)$ : la clé de chiffrement
+   est aussi la clé de déchiffrement.
+b) Ici $\varphi(n) = 2 \times 10 = 20$. Les exposants admissibles, premiers
+   avec $20$ et compris entre $2$ et $19$, sont $3, 7, 9, 11, 13, 17, 19$.
+   Parmi eux, $9^2 = 81$, $11^2 = 121$ et $19^2 = 361$ sont congrus à $1$
+   modulo $20$, alors que $3^2 = 9$, $7^2 = 49$, $13^2 = 169$ et
+   $17^2 = 289$ ne le sont pas. Il fallait éviter $9$, $11$ et $19$ (ainsi
+   que $e = 1$, qui ne chiffre rien).
+:::
+::::
+
+:::: {.exercice #exo:cr-rsa-module}
+Maria et Gontrand utilisent RSA avec le même module $n$, mais avec des
+exposants différents : leurs clés publiques sont $(n, e_M)$ et
+$(n, e_G)$, avec $\pgcd(e_M, e_G) = 1$. Édouardo leur envoie le même
+message $m$, premier avec $n$ ; il transmet $c_M = m^{e_M} \bmod n$ à
+Maria et $c_G = m^{e_G} \bmod n$ à Gontrand. Dimitri intercepte les deux
+messages chiffrés.
+
+a) Montrer que Dimitri peut retrouver $m$ sans connaître aucune des clés
+   privées.
+b) Si $e_M = 10$ et $e_G = 7$, trouver deux entiers $x$ et $y$ tels que
+   $e_M x + e_G y = 1$, et donner la formule que Dimitri utilise.
+
+::: {.solution}
+a) Comme $\pgcd(e_M, e_G) = 1$, le théorème de Bachet--Bézout
+   (théorème \ref{thm:E-bezout}) fournit des entiers $x$ et $y$ tels que
+   $e_M x + e_G y = 1$, que Dimitri calcule par l'algorithme d'Euclide
+   étendu, puisque $e_M$ et $e_G$ sont publics. L'un des deux est
+   négatif, disons $x < 0$. Comme $m$ est premier avec $n$, $c_M$ l'est
+   aussi, et possède un inverse $c_M^{-1}$ modulo $n$. Dimitri calcule
+   $$
+     \left(c_M^{-1}\right)^{-x} c_G^{\,y}
+     \equiv m^{e_M x}\, m^{e_G y} = m^{e_M x + e_G y} = m \pmod n .
+   $$
+   Le module ne doit donc jamais être partagé entre deux personnes.
+b) $10 = 1 \times 7 + 3$ et $7 = 2 \times 3 + 1$, d'où
+   $1 = 7 - 2 \times 3 = 7 - 2\,(10 - 7) = 3 \times 7 - 2 \times 10$. On
+   prend $x = -2$ et $y = 3$, et Dimitri calcule
+   $m \equiv \left(c_M^{-1}\right)^2 c_G^{\,3} \pmod n$.
+:::
+::::
+
+:::: {.exercice #exo:cr-rsa-cube}
+On choisit deux nombres premiers $p$ et $q$ congrus à $2$ modulo $3$, et
+l'on pose $n = pq$. Le message est un entier $x \in \{1, \dots, n - 1\}$
+premier avec $n$. On le chiffre en calculant $y = x^3 \bmod n$, et le
+destinataire déchiffre en calculant $z = y^d \bmod n$, où
+$$
+  d = \frac{2(p - 1)(q - 1) + 1}{3} .
+$$
+
+a) Montrer que $d$ est un entier.
+b) Montrer que $y$ et $z$ ne sont pas congrus à $0$ modulo $n$.
+c) Montrer que $z \equiv x \pmod n$, c'est-à-dire que le déchiffrement
+   fonctionne. Quel est le lien avec RSA ?
+
+::: {.solution}
+a) Écrivons $p = 3a + 2$ et $q = 3b + 2$. Alors
+   $2(p-1)(q-1) + 1 = 2(3a + 1)(3b + 1) + 1 = 18ab + 6a + 6b + 3$, et
+   $d = 6ab + 2a + 2b + 1$ est un entier.
+b) Si $y \equiv 0 \pmod n$, alors $n \mid x^3$, et le nombre premier $p$
+   diviserait $x^3$, donc $x$ (lemme d'Euclide,
+   corollaire \ref{cor:E-lemme-euclide}) ; c'est impossible, puisque
+   $\pgcd(x, n) = 1$. De même, $z \equiv x^{3d} \pmod n$, et
+   $n \mid x^{3d}$ est impossible.
+c) On a $3d = 2(p-1)(q-1) + 1 = 2\varphi(n) + 1$, donc
+   $z \equiv x^{3d} = x \cdot \left(x^{\varphi(n)}\right)^2 \equiv x
+   \pmod n$ par le théorème d'Euler. C'est le chiffrement RSA avec
+   l'exposant $e = 3$ : la condition $p \equiv q \equiv 2 \pmod 3$ garantit
+   que $3$ ne divise ni $p - 1$ ni $q - 1$, donc que
+   $\pgcd(3, \varphi(n)) = 1$, et $d$ est précisément l'inverse de $3$
+   modulo $\varphi(n)$, puisque $3d = 1 + 2\varphi(n)$.
+:::
+::::
+
+:::: {.exercice #exo:cr-dh}
+Alice et Bob utilisent l'échange de clés de Diffie et Hellman avec
+$p = 23$ et $g = 5$.
+
+a) Alice choisit $a = 6$ et Bob choisit $b = 15$. Quels nombres
+   s'échangent-ils ? Quelle est leur clé commune ?
+b) Ève a vu passer $A = 8$. Retrouver $a$ en calculant les puissances
+   successives de $5$ modulo $23$.
+c) Pourquoi serait-il absurde de prendre $g = 1$ ? Et $g = 22$ ?
+
+::: {.solution}
+a) $A = 5^6 = \num{15625} \equiv 8 \pmod{23}$ et
+   $B = 5^{15} \equiv 19 \pmod{23}$ (par exemple, $5^2 \equiv 2$,
+   $5^4 \equiv 4$, $5^8 \equiv 16$, et $5^{15} = 5^8 \cdot 5^4 \cdot 5^2
+   \cdot 5 \equiv 16 \times 4 \times 2 \times 5 = 640 \equiv 19$). La clé
+   commune est $19^6 \equiv 8^{15} \equiv 2 \pmod{23}$.
+b) Les puissances de $5$ modulo $23$ sont $5, 2, 10, 4, 20, 8, \dots$ :
+   $5^6 \equiv 8$, d'où $a = 6$. Avec $p$ de plusieurs centaines de
+   chiffres, cette liste serait beaucoup trop longue pour être calculée.
+c) Si $g = 1$, toutes les puissances valent $1$, et la clé commune est
+   toujours $1$. Si $g = 22 \equiv -1$, les puissances valent $1$ ou
+   $-1$ : la clé commune ne peut prendre que deux valeurs. On choisit $g$
+   de sorte que ses puissances prennent un très grand nombre de valeurs.
+   Ici, $5$ est un bon choix : ses puissances parcourent les $22$ valeurs
+   de $1$ à $22$.
+:::
+::::
+
+:::: {.exercice .python #exo:cr-python-affine}
+On veut casser automatiquement un chiffre affine, sans intervention
+humaine.
+
+a) Écrire une fonction `score(texte)` qui renvoie la somme des
+   fréquences françaises (liste `FREQ` du programme \ref{lst:cr-vigenere})
+   des lettres du texte.
+b) Écrire une fonction `casser_affine(chiffre)` qui essaie les $312$
+   clés de déchiffrement possibles et renvoie celle qui donne le texte
+   de meilleur score, avec ce texte.
+c) Appliquer la fonction au texte chiffré de
+   l'exemple \ref{ex:cr-frequences}, puis aux messages `PCRZCQJ` et
+   `MUZMCK` (exemple \ref{ex:cr-texte-connu} et
+   exercice \ref{exo:cr-affine-attaque}). Commenter.
+
+::: {.solution}
+On utilise les fonctions des programmes \ref{lst:cr-affine} et
+\ref{lst:cr-vigenere}. Comme le déchiffrement est lui-même un chiffre
+affine (proposition \ref{prop:cr-affine-bijective}), on parcourt les clés
+de déchiffrement directement.
+```python
+def score(texte):
+    return sum(FREQ[x] for x in vers_nombres(texte))
+
+def casser_affine(chiffre):
+    alphas = [a for a in range(1, 26) if a % 2 == 1 and a != 13]
+    cles = [(a, b) for a in alphas for b in range(26)]
+    a, b = max(cles, key=lambda cle: score(affine(chiffre, *cle)))
+    return (a, b), affine(chiffre, a, b)
+```
+Pour le texte de l'exemple \ref{ex:cr-frequences}, la fonction renvoie la
+clé de déchiffrement $(3, 10)$ et le texte `LACRYPTOGRAPHIEEST…`. Pour
+`PCRZCQJ`, elle renvoie `RETBESL`, et pour `MUZMCK`, `EAREWS` : sur des
+textes de quelques lettres, les fréquences ne veulent rien dire, et le
+texte « le plus français » au sens du score n'est pas le bon. Il faudrait
+alors un dictionnaire, ou un texte clair connu. Les méthodes statistiques
+demandent des textes assez longs.
+:::
+::::
+
+:::: {.exercice .python #exo:cr-python-vigenere}
+On utilise le programme \ref{lst:cr-vigenere}.
+
+a) Choisir un texte français d'au moins $300$ lettres (un article de
+   journal, une page de roman) et le chiffrer par Vigenère avec un
+   mot-clé de $4$ à $8$ lettres.
+b) Échanger le texte chiffré avec une ou un collègue, sans lui
+   communiquer la clé. Tracer, avec `matplotlib`, le diagramme à bandes du
+   nombre de coïncidences pour les décalages de $1$ à $20$, et en déduire
+   la longueur de la clé.
+c) Retrouver la clé avec la fonction `trouver_cle`, puis déchiffrer.
+d) Recommencer avec des textes de plus en plus courts. À partir de quelle
+   longueur la méthode échoue-t-elle ?
+
+::: {.solution}
+```python
+import matplotlib.pyplot as plt
+
+chiffre = "..."                        # le texte reçu
+d = range(1, 21)
+plt.bar(d, [coincidences(chiffre, k) for k in d])
+plt.xlabel("décalage"); plt.ylabel("coïncidences")
+plt.show()
+
+longueur = 6                           # lue sur le diagramme
+cle = trouver_cle(chiffre, longueur)
+print(cle, vigenere(chiffre, cle, -1))
+```
+Les pics apparaissent aux multiples de la longueur de la clé. Avec le texte
+de l'exemple \ref{ex:cr-frequences} ($360$ lettres) et la clé
+`secondaire`, chaque colonne ne compte que $36$ lettres, et la méthode
+fonctionne encore. En général, elle commence à se tromper sur quelques
+lettres de la clé lorsque les colonnes comptent moins d'une vingtaine de
+lettres ; on corrige alors à la main, en regardant le texte déchiffré.
+:::
+::::
+
+:::: {.exercice .python #exo:cr-python-enigma}
+On programme une Enigma simplifiée, formée d'un seul rotor et d'un
+réflecteur, sans tableau de connexions. Le rotor est donné par son
+câblage, et le réflecteur par les lettres qu'il associe à
+$a, b, \dots, z$ :
+```python
+ROTOR      = "ekmflgdqvzntowyhxuspaibrcj"
+REFLECTEUR = "yruhqsldpxngokmiebfzcwvjat"
+```
+Le rotor envoie $a$ sur $e$, $b$ sur $k$, etc. ; c'est le câblage du
+rotor I des Enigma militaires.
+
+a) Vérifier que le réflecteur échange les lettres deux à deux, sans
+   point fixe.
+b) Lorsque le rotor a tourné de $k$ crans, il envoie la lettre $x$ sur
+   $R(x + k) - k$, où $R$ est son câblage. Écrire une fonction
+   `mini_enigma(texte, depart)` qui chiffre un texte, le rotor tournant
+   d'un cran *avant* chaque lettre, à partir de la position `depart`.
+c) Chiffrer `aaaaaaaaaaaaaaaaaaaaaaaaaa` ($26$ fois la lettre $a$).
+   Qu'observe-t-on ?
+d) Vérifier sur des exemples les deux propriétés de la
+   proposition \ref{prop:cr-enigma}.
+
+::: {.solution}
+```python
+ROTOR = "ekmflgdqvzntowyhxuspaibrcj"
+REFLECTEUR = "yruhqsldpxngokmiebfzcwvjat"
+R = vers_nombres(ROTOR)
+R_inv = [R.index(i) for i in range(26)]        # la permutation réciproque
+U = vers_nombres(REFLECTEUR)
+
+print(all(U[U[i]] == i and U[i] != i for i in range(26)))   # a) True
+
+def mini_enigma(texte, depart=0):
+    y = []
+    for i, x in enumerate(vers_nombres(texte)):
+        k = (depart + i + 1) % 26              # le rotor avance d'un cran
+        z = (R[(x + k) % 26] - k) % 26         # aller dans le rotor
+        z = U[z]                               # réflecteur
+        z = (R_inv[(z + k) % 26] - k) % 26     # retour dans le rotor
+        y.append(z)
+    return vers_lettres(y)
+
+print(mini_enigma("a" * 26))         # NRNLINTKBNJTOICVXPTJIQMODH
+c = mini_enigma("attaque au bas du pont", 5)
+print(c, mini_enigma(c, 5))          # NAQBSEGOJLVOVBIJKL ATTAQUEAUBASDUPONT
+```
+c) La même lettre $a$ est chiffrée de façons différentes à chaque frappe :
+   c'est un chiffre polyalphabétique. On ne voit jamais la lettre $A$ dans
+   le chiffré. Avec un seul rotor, la substitution se répète toutes les
+   $26$ lettres, d'où l'intérêt des trois rotors de la vraie machine.
+d) Chiffrer deux fois, à partir de la même position, redonne le texte
+   clair, et aucune lettre du chiffré ne coïncide avec la lettre claire
+   correspondante : `any(a == b for a, b in zip(clair, chiffre))` renvoie
+   `False`.
+:::
+::::
+
+:::: {.exercice .python #exo:cr-python-rsa}
+Bob a publié la clé RSA $n = \num{1500011500021}$ et $e = \num{65537}$.
+Ève intercepte le message chiffré $c = \num{213152470940}$. Le texte
+clair a été converti en un nombre en remplaçant chaque lettre par son
+numéro à deux chiffres ($a = 00$, $b = 01$, …, $z = 25$).
+
+a) Écrire une fonction qui renvoie le plus petit diviseur premier d'un
+   entier $n \geq 2$, par divisions successives. L'utiliser pour
+   factoriser $n$.
+b) En déduire la clé privée $d$, puis le message.
+c) Combien de divisions la fonction a-t-elle effectuées ? En supposant
+   qu'un ordinateur effectue un milliard de divisions par seconde,
+   estimer le temps nécessaire pour factoriser ainsi un nombre $n = pq$
+   de $600$ chiffres, où $p$ et $q$ ont $300$ chiffres chacun.
+
+::: {.solution}
+```python
+n, e, c = 1500011500021, 65537, 213152470940
+
+def plus_petit_diviseur(n):
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            return d
+        d += 1
+    return n                           # n est premier
+
+p = plus_petit_diviseur(n)
+q = n // p                             # p = 1000003, q = 1500007
+d = pow(e, -1, (p - 1) * (q - 1))      # d = 462703235489
+m = pow(c, d, n)                       # m = 42017041000
+x = []
+while m > 0:                           # on lit les lettres deux chiffres à la fois
+    m, r = divmod(m, 100)
+    x.append(r)
+print(vers_lettres(x[::-1]))           # EUREKA
+```
+a) $n = \num{1000003} \times \num{1500007}$.
+b) $d = \num{462703235489}$ et le message est `eureka`. (Si le message
+   commençait par $a = 00$, ce zéro initial serait perdu ; on convient
+   en général de commencer par une lettre autre que $a$, ou d'indiquer
+   la longueur du message.)
+c) La fonction a essayé environ un million de diviseurs, ce qui prend
+   moins d'une seconde. Pour un nombre de $600$ chiffres, il faudrait
+   essayer de l'ordre de $10^{300}$ diviseurs, soit $10^{291}$ secondes,
+   alors que l'âge de l'Univers est d'environ $4 \times 10^{17}$ secondes.
+   Les meilleurs algorithmes connus sont beaucoup plus rapides que les
+   divisions successives, mais restent eux aussi hors d'atteinte pour de
+   tels nombres.
+:::
+::::
+
+:::: {.exercice .classe #exo:reflexion-ch7}
+La cryptographie suscite facilement l'intérêt des élèves, et elle mobilise
+de nombreuses notions du programme du secondaire.
+
+a) Relever quatre notions du programme du secondaire [@PDA2016] qui
+   interviennent dans ce chapitre, et préciser pour chacune le
+   chiffrement ou l'attaque où elle intervient.
+b) Concevoir les grandes lignes d'une activité de deux périodes, pour le
+   premier cycle du secondaire, qui mène les élèves du chiffre de César à
+   l'analyse des fréquences. Préciser l'intention pédagogique, le
+   déroulement et ce que les élèves doivent produire.
+c) Un élève affirme : « Si personne ne connaît ma méthode de chiffrement,
+   mon message est en sécurité. » Rédiger une réponse de quelques lignes,
+   adaptée à un élève du secondaire, à l'aide du principe de Kerckhoffs
+   et d'un exemple tiré de l'histoire.
+
+::: {.solution}
+Plusieurs réponses sont possibles ; en voici une.
+
+a) La *fonction affine et sa réciproque* : le chiffre affine et son
+   déchiffrement (section \ref{sec:cr-affine}). La *résolution de systèmes
+   d'équations* : l'attaque à texte clair connu contre le chiffre affine et
+   le déchiffrement de Hill. La *statistique descriptive* (tableaux de
+   distribution, fréquences relatives, diagrammes à bandes) : l'analyse des
+   fréquences (section \ref{sec:cr-frequences}). Le *dénombrement* et le
+   principe multiplicatif : le nombre de clés des substitutions, du
+   chiffre affine et de l'Enigma. On pourrait aussi citer les nombres
+   premiers et la factorisation (RSA), les lois des exposants
+   (exponentiation rapide) et la notation scientifique (ordres de grandeur
+   des nombres de clés).
+b) *Intention* : faire découvrir qu'un grand nombre de clés ne suffit
+   pas à protéger un message, et réinvestir la statistique descriptive.
+   *Première période* : les élèves fabriquent une roue de César, chiffrent
+   des messages et cassent ceux de leurs camarades en essayant les $26$
+   clés ; on discute du nombre de clés, puis on passe aux substitutions
+   quelconques ($26!$ clés, calculées à la calculatrice). *Seconde
+   période* : chaque équipe reçoit un texte d'environ $300$ lettres chiffré
+   par substitution ; elle compte les lettres, construit un diagramme à
+   bandes, le compare à celui du français et reconstitue le texte. Les
+   élèves remettent le texte déchiffré et un court paragraphe expliquant
+   leur démarche.
+c) « Une méthode finit toujours par être connue : une machine est volée,
+   un document est perdu, quelqu'un parle. Pendant la Seconde Guerre
+   mondiale, les Allemands pensaient l'Enigma inviolable, mais les
+   Polonais en ont reconstitué le fonctionnement, et des documents ont été
+   saisis sur des navires. Dès 1883, Auguste Kerckhoffs recommandait de
+   supposer que l'ennemi connaît la méthode, et de ne compter que sur le
+   secret de la clé, beaucoup plus facile à changer. C'est d'ailleurs ce
+   que l'on fait aujourd'hui : les méthodes qui protègent Internet sont
+   publiques, et c'est parce que des milliers de chercheurs ont essayé en
+   vain de les casser qu'on leur fait confiance. »
+:::
+::::

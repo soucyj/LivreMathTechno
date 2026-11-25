@@ -1,0 +1,32 @@
+\begin{tikzpicture}[x=1cm, y=0.55cm, font=\small]
+  % Rangée k (lettre a, b, ..., f) à la hauteur 5 - k.
+  \def\boite#1#2#3{%
+    \fill[thmboxbg] (#1,-0.6) rectangle (#2,5.6);
+    \draw[sectioncolor, rounded corners=2pt] (#1,-0.6) rectangle (#2,5.6);
+    \node[font=\scriptsize, align=center, anchor=south] at ({(#1+#2)/2},5.7) {#3};}
+  \boite{1.0}{2.0}{tableau de\\connexions}
+  \boite{2.6}{3.6}{rotor\\rapide}
+  \boite{4.2}{5.2}{rotor\\médian}
+  \boite{5.8}{6.8}{rotor\\lent}
+  \boite{7.4}{8.0}{réflec-\\teur}
+  \node[font=\scriptsize, align=center, anchor=south] at (0,5.7) {clavier\\et lampes};
+  % Contacts entre les pièces
+  \foreach \k/\l in {0/a,1/b,2/c,3/d,4/e,5/f} {
+    \node[circle, draw=gray!70, fill=white, inner sep=1.2pt, minimum size=0.42cm,
+          font=\scriptsize\itshape] at (0,5-\k) {\l};
+    \foreach \xa/\xb in {0.25/1.0, 2.0/2.6, 3.6/4.2, 5.2/5.8, 6.8/7.4}
+      \draw[gray!45] (\xa,5-\k) -- (\xb,5-\k);
+  }
+  % Aller : la touche b est enfoncée
+  \draw[firebrick3, very thick, rounded corners=1pt]
+    (0.25,4) -- (1.0,4) -- (2.0,2) -- (2.6,2) -- (3.6,5) -- (4.2,5) -- (5.2,1)
+    -- (5.8,1) -- (6.8,3) -- (7.4,3) -- (7.75,3) -- (7.75,0) -- (7.4,0);
+  % Retour : la lampe e s'allume
+  \draw[steelblue4, very thick, rounded corners=1pt, -{Stealth[length=2.2mm]}]
+    (7.4,0) -- (6.8,0) -- (5.8,4) -- (5.2,4) -- (4.2,0) -- (3.6,0) -- (2.6,3)
+    -- (2.0,3) -- (1.0,1) -- (0.25,1);
+  \draw[steelblue4, very thick] (-0.25,1) -- (-0.9,1);
+  \draw[-{Stealth[length=2.2mm]}, firebrick3, very thick] (-0.9,4) -- (-0.25,4);
+  \node[font=\scriptsize, firebrick3, anchor=east] at (-0.95,4) {touche $b$};
+  \node[font=\scriptsize, steelblue4, anchor=east] at (-0.95,1) {lampe $e$};
+\end{tikzpicture}

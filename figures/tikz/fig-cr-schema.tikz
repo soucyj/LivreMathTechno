@@ -1,0 +1,21 @@
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small,
+    boite/.style={draw=sectioncolor, fill=thmboxbg, rounded corners=3pt,
+                  minimum height=0.95cm, align=center, inner sep=4pt},
+    fleche/.style={-{Stealth[length=2.4mm]}, thick, sectioncolor}]
+  \node[boite, minimum width=1.6cm] (alice) at (0,0) {Alice};
+  \node[boite, minimum width=2.1cm] (chif) at (2.9,0) {chiffrement\\$E_K$};
+  \node[boite, minimum width=2.1cm] (dech) at (8.1,0) {déchiffrement\\$D_K$};
+  \node[boite, minimum width=1.6cm] (bob) at (11,0) {Bob};
+  \draw[fleche] (alice) -- node[above, font=\footnotesize] {$m$} (chif);
+  \draw[fleche] (chif) -- node[above, font=\footnotesize] {$c = E_K(m)$}
+                          node[below, pos=0.25, font=\scriptsize, gray!70!black] {canal public} (dech);
+  \draw[fleche] (dech) -- node[above, font=\footnotesize] {$m$} (bob);
+  \node[draw=firebrick3, fill=firebrick3!10, rounded corners=3pt, minimum width=1.6cm,
+        minimum height=0.95cm] (eve) at (5.5,-2) {Ève};
+  \draw[-{Stealth[length=2.4mm]}, thick, firebrick3, dashed] (5.5,-0.15) -- (eve.north);
+  \node[font=\scriptsize, firebrick3, anchor=west, align=left] at (6.4,-2)
+       {voit $c$, mais ne connaît\\pas la clé $K$};
+  \node[font=\footnotesize, coveraccent!80!black] (cle) at (5.5,1.6) {clé secrète $K$};
+  \draw[-{Stealth[length=2mm]}, coveraccent!80!black] (cle.west) -| (chif.north);
+  \draw[-{Stealth[length=2mm]}, coveraccent!80!black] (cle.east) -| (dech.north);
+\end{tikzpicture}

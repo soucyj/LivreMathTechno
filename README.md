@@ -18,7 +18,8 @@ mathématiques au secondaire.
 | 3 | Fractales et systèmes itératifs de fonctions |
 | 4 | Les chaînes de Markov et l'algorithme PageRank de Google |
 | 5 | L'analyse en composantes principales (avec une application interactive) |
-| à venir | Cryptographie |
+| 6 | Numération et stockage de l'information |
+| 7 | Cryptographie : de César à RSA (avec une activité interactive) |
 
 ## Construire le livre
 
