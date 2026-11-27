@@ -1,0 +1,40 @@
+\begin{tikzpicture}[x=1cm, y=0.8cm, font=\small]
+  % bruit pseudo-aléatoire commun aux deux panneaux
+  \def\bruit(#1){(0.22*sin(410*(#1)) + 0.13*sin(1130*(#1)+40) + 0.07*sin(2390*(#1)+10))}
+  % ---------- Panneau de gauche : deux zones ----------
+  \begin{scope}
+    \fill[thmboxbg] (0,0) rectangle (5,0.8);
+    \fill[black!12] (0,0.8) rectangle (5,2);
+    \fill[thmboxbg] (0,2) rectangle (5,5);
+    \node[sectioncolor, font=\bfseries] at (5.35,0.4) {0};
+    \node[black!55, font=\scriptsize, align=center] at (2.5,1.4) {zone interdite};
+    \node[sectioncolor, font=\bfseries] at (5.35,3.5) {1};
+    \draw[->] (0,0) -- (0,5.5) node[above] {tension (V)};
+    \draw[->] (0,0) -- (5.4,0) node[below] {temps};
+    \foreach \v/\t in {0/0,0.8/{0,8},2/2,5/5} \draw (0.08,\v) -- (-0.08,\v) node[left, font=\scriptsize] {\t};
+    \foreach \l/\m [count=\i from 0] in {0.3/4.2,4.2/4.2,4.2/0.3,0.3/4.2,4.2/4.2} {
+      \draw[firebrick3, thick, domain={\i}:{\i+1}, samples=60, smooth]
+        plot (\x, {\l + \bruit(\x)});
+      \draw[firebrick3, thick] ({\i+1}, {\l + \bruit(\i+1)}) -- ({\i+1}, {\m + \bruit(\i+1)});
+    }
+    \node[align=center, font=\small] at (2.5,-0.9) {$2$ niveaux : le bruit\\reste dans sa zone};
+  \end{scope}
+  % ---------- Panneau de droite : dix zones ----------
+  \begin{scope}[xshift=8cm]
+    \foreach \d in {0,...,9} {
+      \pgfmathsetmacro{\c}{ifthenelse(mod(\d,2)==0, 1, 0)}
+      \ifdim\c pt=1pt \fill[thmboxbg!80!sectioncolor!60] (0,0.5*\d) rectangle (5,0.5*\d+0.5);
+      \else \fill[thmboxbg] (0,0.5*\d) rectangle (5,0.5*\d+0.5); \fi
+      \node[sectioncolor, font=\bfseries\scriptsize] at (5.35,0.5*\d+0.25) {\d};
+    }
+    \draw[->] (0,0) -- (0,5.5) node[above] {tension (V)};
+    \draw[->] (0,0) -- (5.4,0) node[below] {temps};
+    \foreach \v in {0,5} \draw (0.08,\v) -- (-0.08,\v) node[left, font=\scriptsize] {\v};
+    \foreach \d/\e [count=\i from 0] in {3/7,7/7,7/2,2/6,6/6} {
+      \draw[firebrick3, thick, domain={\i}:{\i+1}, samples=60, smooth]
+        plot (\x, {0.5*\d + 0.25 + \bruit(\x)});
+      \draw[firebrick3, thick] ({\i+1}, {0.5*\d + 0.25 + \bruit(\i+1)}) -- ({\i+1}, {0.5*\e + 0.25 + \bruit(\i+1)});
+    }
+    \node[align=center, font=\small] at (2.5,-0.9) {$10$ niveaux : le même bruit\\fait déborder sur les zones voisines};
+  \end{scope}
+\end{tikzpicture}

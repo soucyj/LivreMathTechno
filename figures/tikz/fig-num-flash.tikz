@@ -1,0 +1,35 @@
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small,
+    electron/.style={circle, fill=firebrick3, inner sep=0pt, minimum size=1.6mm}]
+  \foreach \dx/\titre/\charge in {0/{Grille flottante vide : bit $1$}/0, 7/{Électrons piégés : bit $0$}/1} {
+    \begin{scope}[xshift=\dx cm]
+      % substrat
+      \fill[black!8] (0,0) rectangle (5.4,1.4);
+      \node[black!60, font=\scriptsize] at (2.7,0.3) {substrat de silicium};
+      % source et drain
+      \fill[secboxbg, draw=coveraccent] (0.2,0.8) rectangle (1.4,1.4);
+      \fill[secboxbg, draw=coveraccent] (4.0,0.8) rectangle (5.2,1.4);
+      \node[font=\scriptsize] at (0.8,1.1) {source};
+      \node[font=\scriptsize] at (4.6,1.1) {drain};
+      % oxyde mince (tunnel)
+      \fill[black!25] (1.4,1.4) rectangle (4.0,1.6);
+      % grille flottante
+      \fill[thmboxbg, draw=sectioncolor] (1.4,1.6) rectangle (4.0,2.3);
+      \node[sectioncolor, font=\scriptsize] at (2.7,2.12) {grille flottante};
+      % oxyde épais
+      \fill[black!25] (1.4,2.3) rectangle (4.0,2.6);
+      % grille de commande
+      \fill[sectioncolor] (1.4,2.6) rectangle (4.0,3.3);
+      \node[white, font=\scriptsize] at (2.7,2.95) {grille de commande};
+      \ifnum\charge=1
+        \foreach \x in {1.65,2.0,...,3.8} \node[electron] at (\x,1.82) {};
+      \fi
+      \node[font=\small\bfseries, align=center] at (2.7,3.75) {\titre};
+    \end{scope}
+  }
+  % légende de l'oxyde
+  \draw[black!60] (4.0,1.5) -- (5.9,1.9) node[right, font=\scriptsize, align=left, black] {isolant très\\mince};
+  \node[electron] at (5.95,2.75) {}; \node[right, font=\scriptsize] at (6.05,2.75) {électron};
+  % lecture
+  \node[font=\scriptsize, align=center] at (2.7,-0.45) {À la lecture, le transistor conduit};
+  \node[font=\scriptsize, align=center] at (9.7,-0.45) {À la lecture, le transistor ne conduit pas};
+\end{tikzpicture}

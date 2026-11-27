@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=0.8cm, y=1cm,
+    lettre/.style={circle, draw=sectioncolor, thick, minimum size=6mm, inner sep=0pt, font=\small\itshape},
+    reliee/.style={lettre, fill=thmboxbg},
+    libre/.style={lettre, draw=sectioncolor!40, text=black!45},
+    cable/.style={firebrick3, very thick}]
+  % Étape 1 : choisir les 4 lettres reliées
+  \node[font=\small\bfseries, anchor=west] at (-0.4,1.1) {Étape 1 : quelles lettres reçoivent un câble ?};
+  \foreach \l/\s [count=\i from 0] in {a/reliee,b/libre,c/reliee,d/reliee,e/libre,f/reliee}
+    \node[\s] (u\l) at (\i,0) {\l};
+  \node[font=\small, anchor=west, align=left] at (6.2,0)
+    {$4$ lettres reliées parmi $6$ : $\binom64 = 15$ choix\\
+     (ici $a, c, d, f$ ; $b$ et $e$ restent seules)};
+  % Étape 2 : les apparier
+  \node[font=\small\bfseries, anchor=west] at (-0.4,-1.2) {Étape 2 : comment apparier $a, c, d, f$ ?};
+  \foreach \dx/\p/\q/\r/\t in {0/a/c/d/f, 5.5/a/d/c/f, 11/a/f/c/d} {
+    \begin{scope}[xshift=\dx*0.8cm, yshift=-2.4cm]
+      \foreach \l [count=\i from 0] in {a,c,d,f}
+        \node[reliee] (\l) at (\i,0) {\l};
+      \draw[cable] (\p) to[bend left=50] (\q);
+      \draw[cable] (\r) to[bend right=50] (\t);
+    \end{scope}
+  }
+  \node[font=\small, anchor=west] at (-0.4,-3.3)
+    {$3$ appariements possibles, d'où $15 \times 3 = 45$ branchements.};
+\end{tikzpicture}
