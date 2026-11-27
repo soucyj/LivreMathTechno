@@ -34,7 +34,7 @@ des images *vectorielles*, faites d'objets géométriques.
 ::: {#fig:num-disquettes}
 ![](figures/numeration/disquettes-cd.jpg){width=55%}
 
-Environ $500$ disquettes de « $\num{1.44}$ Mo » contiennent autant d'information qu'un seul CD-R de « $700$ Mo ». Nous verrons à la section \ref{sec:num-unites} que ces deux « Mo » ne désignent pas la même unité, et que le compte tombe pile : $\num{737280000} \div \num{1474560} = 500$.
+Environ $500$ disquettes de « $\num{1.44}$ Mo » contiennent autant d'information qu'un seul CD-R de « $700$ Mo ». Nous verrons à la section \ref{sec:num-unites} que ces deux « Mo » ne désignent pas la même unité, et que le compte tombe pile : $\num{737280000} \div \num{1474560} = 500$. Photo : u/itsthewolfe, « [Visual representation of data, 486 floppies to 1 CD](https://www.reddit.com/r/Damnthatsinteresting/comments/1xzg4eb/visual_representation_of_data_486_floppies_to_1_cd/) », *Reddit* (r/Damnthatsinteresting).
 :::
 
 ## Écrire un nombre dans une base quelconque {#sec:num-positionnelle}
@@ -129,21 +129,9 @@ Soit $b \geq 2$. Tout entier $n \geq 1$ possède une et une seule
 écriture en base $b$.
 :::
 
-::: {.proof}
-*Existence.* Par récurrence forte sur $n$. Si $n < b$, le nombre $n$
-s'écrit avec un seul chiffre, $c_0 = n$. Si $n \geq b$, écrivons
-$n = qb + r$ avec $0 \leq r < b$. Comme $1 \leq q < n$, l'hypothèse de
-récurrence fournit une écriture $q = (d_{m-1} \cdots d_0)_b$, et alors
-$n = (d_{m-1} \cdots d_0\, r)_b$.
-
-*Unicité.* Supposons que $n = \sum_{i=0}^{k-1} c_i b^i = \sum_{i=0}^{l-1} d_i b^i$.
-En isolant les derniers termes, on obtient
-$n = \big(\sum_{i \geq 1} c_i b^{i-1}\big) b + c_0$, avec
-$0 \leq c_0 < b$, et de même avec les $d_i$. Par l'unicité du reste de
-la division euclidienne, $c_0 = d_0$, et les deux quotients sont égaux.
-On recommence avec ce quotient, qui est strictement plus petit que $n$ ;
-par récurrence, tous les chiffres coïncident.
-:::
+Nous admettrons ce résultat. L'algorithme \ref{alg:num-divisions}
+fournit une écriture, et l'on peut montrer qu'il n'y en a pas d'autre,
+parce que le reste d'une division euclidienne est unique.
 
 Combien faut-il de chiffres pour écrire $n$ en base $b$ ? Un nombre
 s'écrit avec $k$ chiffres exactement lorsque $b^{k-1} \leq n < b^k$,
@@ -180,15 +168,24 @@ exactement de $5$ volts, elle fluctue avec la température, les
 interférences, le vieillissement des composants.
 
 Pour représenter de l'information de façon fiable, on découpe la plage
-des valeurs possibles en quelques zones bien séparées. Dans les circuits
-logiques classiques (la famille TTL), une tension inférieure à
+des valeurs possibles en quelques zones bien séparées. Dans un circuit
+alimenté en $5$ volts, par exemple, une tension inférieure à
 $\num{0.8}$ volt est lue comme un 0, une tension supérieure à $2$ volts
-est lue comme un 1, et la zone intermédiaire est interdite. Avec deux
-zones seulement, la marge de sécurité est très grande : il faudrait une
+est lue comme un 1, et la zone intermédiaire est interdite : un circuit
+bien conçu n'y laisse jamais séjourner un signal. Avec deux zones
+seulement, la marge de sécurité est très grande : il faudrait une
 perturbation énorme pour faire passer un signal d'une zone à l'autre.
 Avec dix zones, pour représenter directement les chiffres de $0$ à $9$,
-chaque zone serait cinq fois plus étroite et la moindre perturbation
-provoquerait des erreurs. Le choix de la base deux n'est donc pas
+chacune n'aurait qu'un demi-volt de largeur, et le même bruit ferait
+déborder le signal sur les zones voisines : un $7$ serait lu comme un
+$6$ ou un $8$ (figure \ref{fig:num-zones}).
+
+::: {#fig:num-zones}
+![](figures/tikz/fig-num-zones.tikz)
+
+Le même bruit électrique, de quelques dixièmes de volt, appliqué à un signal à deux niveaux (à gauche) et à un signal à dix niveaux (à droite). Avec deux niveaux, chaque valeur reste loin des seuils ; avec dix niveaux, les zones sont si étroites que le signal déborde constamment sur les zones voisines.
+:::
+ Le choix de la base deux n'est donc pas
 d'abord un choix mathématique, mais un compromis d'ingénierie :
 on sacrifie la compacité de l'écriture au profit de la *robustesse*.
 L'expression « le courant passe ou ne passe pas » en est une
@@ -260,7 +257,7 @@ gauche. Les processeurs utilisent abondamment ce décalage, beaucoup plus
 rapide qu'une multiplication générale. De même, le reste de la division
 par $2^k$ se lit directement : ce sont les $k$ derniers bits.
 
-### Des entiers de taille fixe, et les nombres négatifs
+### Des entiers de taille fixe
 
 Un processeur ne manipule pas des chaînes de longueur arbitraire, mais
 des [mots]{.defi} de taille fixe : $8$, $16$, $32$ ou $64$ bits. Avec
@@ -271,35 +268,15 @@ tout simplement perdu. Sur $8$ bits, $200 + 100$ donne
 $300 - 256 = 44$. Autrement dit, l'arithmétique sur $n$ bits est
 l'arithmétique *modulo* $2^n$ (section \ref{sec:E-congruences}).
 
-Cette remarque fournit une façon élégante de représenter les nombres
-négatifs. Modulo $256$, l'entier $-1$ est congru à $255$, $-2$ à $254$,
-et ainsi de suite. Il suffit donc de convenir que les chaînes de $8$
-bits commençant par $1$, qui représentent les entiers de $128$ à $255$,
-désignent plutôt les entiers de $-128$ à $-1$.
-
-::: {.definition #def:num-complement title="Complément à deux"}
-Sur $n$ bits, la représentation en [complément à deux]{.defi} d'un
-entier $x$ tel que $-2^{n-1} \leq x \leq 2^{n-1} - 1$ est l'écriture
-binaire, sur $n$ bits, de l'unique entier de
-$\{0, 1, \dots, 2^n - 1\}$ congru à $x$ modulo $2^n$.
-:::
-
-Sur $8$ bits, $-1$ s'écrit donc `11111111`, et $-128$ s'écrit
-`10000000`. Le premier bit indique le signe. L'avantage de cette
-convention est que *l'addition reste la même* : le circuit qui
-additionne deux entiers positifs additionne aussi correctement les
-entiers négatifs, sans traitement particulier, parce qu'il calcule
-modulo $2^n$. Pour obtenir l'opposé d'un nombre, on inverse tous ses
-bits, puis on ajoute $1$ (exercice \ref{exo:num-complement}).
-
-Le revers de la médaille est le [dépassement de capacité]{.defi} : sur
-$8$ bits, $100 + 100 = 200 \equiv -56 \pmod{256}$, si bien que la somme
-de deux nombres positifs devient négative. Ce n'est pas qu'une
-curiosité. Le compteur de visionnements de YouTube était un entier de
-$32$ bits en complément à deux, limité à
-$2^{31} - 1 = \num{2147483647}$ ; en décembre 2014, la vidéo
-*Gangnam Style* s'en approchait, et YouTube a dû passer à des
-entiers de $64$ bits. De nombreux systèmes comptent le temps en
+Ce débordement s'appelle un [dépassement de capacité]{.defi}, et ce
+n'est pas qu'une curiosité. Pour représenter aussi les entiers négatifs, on réserve en général un des
+bits au signe ; un entier signé de $32$ bits va donc de $-2^{31}$ à
+$2^{31} - 1 = \num{2147483647}$. C'est ainsi que YouTube comptait les
+visionnements de chaque vidéo. En décembre 2014, le vidéoclip
+[*Gangnam Style*](https://www.youtube.com/watch?v=9bZkp7q19f0) du
+chanteur sud-coréen Psy s'approchait de cette limite, et YouTube a dû
+passer à des entiers de $64$ bits, qui permettent de compter jusqu'à
+environ $\num{9.2e18}$. De nombreux systèmes comptent le temps en
 secondes écoulées depuis le 1^er^ janvier 1970 dans un entier signé de
 $32$ bits : ce compteur débordera le 19 janvier 2038, ce qu'on appelle
 le « bogue de l'an 2038 ».
@@ -318,8 +295,7 @@ $$
   \num{0.1} = (0{,}0\,0011\,0011\,0011\ldots)_2 ,
 $$
 avec une période infinie. Un ordinateur, qui stocke les nombres sur un
-nombre fini de bits (le plus souvent $64$, selon la norme IEEE 754, sous
-une forme qui est une notation scientifique en base deux), doit donc
+nombre fini de bits (section \ref{sec:num-ieee}), doit donc
 *arrondir* $\num{0.1}$. D'où le résultat surprenant, en Python :
 
 ```python
@@ -330,6 +306,93 @@ False
 ```
 
 L'erreur est minuscule, mais elle peut s'accumuler [@Goldberg1991].
+
+### La norme IEEE 754 {#sec:num-ieee}
+
+Jusqu'au début des années 1980, chaque fabricant d'ordinateurs
+représentait les nombres à virgule à sa façon : nombre de bits, règles
+d'arrondi, traitement des divisions par zéro, tout variait, et un même
+programme pouvait donner des résultats différents d'une machine à
+l'autre. Pour y mettre de l'ordre, l'IEEE (*Institute of Electrical and
+Electronics Engineers*), une association internationale d'ingénieurs
+qui publie de nombreuses normes techniques (celle du Wi-Fi, par
+exemple, est la norme IEEE 802.11), forme en 1977 un comité chargé
+d'une norme pour l'arithmétique des nombres à virgule. Le mathématicien
+William Kahan, de l'université de Californie à Berkeley, en est
+l'architecte principal. La norme IEEE 754 est adoptée en 1985, puis
+révisée en 2008 et en 2019.
+
+Une norme n'est pas une loi. C'est un document technique rédigé par un
+comité d'experts (ici, des représentants des fabricants de processeurs
+et des chercheurs en analyse numérique), discuté et amendé pendant
+des années, puis adopté par un vote. Les fabricants la suivent
+volontairement, parce qu'un processeur qui la respecte peut exécuter
+les programmes écrits pour tous les autres. Kahan a reçu le prix Turing
+en 1989, en grande partie pour ce travail. Aujourd'hui, pratiquement
+tous les processeurs, des téléphones aux superordinateurs, appliquent
+la norme IEEE 754.
+
+L'idée est celle de la notation scientifique, mais en base deux. Tout
+réel $x$ non nul s'écrit
+$$
+  x = \pm\, (1{,}f)_2 \times 2^E ,
+$$
+où la [mantisse]{.defi} $(1{,}f)_2$ est comprise entre $1$ et $2$, et
+où l'exposant $E$ est un entier. Comme le chiffre avant la virgule est
+toujours $1$, il est inutile de le stocker. En *double précision*, le
+format le plus courant (c'est celui des nombres à virgule de Python),
+un nombre occupe $64$ bits, répartis en trois champs :
+
+* $1$ bit de signe $s$, qui vaut $0$ pour un nombre positif et $1$ pour
+  un nombre négatif ;
+* $11$ bits pour l'exposant, sous la forme $e = E + 1023$ ; ce décalage
+  évite d'avoir à représenter des exposants négatifs, puisque
+  $e$ est toujours positif ;
+* $52$ bits pour la partie $f$ de la mantisse qui suit la virgule.
+
+Ainsi, $x = (-1)^s \times (1{,}f)_2 \times 2^{e - 1023}$. La *simple
+précision* suit le même principe sur $32$ bits : $1$ bit de signe,
+$8$ bits d'exposant (décalé de $127$) et $23$ bits de mantisse. Le
+partage des bits entre l'exposant et la mantisse est un choix du
+comité : plus de bits d'exposant donnent des nombres plus grands et
+plus petits, plus de bits de mantisse donnent plus de précision.
+
+::: {.example #ex:num-ieee title="Le nombre $-\num{6.25}$ en double précision"}
+Comme $\num{6.25} = 4 + 2 + \frac14 = (110{,}01)_2$, on déplace la
+virgule de deux rangs vers la gauche :
+$\num{6.25} = (1{,}1001)_2 \times 2^2$. Le signe est $s = 1$,
+l'exposant stocké est $e = 2 + 1023 = 1025 = (10000000001)_2$, et la
+partie $f$ est `1001`, complétée par des $0$ jusqu'à $52$ bits :
+$$
+  \underbrace{1}_{s}\;\;
+  \underbrace{10000000001}_{e\ (11 \text{ bits})}\;\;
+  \underbrace{1001\,0000\,0000 \cdots 0000}_{f\ (52 \text{ bits})} .
+$$
+Ce nombre est représenté exactement, parce que son développement
+binaire est fini.
+:::
+
+Pour $\num{0.1}$, c'est une autre histoire. On a
+$\num{0.1} \times 16 = \num{1.6}$, d'où
+$\num{0.1} = (1{,}1001\,1001\,1001 \ldots)_2 \times 2^{-4}$ et
+$e = 1019$ ; mais la partie $f$ est infinie, et il faut la couper après
+$52$ bits. La norme impose d'arrondir *au plus proche*. Le nombre
+réellement stocké est
+$$
+  \num{0.1000000000000000055511151231257827}\ldots ,
+$$
+une erreur d'environ $\num{5.6e-18}$. Plus généralement, avec $52$ bits
+après la virgule, l'erreur relative d'arrondi est au plus
+$2^{-53} \approx \num{1.1e-16}$ : la double précision garantit environ
+$15$ à $16$ chiffres décimaux significatifs. Les exposants vont de
+$-1022$ à $1023$, si bien que le plus grand nombre représentable est
+environ $\num{1.8e308}$. Les deux valeurs extrêmes du champ
+d'exposant sont réservées : $e = 0$ sert à représenter $0$ et des
+nombres extrêmement petits, et $e = 2047$ sert à représenter l'infini
+(résultat de $1/0$, par exemple) et la valeur spéciale *NaN*
+(*Not a Number*, résultat de $0/0$). Grâce à ces conventions, un calcul
+impossible ne fait pas planter la machine : il produit une valeur qui
+signale le problème.
 
 ::: {.remark #rem:num-patriot title="Un dixième de seconde mal arrondi"}
 Le 25 février 1991, pendant la guerre du Golfe, une batterie de
@@ -365,18 +428,37 @@ la droite (en complétant au besoin par des $0$ à gauche), et de
 remplacer chaque bloc par le chiffre de la base $2^m$ qu'il représente.
 :::
 
-::: {.proof}
-Groupons les termes de l'écriture binaire
-$n = \sum_i c_i 2^i$ par paquets de $m$ :
+Plutôt que de démontrer cette proposition en général, voyons pourquoi
+elle fonctionne sur un exemple, en base $4 = 2^2$, où l'on groupe les
+bits deux par deux. Reprenons $2026 = (11111101010)_2$
+(exemple \ref{ex:num-2026}) :
 $$
-  n = \sum_{j \geq 0} \big( c_{mj + m - 1}\, 2^{m-1} + \cdots + c_{mj+1}\, 2 + c_{mj} \big)\, 2^{mj}
-    = \sum_{j \geq 0} d_j\, (2^m)^j ,
+  2026 = 2^{10} + 2^9 + 2^8 + 2^7 + 2^6 + 2^5 + 2^3 + 2^1 .
 $$
-où $d_j = (c_{mj+m-1} \cdots c_{mj})_2$ est un entier compris entre $0$
-et $2^m - 1$. Par l'unicité de l'écriture en base $2^m$
-(théorème \ref{thm:num-base}), les $d_j$ sont les chiffres de $n$ en
-base $2^m$.
-:::
+Groupons les puissances de $2$ deux par deux, en partant de la droite,
+et mettons en évidence une puissance de $4$ dans chaque groupe, à
+l'aide de $2^{2j} = 4^j$ et $2^{2j+1} = 2 \times 4^j$ :
+$$
+\begin{aligned}
+  2026 &= 2^{10} + (2^9 + 2^8) + (2^7 + 2^6) + (2^5 + 0) + (2^3 + 0) + (2^1 + 0)\\
+       &= 1 \times 4^5 + (2 + 1) \times 4^4 + (2 + 1) \times 4^3
+          + (2 + 0) \times 4^2 + (2 + 0) \times 4 + (2 + 0) \\
+       &= 1 \times 4^5 + 3 \times 4^4 + 3 \times 4^3 + 2 \times 4^2
+          + 2 \times 4 + 2 .
+\end{aligned}
+$$
+Chaque coefficient est compris entre $0$ et $3$ : c'est un chiffre de
+la base quatre, et c'est exactement la valeur du bloc de deux bits
+correspondant ($(01)_2 = 1$, $(11)_2 = 3$, $(10)_2 = 2$). Par
+l'unicité de l'écriture en base quatre (théorème \ref{thm:num-base}),
+$$
+  2026 = (01\;11\;11\;10\;10\;10)_2 = (133222)_4 .
+$$
+Le même raisonnement s'applique à n'importe quel entier et à n'importe
+quelle base $2^m$ : un bloc de $m$ bits consécutifs, à partir du rang
+$mj$, vaut un nombre compris entre $0$ et $2^m - 1$, multiplié par
+$2^{mj} = (2^m)^j$. L'exercice \ref{exo:num-regroupement} applique la
+proposition aux bases huit et seize.
 
 Ainsi, chaque chiffre octal ($8 = 2^3$) correspond exactement à $3$
 bits, et chaque chiffre hexadécimal ($16 = 2^4$), à $4$ bits. La
@@ -500,10 +582,26 @@ sélecteur de couleur qui donne simultanément les codes hexadécimal et
 RVB. Les outils de développement des navigateurs (touche F12) montrent
 les couleurs de n'importe quelle page Web. Dans GeoGebra, la commande
 `SetColor(objet, "#1C3F6E")` colore un objet à partir d'un code
-hexadécimal. Enfin, Python convertit d'une base à l'autre en une
-ligne : `int("6E", 16)` donne `110`, et `format(110, "02X")` donne
-`'6E'` ; de même, `bin(2026)` et `oct(2026)` donnent les écritures
-binaire et octale.
+hexadécimal.
+
+Enfin, Python convertit d'une base à l'autre en une ligne. Dans un
+sens, `int("6E", 16)` lit la chaîne `"6E"` comme un nombre écrit en
+base seize, et donne `110`. Dans l'autre sens, la fonction `format`
+transforme un nombre en chaîne de caractères selon un *code de format*.
+Dans `format(110, "02X")`, ce code se lit de droite à gauche :
+
+* `X` demande l'écriture hexadécimale, avec des lettres majuscules
+  (`x` donnerait des minuscules, `o` l'octal et `b` le binaire) ;
+* `2` demande au moins deux caractères ;
+* `0` demande de compléter au besoin par des zéros à gauche.
+
+Ainsi, `format(110, "02X")` donne `'6E'`, et `format(10, "02X")` donne
+`'0A'` plutôt que `'A'` : c'est ce qu'il faut pour un code de couleur,
+où chaque composante doit occuper exactement deux chiffres. Le code
+de `#1C3F6E` s'obtient donc avec
+`"#" + format(28, "02X") + format(63, "02X") + format(110, "02X")`.
+De même, `format(2026, "b")` donne `'11111101010'`, et
+`format(5, "08b")` donne `'00000101'`, l'écriture de $5$ sur un octet.
 :::
 
 ::: {.secondaire #rem:num-secondaire-couleurs title="Un défi pour la classe"}
@@ -725,24 +823,6 @@ contenant un point d'interrogation), puisque l'octet
 permet de diagnostiquer immédiatement un problème d'encodage.
 :::
 
-En Python, les chaînes de caractères sont des suites de points de code,
-et les conversions sont explicites :
-
-```{.python #lst:num-utf8 caption="Points de code, encodage et décodage en Python."}
->>> ord("é"), hex(ord("é"))        # point de code
-(233, '0xe9')
->>> chr(0x20AC)                     # caractère d'un point de code
-'€'
->>> "é".encode("utf-8")             # les octets en UTF-8
-b'\xc3\xa9'
->>> "é".encode("cp1252")            # les octets en Windows-1252
-b'\xe9'
->>> "é".encode("utf-8").decode("cp1252")   # le mojibake
-'Ã©'
->>> bytes.fromhex("43 61 66 C3 A9").decode("utf-8")
-'Café'
-```
-
 ::: {.secondaire #rem:num-secondaire-messages title="Des messages secrets en binaire"}
 Faire décoder un court message écrit en binaire, octet par octet, à
 l'aide de la table ASCII est une activité classique, qui fait travailler
@@ -942,28 +1022,48 @@ codent les bits. Le DVD et le Blu-ray stockent davantage parce que leurs
 lasers, de longueur d'onde plus courte (rouge, puis bleu-violet),
 permettent des creux plus petits et plus rapprochés.
 
-*La mémoire flash (clés USB, cartes mémoire, SSD).* Chaque cellule est
-un transistor muni d'une « grille flottante », une petite région isolée
-où l'on peut piéger des électrons. Les électrons piégés y restent des
-années sans alimentation, ce qui rend la mémoire non volatile. La
-quantité de charge piégée modifie la tension nécessaire pour faire
-conduire le transistor, et c'est cette tension que l'on mesure.
+*La mémoire flash (clés USB, cartes mémoire, SSD).* Chaque bit est
+stocké dans un transistor d'un type particulier, à *grille flottante*
+(figure \ref{fig:num-flash}). Dans un transistor ordinaire, la tension
+appliquée sur une électrode, la *grille de commande*, décide si le
+courant peut passer ou non entre deux autres électrodes, la *source* et
+le *drain* : le transistor est un interrupteur commandé électriquement.
+Le transistor à grille flottante possède en plus une seconde grille,
+coincée entre la grille de commande et le silicium, et complètement
+entourée d'un isolant. Aucun fil ne la relie au reste du circuit, d'où
+son nom.
 
-::: {.remark #rem:num-flash title="Plus de deux états : un logarithme caché"}
-Les cellules flash les plus simples (SLC, *single-level cell*)
-distinguent deux niveaux de charge et stockent $1$ bit. Mais pour
-augmenter la capacité, les fabricants distinguent aujourd'hui davantage
-de niveaux dans une même cellule : $4$ niveaux pour les cellules MLC,
-$8$ pour les TLC et $16$ pour les QLC. Puisque $L$ niveaux distinguables
-permettent de représenter $\log_2 L$ bits, ces cellules stockent
-respectivement $2$, $3$ et $4$ bits. On retrouve, à l'échelle d'une
-cellule, le compromis de la section \ref{sec:num-binaire} : avec
-$16$ niveaux au lieu de $2$, les zones de tension sont beaucoup plus
-étroites, et les cellules QLC sont plus lentes, s'usent plus vite et
-exigent des codes correcteurs d'erreurs plus puissants. La mémoire est
-donc toujours lue en binaire, mais elle n'est pas toujours *stockée*
-en binaire !
+* *Écrire un 0.* On applique une tension élevée (une quinzaine de
+  volts) sur la grille de commande. Des électrons du silicium
+  traversent alors la très mince couche isolante, épaisse de quelques
+  nanomètres, par un phénomène quantique appelé l'*effet tunnel*, et
+  se retrouvent piégés dans la grille flottante.
+* *Conserver.* Une fois la tension coupée, l'isolant empêche les
+  électrons de repartir. Ils restent piégés pendant des années, même
+  sans alimentation : la mémoire flash est *non volatile*.
+* *Lire.* On applique sur la grille de commande une tension modérée,
+  bien choisie. Si la grille flottante est vide, cette tension suffit à
+  faire conduire le transistor : le courant passe, et l'on lit un 1. Si
+  elle contient des électrons, leur charge négative fait écran, le
+  transistor ne conduit pas, et l'on lit un 0.
+* *Effacer.* Une tension élevée de sens opposé fait ressortir les
+  électrons. Pour simplifier les circuits, on efface d'un seul coup un
+  bloc entier de cellules, souvent plusieurs centaines de kilooctets :
+  c'est ce « coup de flash » qui a donné son nom à cette mémoire, mise
+  au point chez Toshiba dans les années 1980.
+
+::: {#fig:num-flash}
+![](figures/tikz/fig-num-flash.tikz)
+
+Coupe schématique d'une cellule de mémoire flash. À gauche, la grille flottante est vide : à la lecture, le transistor conduit, et la cellule contient un $1$. À droite, des électrons ont été piégés dans la grille flottante par effet tunnel ; ils empêchent le transistor de conduire, et la cellule contient un $0$.
 :::
+
+Chaque passage d'électrons à travers l'isolant l'abîme un peu. Une
+cellule ne supporte donc qu'un nombre limité d'effacements, de quelques
+milliers à une centaine de milliers selon la technologie. Pour qu'une
+clé USB ou un SSD ne s'use pas prématurément, son contrôleur répartit
+les écritures sur l'ensemble des cellules, plutôt que de réécrire
+toujours aux mêmes endroits.
 
 Sur tous ces supports, des erreurs se produisent : un bit de mémoire
 vive peut être inversé par une particule cosmique, un creux de CD peut
@@ -1361,8 +1461,8 @@ b) $(\mathrm{7EA})_{16} = (0111\,1110\,1010)_2$. En regroupant par $3$,
    (exemple \ref{ex:num-2026}).
 c) Parce que $10$ n'est pas une puissance de $2$ : un chiffre décimal ne
    correspond pas à un nombre entier de bits. En revanche, $9 = 3^2$, et
-   la preuve de la proposition \ref{prop:num-regroupement} s'adapte
-   mot pour mot : chaque chiffre en base neuf correspond à un bloc de
+   le raisonnement qui suit la proposition \ref{prop:num-regroupement}
+   s'adapte mot pour mot : chaque chiffre en base neuf correspond à un bloc de
    deux chiffres en base trois.
 :::
 ::::
@@ -1425,33 +1525,6 @@ c) La somme des chiffres est $10 + 11 + 11 + 10 = 42 \equiv 12 \pmod{15}$.
    $n \equiv 42 \pmod 5$, soit $n \equiv 0 \pmod 3$ et
    $n \equiv 2 \pmod 5$ : $n$ est divisible par $3$ mais pas par $5$.
    En effet, $\num{43962} = 3 \times \num{14654}$.
-:::
-::::
-
-:::: {.exercice #exo:num-complement}
-On travaille sur $8$ bits, en complément à deux.
-
-a) Écrire $5$, $-5$, $-1$ et $-100$.
-b) Vérifier sur un exemple que pour obtenir $-x$, on peut inverser tous
-   les bits de $x$ puis ajouter $1$. Justifier cette règle.
-c) Effectuer l'addition binaire $5 + (-5)$ et expliquer ce qu'il advient
-   de la retenue.
-d) Quel résultat donne $127 + 1$ ? Interpréter.
-
-::: {.solution}
-a) $5$ : `00000101` ; $-5 \equiv 251$ : `11111011` ; $-1 \equiv 255$ :
-   `11111111` ; $-100 \equiv 156$ : `10011100`.
-b) Inverser les bits de $5$ donne `11111010`, soit $250$, et $250 + 1 =
-   251$. En général, $x$ et la chaîne obtenue en inversant ses bits
-   ont pour somme `11111111`, soit $255 = 2^8 - 1$. Cette chaîne vaut
-   donc $255 - x$, et en ajoutant $1$ on obtient $256 - x \equiv -x
-   \pmod{256}$.
-c) `00000101` $+$ `11111011` $=$ `100000000`, soit $256$ : la retenue
-   déborde à gauche et est perdue, et il reste `00000000`, c'est-à-dire
-   $0$. C'est exactement le calcul modulo $256$.
-d) $127 + 1 = 128$ s'écrit `10000000`, qui représente $-128$ : deux
-   nombres positifs donnent une somme négative. C'est un dépassement de
-   capacité.
 :::
 ::::
 
@@ -1789,8 +1862,7 @@ a) La *notation exponentielle et les puissances* : elles sont au cœur de
    donne le nombre de valeurs représentables avec $n$ bits, ou le nombre
    de couleurs RVB. Les *fonctions exponentielles et logarithmiques*
    (cinquième secondaire, TS et SN) : elles donnent le nombre de
-   chiffres d'un entier dans une base, le nombre de bits stockés dans
-   une cellule flash et décrivent la croissance des capacités de
+   chiffres d'un entier dans une base et décrivent la croissance des capacités de
    stockage. On pourrait ajouter les *fractions et leur développement
    décimal*, à propos de l'arrondi de $\num{0.1}$.
 b) « Ton idée est bonne, mais incomplète. Dans un circuit, on ne

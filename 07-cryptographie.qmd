@@ -146,7 +146,12 @@ heure sera-t-il dans $50$ heures ? Quel jour de la semaine tombera le
 $1$\ap{er} janvier prochain ? Le passage de $z$ à $a$ dans le chiffre
 de César est de même nature, et une roue de chiffrement comme celle de
 la figure \ref{fig:cr-roue} rend la chose tangible : on la construit en
-classe avec deux disques de carton et une attache parisienne. La notion
+classe avec deux disques de carton de tailles différentes, superposés et
+percés en leur centre. Une attache parisienne (une petite attache de
+laiton à tête ronde et à deux pattes, que l'on passe dans le trou puis
+que l'on écarte au dos) les retient ensemble tout en laissant le petit
+disque tourner sur le grand ; un bout de ficelle noué ou une punaise
+plantée dans une gomme font aussi l'affaire. La notion
 de reste de la division euclidienne, vue au primaire, suffit pour
 travailler ; le symbole $\equiv$ peut venir plus tard, lorsque les élèves
 en ressentent le besoin.
@@ -420,7 +425,15 @@ viewof prenoms = Inputs.textarea({
   value: "Béatrice\nCamille\nÉloïse\nFélix\nGabriel\nJérémie\nLéa\nMathis\nNoémie\nOlivier\nRosalie\nZoé"})
 viewof sansDecalage = Inputs.toggle({label: "Exclure les simples décalages (α = 1)", value: true})
 viewof melanger = Inputs.toggle({label: "Mélanger l'ordre des prénoms chiffrés", value: true})
-viewof nouvelleCle = Inputs.button("Tirer une nouvelle clé")
+// Boutons en couleur, pour qu'ils se distinguent bien du fond gris.
+bouton = (texte) => {
+  const f = Inputs.button(texte);
+  const b = f.querySelector("button");
+  b.style.cssText = "background:#1c3f6e; color:#fff; border:1px solid #1c3f6e;"
+    + " border-radius:5px; padding:0.3em 0.9em; font-weight:600; cursor:pointer;";
+  return f;
+}
+viewof nouvelleCle = bouton("Tirer une nouvelle clé")
 ```
 
 ```{ojs}
@@ -488,7 +501,7 @@ viewof essaiBeta = Inputs.range([0, 25], {step: 1, value: 0, label: "Votre β"})
 ```{ojs}
 //| echo: false
 // Le bouton est recréé à chaque nouvelle clé, ce qui remet la révélation à zéro.
-viewof revele = { cle; return Inputs.button("Révéler la clé de chiffrement"); }
+viewof revele = { cle; return bouton("Révéler la clé de chiffrement"); }
 ```
 
 ```{ojs}
@@ -872,7 +885,7 @@ manquent aux chiffrements précédents. D'abord, il brouille les
 fréquences : le $a$ du bloc `ta` devient $R$, celui du bloc `ag` d'un
 autre texte deviendrait autre chose, puisque l'image d'une lettre dépend
 de sa voisine. Ensuite, il réalise une certaine *diffusion* : modifier
-une seule lettre du clair modifie en général toutes les lettres du bloc
+une seule lettre du texte clair modifie en général toutes les lettres du bloc
 chiffré. On retrouve ici les applications linéaires du
 chapitre \ref{chap:transformations}, à ceci près que le « plan » est
 maintenant la grille finie $\Z_{26} \times \Z_{26}$.
@@ -1205,8 +1218,7 @@ jusqu'aux années 1970 [@Singh1999].
 
 ::: {.outil #outil:cr-enigma title="Simuler une Enigma"}
 Plusieurs simulateurs d'Enigma sont accessibles dans un navigateur,
-notamment sur le site `enigmaco.de`, qui montre le trajet du courant
-lettre par lettre, et sur *CrypTool-Online*. On y vérifie en quelques
+notamment sur *CrypTool-Online*. On y vérifie en quelques
 frappes les deux propriétés de la proposition \ref{prop:cr-enigma}.
 L'exercice \ref{exo:cr-python-enigma} propose de programmer une Enigma
 simplifiée en Python.
@@ -1281,9 +1293,9 @@ utiliser comme clé d'un chiffrement symétrique.
 
 ::: {.example #ex:cr-diffie-hellman title="Diffie et Hellman avec de petits nombres"}
 Prenons $p = 29$ et $g = 2$. Alice choisit $a = 5$ et envoie
-$A = 2^5 = 32 \equiv 3$. Bob choisit $b = 12$ et envoie
-$B = 2^{12} = \num{4096} = 141 \times 29 + 7 \equiv 7$. Alice calcule
-$7^5 = \num{16807} \equiv 16$, et Bob calcule
+$A = 2^5 = 32 \equiv 3 \pmod{29}$. Bob choisit $b = 12$ et envoie
+$B = 2^{12} = \num{4096} = 141 \times 29 + 7 \equiv 7 \pmod{29}$. Alice
+calcule $7^5 = \num{16807} \equiv 16 \pmod{29}$, et Bob calcule
 $3^{12} = \num{531441} \equiv 16 \pmod{29}$. La clé commune est $s = 16$.
 :::
 
@@ -1294,7 +1306,7 @@ discret]{.defi}, se résout ici en essayant les exposants un à un. Mais
 pour un nombre premier $p$ de plusieurs centaines de chiffres, on ne
 connaît aucune méthode beaucoup plus rapide que l'essai d'un nombre
 astronomique de possibilités, alors que le calcul de $g^a \bmod p$ ne
-prend qu'une fraction de seconde (algorithme \ref{alg:cr-exponentiation}).
+prend qu'une fraction de seconde (section \ref{sec:cr-exponentiation}).
 Le logarithme ordinaire, que les élèves rencontrent au deuxième
 cycle du secondaire, se calcule facilement parce que la fonction exponentielle
 est croissante ; modulo $p$, les puissances de $g$ « sautent » d'un
@@ -1398,7 +1410,7 @@ précédentes, *n'importe qui* peut chiffrer un message pour Bob : la clé
 de chiffrement est publique. La sécurité repose entièrement sur la
 difficulté de retrouver $d$ à partir de $(n, e)$.
 
-### L'exponentiation rapide
+### L'exponentiation rapide {#sec:cr-exponentiation}
 
 Calculer $1684^{157}$ puis réduire modulo $\num{2773}$ serait absurde :
 ce nombre a plus de $500$ chiffres. Dans la vraie vie, avec des
@@ -1422,22 +1434,11 @@ puis $114^{17} \equiv 1231 \times 114 = \num{140334} \equiv 1684
 \pmod{\num{2773}}$. Cinq multiplications ont suffi, au lieu de seize.
 :::
 
-::: {.algorithme #alg:cr-exponentiation title="Exponentiation rapide (carrés successifs)"}
-Pour calculer $a^k \bmod n$, partir de $r = 1$, puis, tant que
-$k > 0$ :
-
-1. si $k$ est impair, remplacer $r$ par $r \cdot a \bmod n$ ;
-2. remplacer $a$ par $a^2 \bmod n$, et $k$ par le quotient de $k$
-   par $2$.
-
-À la fin, $r = a^k \bmod n$.
-:::
-
-À chaque passage dans la boucle, l'exposant $k$ est divisé par deux :
-le nombre de passages est le nombre de chiffres de $k$ en base deux, soit
-$\lfloor \log_2 k \rfloor + 1$. Pour un exposant de $\num{2048}$ bits,
-il faut donc au plus $\num{4096}$ multiplications, ce qu'un téléphone
-fait en un instant. La fonction `pow(a, k, n)` de Python applique
+En général, le nombre de carrés à calculer est le nombre de chiffres de
+l'exposant $k$ en base deux, moins un, soit $\lfloor \log_2 k \rfloor$,
+et il faut au plus autant de multiplications supplémentaires. Pour un
+exposant de $\num{2048}$ bits, il faut donc au plus $\num{4096}$
+multiplications, ce qu'un téléphone fait en un instant. La fonction `pow(a, k, n)` de Python applique
 cette méthode.
 
 ```{.python #lst:cr-rsa caption="Le chiffrement RSA de l'exemple \ref{ex:cr-rsa} (on utilise la fonction `vers_nombres` du programme \ref{lst:cr-affine})."}
@@ -1521,9 +1522,7 @@ modifié, ou si la signature a été fabriquée par quelqu'un d'autre,
 l'égalité n'est pas vérifiée. Pour garder le message confidentiel, Alice
 peut ensuite chiffrer le tout avec la clé publique de Bob.
 
-En pratique, on ne signe pas le message lui-même, souvent très long,
-mais une courte « empreinte » calculée à partir de celui-ci par une
-fonction de hachage. Les signatures numériques garantissent
+Les signatures numériques garantissent
 l'authenticité des mises à jour de logiciels, des certificats des sites
 Web et des transactions bancaires.
 
@@ -1812,7 +1811,33 @@ a) Comme $p$ est premier, tout élément non nul de $\Z_p$ est inversible,
 b) Par le théorème des restes chinois, se donner un coefficient modulo
    $26$, c'est se donner son reste modulo $2$ et son reste modulo $13$ ;
    une matrice modulo $26$ correspond donc à un couple formé d'une
-   matrice modulo $2$ et d'une matrice modulo $13$. Elle est inversible
+   matrice modulo $2$ et d'une matrice modulo $13$. Par exemple,
+   $$
+     B = \begin{pmatrix} 15 & 4 \\ 20 & 9 \end{pmatrix}
+     \quad\longmapsto\quad
+     \left(
+     \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} \bmod 2 ,\;
+     \begin{pmatrix} 2 & 4 \\ 7 & 9 \end{pmatrix} \bmod 13
+     \right) ,
+   $$
+   puisque $15 = 7 \times 2 + 1 = 13 + 2$, $4 = 2 \times 2 + 0$,
+   $20 = 10 \times 2 + 0 = 13 + 7$ et $9 = 4 \times 2 + 1$.
+   Inversement, le couple de droite détermine $B$ : le coefficient en
+   haut à gauche est l'unique entier de $\{0, \dots, 25\}$ qui est
+   impair et congru à $2$ modulo $13$, c'est-à-dire $15$ (et non $2$),
+   et de même pour les trois autres. Les déterminants se correspondent
+   aussi : $\det B = 135 - 80 = 55$, et l'on a bien
+   $55 \equiv 1 = \det \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}
+   \pmod 2$ et $55 \equiv 3 \equiv 18 - 28
+   = \det \begin{pmatrix} 2 & 4 \\ 7 & 9 \end{pmatrix} \pmod{13}$.
+   Les deux matrices de droite sont inversibles, et $B$ l'est aussi,
+   puisque $\pgcd(55, 26) = 1$. En revanche,
+   $C = \begin{pmatrix} 4 & 1 \\ 6 & 3 \end{pmatrix}$ donne
+   $\begin{pmatrix} 0 & 1 \\ 0 & 1 \end{pmatrix}$ modulo $2$, de
+   déterminant nul : $C$ n'est pas inversible modulo $26$
+   ($\det C = 6$ est pair), même si elle l'est modulo $13$.
+
+   En général, une matrice $A$ est inversible
    modulo $26$ si et seulement si $\pgcd(\det A, 26) = 1$, c'est-à-dire si
    $\det A$ n'est divisible ni par $2$ ni par $13$ : si et seulement si
    elle est inversible modulo $2$ et modulo $13$. Par la partie a), il y
@@ -1840,10 +1865,30 @@ c) À l'aide d'une calculatrice ou de Python, calculer $N_k$ pour
    Pourquoi utiliser tous les câbles n'est-il pas le meilleur choix ?
 
 ::: {.solution}
-a) On choisit les $4$ lettres reliées ($\binom64 = 15$ façons), puis on
-   les groupe en deux paires ($3$ façons : $\{1,2\}\{3,4\}$,
-   $\{1,3\}\{2,4\}$, $\{1,4\}\{2,3\}$), d'où $45$ branchements. La formule
-   de b) donne bien $6!/(2! \cdot 2! \cdot 2^2) = 720/16 = 45$.
+a) Appelons les six lettres $a, b, c, d, e, f$. Chaque câble relie deux
+   lettres : avec deux câbles, exactement $4$ des $6$ lettres sont
+   branchées, et les $2$ autres restent seules (elles sont chiffrées
+   sans être échangées). On compte les branchements en deux étapes,
+   illustrées ci-dessous.
+
+   ![](figures/tikz/sol-cr-enigma-cables.tikz)
+
+   *Étape 1 : quelles lettres sont branchées ?* Il faut choisir $4$
+   lettres parmi $6$, sans tenir compte de l'ordre : il y a
+   $\binom64 = 15$ façons de le faire. (On peut aussi choisir les $2$
+   lettres qui restent seules : $\binom62 = 15$, le même nombre.) Le
+   coefficient binomial apparaît parce qu'à cette étape, seul compte
+   l'*ensemble* des lettres branchées, pas encore la façon de les relier.
+
+   *Étape 2 : comment relier ces $4$ lettres ?* Une fois les lettres
+   choisies, disons $a, c, d, f$, le partenaire de $a$ détermine tout :
+   si $a$ est reliée à $c$, le second câble relie forcément $d$ et $f$.
+   Il y a donc $3$ façons d'apparier les $4$ lettres :
+   $\{a,c\}\{d,f\}$, $\{a,d\}\{c,f\}$ et $\{a,f\}\{c,d\}$.
+
+   Par le principe multiplicatif, il y a $15 \times 3 = 45$
+   branchements. La formule de b) donne bien
+   $6!/(2! \cdot 2! \cdot 2^2) = 720/16 = 45$.
 b) On choisit les $2k$ lettres reliées, de $\binom{26}{2k}$ façons. On
    les range ensuite dans un certain ordre ($(2k)!$ façons), et l'on relie
    la première à la deuxième, la troisième à la quatrième, et ainsi de
