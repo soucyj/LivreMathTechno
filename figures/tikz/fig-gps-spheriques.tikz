@@ -1,0 +1,28 @@
+\begin{tikzpicture}[scale=1.15, vue3d]
+  % Équateur et méridien de Greenwich (en gris)
+  \draw[gray!45, thin] plot[domain=0:360, samples=90] ({3*cos(\x)}, {3*sin(\x)}, 0);
+  \draw[gray!45, thin] plot[domain=-90:90, samples=60] ({3*cos(\x)}, 0, {3*sin(\x)});
+  % Axes
+  \draw[axe] (0,0,0) -- (4.2,0,0) node[etiq, below left] {$x$};
+  \draw[axe] (0,0,0) -- (0,4.0,0) node[etiq, right] {$y$};
+  \draw[axe] (0,0,0) -- (0,0,3.8) node[etiq, above] {$z$ (pôle Nord)};
+  % Point P : r = 3, longitude 40 degrés, latitude 35 degrés
+  \coordinate (O) at (0,0,0);
+  \coordinate (A) at ({3*cos(35)*cos(40)}, {3*cos(35)*sin(40)}, 0);
+  \coordinate (P) at ({3*cos(35)*cos(40)}, {3*cos(35)*sin(40)}, {3*sin(35)});
+  \draw[droite, thin] (O) -- (A);
+  \draw[gray!70, dashed] (A) -- (P);
+  \draw[sectioncolor, thick] (O) -- node[etiq, above left, pos=0.6] {$r$} (P);
+  \node[pt, label={[etiq]above right:$P = (x, y, z)$}] at (P) {};
+  \node[circle, fill=gray!70, inner sep=0.9pt, label={[etiq, gray!70!black]below right:$(x, y, 0)$}] at (A) {};
+  % Angle theta (longitude), dans le plan de l'équateur
+  \draw[firebrick3, thick, -{Stealth[length=1.6mm]}]
+    plot[domain=0:40, samples=20] ({0.9*cos(\x)}, {0.9*sin(\x)}, 0);
+  \node[etiq, firebrick3] at ({1.15*cos(20)}, {1.15*sin(20)}, 0) {$\theta$};
+  % Angle phi (latitude), mesuré à partir du plan de l'équateur
+  \draw[coveraccent!85!black, thick, -{Stealth[length=1.6mm]}]
+    plot[domain=0:35, samples=20] ({1.4*cos(\x)*cos(40)}, {1.4*cos(\x)*sin(40)}, {1.4*sin(\x)});
+  \node[etiq, coveraccent!85!black] at (1.0, 0.9, 0.75) {$\varphi$};
+  \node[etiq, gray!60!black, align=left] at (0,-3.4,-0.4) {équateur};
+  \node[etiq, gray!60!black, anchor=east] at ({3*cos(55)},0,{3*sin(55)}) {méridien de Greenwich};
+\end{tikzpicture}

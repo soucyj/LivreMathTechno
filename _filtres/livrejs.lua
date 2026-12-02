@@ -154,9 +154,20 @@ local function math_web(t)
     if u == "{\\percent}" then return n .. "\\,\\%" end
     return n .. "\\," .. u:sub(2, -2)
   end)
-  -- \ang{109.47} (siunitx) : degrés
+  -- \ang{109.47} (siunitx) : degrés ; \ang{71;23;} ou \ang{48;51;30} :
+  -- degrés, minutes et secondes d'arc (une partie vide est omise)
   t = t:gsub("\\ang(%b{})", function(a)
-    return (format_num(a:sub(2, -2), "math") or a:sub(2, -2)) .. "^{\\circ}"
+    local x = a:sub(2, -2)
+    if not x:find(";") then
+      return (format_num(x, "math") or x) .. "^{\\circ}"
+    end
+    local d, m, s = x:match("^([^;]*);([^;]*);?([^;]*)$")
+    local res = {}
+    local function f(v) return format_num(v, "math") or v end
+    if d and d ~= "" then table.insert(res, f(d) .. "^{\\circ}") end
+    if m and m ~= "" then table.insert(res, f(m) .. "'") end
+    if s and s ~= "" then table.insert(res, f(s) .. "''") end
+    return table.concat(res, "\\,")
   end)
   t = t:gsub("\\qedhere", "")
   return t
@@ -276,6 +287,9 @@ local function brut_web(el)
     if not s then return pandoc.Str(n) end
     if exp then return pandoc.Math("InlineMath", format_num(n, "math")) end
     return pandoc.Str(s)
+  end
+  if t:match("^\\ang%b{}$") then
+    return pandoc.Math("InlineMath", math_web(t))
   end
   n = t:match("^\\siecle{(%d+)}$")
   if n then
