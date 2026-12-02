@@ -1,0 +1,32 @@
+\begin{tikzpicture}[scale=1.2]
+  % GPS : altitude 20 200 km, R/(R+h) = 0,24, beta = 76,1 degrés
+  \begin{scope}
+    \fill[thmboxbg] (0,0) circle (1);
+    \draw[gray!70] (0,0) circle (1);
+    \coordinate (S) at (0,4.167);
+    \draw[coveraccent!85!black, dashed] (S) -- ({sin(76.1)},{cos(76.1)});
+    \draw[coveraccent!85!black, dashed] (S) -- ({-sin(76.1)},{cos(76.1)});
+    \draw[firebrick3, line width=2pt] ({90-76.1}:1) arc ({90-76.1}:{90+76.1}:1);
+    \draw[gray!70] (0,0) -- (S);
+    \draw[gray!70] (0,0) -- ({sin(76.1)},{cos(76.1)});
+    \draw[sectioncolor] (0,0.35) arc (90:{90-76.1}:0.35);
+    \node[etiq, sectioncolor] at (0.28,0.5) {$\beta$};
+    \node[pt, label={[etiq]right:satellite GPS}] at (S) {};
+    \node[etiq] at (0,-1.4) {$h = \num{20200}$ km};
+  \end{scope}
+  % Starlink : altitude 550 km, R/(R+h) = 0,921, beta = 23 degrés
+  \begin{scope}[xshift=3.6cm]
+    \fill[thmboxbg] (0,0) circle (1);
+    \draw[gray!70] (0,0) circle (1);
+    \coordinate (S) at (0,1.0862);
+    \draw[coveraccent!85!black, dashed] (S) -- ({sin(23)},{cos(23)});
+    \draw[coveraccent!85!black, dashed] (S) -- ({-sin(23)},{cos(23)});
+    \draw[firebrick3, line width=2pt] ({90-23}:1) arc ({90-23}:{90+23}:1);
+    \draw[gray!70] (0,0) -- (S);
+    \draw[gray!70] (0,0) -- ({sin(23)},{cos(23)});
+    \draw[sectioncolor] (0,0.45) arc (90:{90-23}:0.45);
+    \node[etiq, sectioncolor] at (0.12,0.6) {$\beta$};
+    \node[pt, label={[etiq]above:satellite Starlink}] at (S) {};
+    \node[etiq] at (0,-1.4) {$h = 550$ km};
+  \end{scope}
+\end{tikzpicture}

@@ -170,8 +170,8 @@ plus court chemin *le long de la surface*. On appelle cette
 longueur d'arc la [distance sphérique]{.defi}, ou distance du grand
 cercle, entre $u$ et $v$. Une définition rigoureuse de cette distance,
 à l'aide des coordonnées de $u$ et $v$, ainsi que les calculs qui
-l'accompagnent, relèvent d'une étude plus détaillée consacrée aux systèmes de positionnement et aux
-coordonnées sphériques.
+l'accompagnent, sont donnés à la section \ref{sec:gps-distance}, où
+sont présentées les coordonnées sphériques.
 
 ::: {#fig:sphere}
 ![](figures/tikz/fig-sphere.tikz)

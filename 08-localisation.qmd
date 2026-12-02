@@ -1,0 +1,1982 @@
+# La localisation par satellites {#chap:gps}
+
+« Dans $300$ mètres, tournez à droite. » Le téléphone qui nous guide
+dans une ville inconnue connaît sa position à quelques mètres près, et
+il la connaît partout sur la planète, de jour comme de nuit, par beau
+temps comme dans le brouillard. Pour y arriver, il ne fait rien d'autre
+qu'écouter. Une trentaine de satellites, à plus de $\num{20000}$ km
+au-dessus de nos têtes, diffusent en permanence l'heure qu'il est à
+bord et l'endroit où ils se trouvent. Le téléphone note l'instant où
+chaque message lui parvient, et il en déduit sa position en résolvant
+un système d'équations. Ce système, nous allons le résoudre nous-mêmes.
+
+Il faut d'abord savoir nommer un point. Nous commencerons donc par un
+rappel des systèmes de coordonnées vus dans le cours de calcul à
+plusieurs variables (coordonnées polaires, cylindriques et sphériques),
+en adoptant pour les coordonnées sphériques la convention des
+géographes : l'angle vertical est mesuré à partir de l'équateur, et
+c'est la latitude. Nous en profiterons pour définir rigoureusement la
+distance sur la sphère, entrevue au chapitre \ref{chap:metriques}.
+
+Nous suivrons ensuite un capitaine qui doit traverser un lac dans un
+épais brouillard, à une époque où l'électricité n'existait pas encore.
+Ce récit de Pierre-André Chevalier contient déjà toutes les idées du
+GPS : des horloges synchronisées, des signaux dont on mesure le temps
+de parcours, et des cercles dont on cherche l'intersection. Nous en
+tirerons les *équations de localisation* dans le plan, et une méthode
+pour les résoudre qui ne demande que de l'algèbre du secondaire. Nous
+verrons aussi pourquoi une horloge imparfaite oblige à écouter un
+signal de plus, et comment la géométrie des émetteurs influence la
+précision de la position.
+
+La seconde partie du chapitre passe à l'espace. Nous décrirons la
+constellation des satellites GPS, le rôle des horloges atomiques et
+même celui de la relativité d'Einstein, puis nous résoudrons les
+équations de localisation en trois dimensions. Nous terminerons par
+Starlink et les autres constellations en orbite basse, qui pourraient
+un jour servir, elles aussi, à se positionner. La génération des
+signaux émis par les satellites, qui fait appel aux corps finis, sera
+traitée ailleurs. Les programmes sont écrits en Python
+(annexe \ref{annexe:python}).
+
+## Se repérer dans le plan et dans l'espace {#sec:gps-coordonnees}
+
+### Les coordonnées polaires
+
+Dans le plan muni d'un repère orthonormé, un point $P$ est
+habituellement repéré par ses coordonnées cartésiennes $(x, y)$. On
+peut aussi le repérer par sa distance $r$ à l'origine $O$ et par
+l'angle $\theta$ que fait le segment $OP$ avec la partie positive de
+l'axe des $x$, mesuré dans le sens antihoraire. C'est ce que fait
+naturellement un radar, ou une personne qui indique un chemin en
+disant « à deux kilomètres, dans cette direction ».
+
+::: {.definition #def:gps-polaires title="Coordonnées polaires"}
+Soit $P = (x, y)$ un point du plan distinct de l'origine. Ses
+[coordonnées polaires]{.defi} sont le couple $(r, \theta)$, où
+$r = \sqrt{x^2 + y^2} > 0$ est la distance de $P$ à l'origine et où
+$\theta \in \intof{-\pi}{\pi}$ est l'unique angle tel que
+$$
+  x = r \cos\theta \qquad \text{et} \qquad y = r \sin\theta .
+$$
+:::
+
+Le passage des coordonnées polaires aux coordonnées cartésiennes est
+immédiat. Dans l'autre sens, on calcule d'abord $r$, puis on cherche
+$\theta$. La relation $\tan\theta = y/x$ (lorsque $x \neq 0$) ne
+suffit pas : la tangente est de période $\pi$, et la fonction
+$\arctan$ ne renvoie que des angles de l'intervalle
+$\intoo{-\pi/2}{\pi/2}$, c'est-à-dire des points situés à droite de
+l'axe des $y$. Pour un point situé à gauche, il faut corriger le
+résultat de $\pm\pi$ :
+$$
+  \theta =
+  \begin{cases}
+    \arctan(y/x) & \text{si } x > 0, \\
+    \arctan(y/x) + \pi & \text{si } x < 0 \text{ et } y \geq 0, \\
+    \arctan(y/x) - \pi & \text{si } x < 0 \text{ et } y < 0, \\
+    \pi/2 & \text{si } x = 0 \text{ et } y > 0, \\
+    -\pi/2 & \text{si } x = 0 \text{ et } y < 0.
+  \end{cases}
+$$
+Les langages de programmation offrent une fonction qui fait ce travail
+à notre place : en Python, `math.atan2(y, x)` renvoie directement
+l'angle $\theta \in \intof{-\pi}{\pi}$. Notons l'ordre inhabituel des
+arguments : $y$ d'abord, $x$ ensuite, comme dans la fraction $y/x$.
+
+::: {.example #ex:gps-polaires title="Un point du deuxième quadrant"}
+Soit $P = (-8, 8)$. On a $r = \sqrt{64 + 64} = 8\sqrt{2}$. La
+calculatrice donne $\arctan(8 / (-8)) = \arctan(-1) = -\pi/4$, qui
+correspond au point $(8, -8)$, symétrique de $P$ par rapport à
+l'origine. Comme $x < 0$ et $y \geq 0$, on ajoute $\pi$ :
+$\theta = 3\pi/4$, et l'on vérifie que
+$8\sqrt{2} \cos(3\pi/4) = -8$ et $8\sqrt{2} \sin(3\pi/4) = 8$.
+:::
+
+L'origine elle-même n'a pas de coordonnées polaires bien définies :
+$r = 0$, mais n'importe quel angle convient. Ce n'est pas qu'un détail
+technique ; nous retrouverons ce phénomène aux pôles, où la longitude
+n'a pas de sens.
+
+### Les coordonnées cylindriques
+
+Dans l'espace, la façon la plus simple de généraliser les coordonnées
+polaires est de les conserver dans le plan $xOy$ et d'ajouter la
+hauteur $z$. Un point $P = (x, y, z)$ a pour [coordonnées
+cylindriques]{.defi} $(r, \theta, z)$, où $(r, \theta)$ sont les
+coordonnées polaires de sa projection $(x, y)$ :
+$$
+  x = r\cos\theta, \qquad y = r\sin\theta, \qquad z = z .
+$$
+L'ensemble des points pour lesquels $r$ est fixé est un cylindre
+d'axe $Oz$, d'où le nom. Ces coordonnées conviennent bien aux objets
+qui possèdent un axe de symétrie : une canette, un forage, une tour de
+télécommunication. Pour se repérer sur la Terre, qui est presque une
+sphère, on préfère les coordonnées sphériques.
+
+### Les coordonnées sphériques et la latitude {#sec:gps-spheriques}
+
+Pour repérer un point sur une sphère, on donne deux angles : l'un dans
+le plan horizontal, l'autre dans le plan vertical. Il existe deux
+conventions pour ce second angle, et il est important de ne pas les
+confondre. Dans le cours de calcul à plusieurs variables, comme dans
+la plupart des ouvrages de mathématiques et de physique, l'angle
+vertical est mesuré à partir de la partie positive de l'axe des $z$ et
+varie de $0$ à $\pi$. En géographie et en navigation, il est mesuré à
+partir du plan de l'équateur et varie de $-\pi/2$ à $\pi/2$ : c'est la
+latitude. Comme ce chapitre parle de positionnement sur la Terre, nous
+adopterons la *seconde* convention (figure \ref{fig:gps-spheriques}).
+
+::: {#fig:gps-spheriques}
+![](figures/tikz/fig-gps-spheriques.tikz){width=70%}
+
+Les coordonnées sphériques d'un point $P$, dans la convention géographique. La longitude $\theta$ est mesurée dans le plan de l'équateur, à partir du méridien de Greenwich ; la latitude $\varphi$ est l'angle entre le plan de l'équateur et le segment $OP$.
+:::
+
+::: {.definition #def:gps-spheriques title="Coordonnées sphériques (convention géographique)"}
+Soit $P = (x, y, z)$ un point de l'espace qui n'est pas sur l'axe des
+$z$. Ses [coordonnées sphériques]{.defi} sont le triplet
+$(r, \theta, \varphi)$, où
+$r = \sqrt{x^2 + y^2 + z^2}$ est la distance de $P$ à l'origine,
+$\theta \in \intof{-\pi}{\pi}$ est l'angle polaire de la projection
+$(x, y, 0)$ dans le plan $xOy$, et $\varphi \in \intff{-\pi/2}{\pi/2}$
+est l'angle entre le plan $xOy$ et le segment $OP$. On a
+$$
+  x = r \cos\theta \cos\varphi, \qquad
+  y = r \sin\theta \cos\varphi, \qquad
+  z = r \sin\varphi ,
+$$
+et, réciproquement,
+$$
+  r = \sqrt{x^2 + y^2 + z^2}, \qquad
+  \theta = \operatorname{atan2}(y, x), \qquad
+  \varphi = \arcsin\!\Big(\frac{z}{r}\Big) .
+$$
+:::
+
+Les formules se lisent sur la figure \ref{fig:gps-spheriques}. Dans le
+triangle rectangle formé par $O$, $P$ et sa projection $(x, y, 0)$,
+l'hypoténuse mesure $r$ ; le côté vertical mesure donc
+$z = r\sin\varphi$, et le côté horizontal, $s = r\cos\varphi$. Ce côté
+horizontal joue ensuite le rôle du rayon polaire dans le plan $xOy$ :
+$x = s\cos\theta$ et $y = s\sin\theta$. Contrairement à $\theta$,
+l'angle $\varphi$ s'obtient sans ambiguïté par l'arc sinus, puisque
+$\arcsin$ prend justement ses valeurs dans $\intff{-\pi/2}{\pi/2}$.
+
+::: {.remark #rem:gps-colatitude title="L'autre convention"}
+Si l'on note $\phi$ l'angle mesuré à partir de l'axe des $z$, comme
+dans le cours de calcul, alors $\phi = \pi/2 - \varphi$ ; on appelle
+parfois $\phi$ la *colatitude*. Comme $\cos\varphi = \sin\phi$ et
+$\sin\varphi = \cos\phi$, les formules deviennent
+$x = r\cos\theta\sin\phi$, $y = r\sin\theta\sin\phi$ et
+$z = r\cos\phi$, celles que les étudiants ont vues. Les deux conventions
+décrivent les mêmes points ; il suffit de savoir laquelle on utilise.
+Le point $(0, -4, 4\sqrt{3})$, par exemple, est à la distance $r = 8$
+de l'origine ; sa latitude est $\varphi = \arcsin(\sqrt{3}/2) = \pi/3$,
+et sa colatitude, $\phi = \pi/6$. Certains ouvrages échangent en plus
+les rôles des lettres $\theta$ et $\phi$ : il faut toujours vérifier
+les définitions avant d'utiliser une formule.
+:::
+
+### Longitude et latitude
+
+Pour repérer un lieu sur la Terre, on place l'origine au centre de la
+Terre, l'axe des $z$ sur l'axe de rotation, orienté vers le pôle Nord,
+et l'axe des $x$ dans le plan de l'équateur, du côté du méridien de
+Greenwich. On parle alors de [coordonnées géocentriques]{.defi}. Pour
+un point de la surface, la distance $r$ est le rayon de la Terre, et
+les deux angles portent des noms familiers.
+
+* L'angle $\theta$ est la [longitude]{.defi}. On dit qu'elle est *Est*
+  si $0 < \theta < \ang{180}$ et *Ouest* si $\ang{-180} < \theta < 0$.
+  Les points de longitude $0$ forment le [méridien de
+  Greenwich]{.defi}, et ceux de longitude $\ang{180}$, à l'opposé,
+  servent à peu près de *ligne de changement de date*.
+* L'angle $\varphi$ est la [latitude]{.defi}. Elle est *Nord* si
+  $0 < \varphi \leq \ang{90}$ et *Sud* si $\ang{-90} \leq \varphi < 0$.
+  Les points de latitude $0$ forment l'[équateur]{.defi} ; le pôle Nord
+  est à la latitude $\ang{90}$, et le pôle Sud, à $\ang{-90}$.
+
+Aux pôles, la longitude n'est pas définie, comme l'angle polaire de
+l'origine. Les géographes expriment les angles en degrés, minutes et
+secondes : un degré compte $60$ minutes d'arc ($60'$), et une minute,
+$60$ secondes d'arc ($60''$). Pour calculer, il faut les convertir en
+radians :
+$$
+  d^\circ\, m'\, s'' = \frac{\pi}{180}\left(d + \frac{m}{60}
+  + \frac{s}{3600}\right) \text{ rad} .
+$$
+Une minute de latitude correspond, à la surface de la Terre, à une
+distance d'environ $\num{1.85}$ km : c'est l'origine du *mille
+marin* ($\num{1852}$ m), encore utilisé en navigation maritime et
+aérienne.
+
+::: {.example #ex:gps-quebec title="La ville de Québec"}
+La ville de Québec est à la longitude $\ang{71;23;}$ Ouest et à la
+latitude $\ang{46;48;}$ Nord. En radians, on obtient
+$$
+\begin{aligned}
+  \theta &= -\frac{\pi}{180}\left(71 + \frac{23}{60}\right)
+         \approx \num{-1.245874}, \\
+  \varphi &= \frac{\pi}{180}\left(46 + \frac{48}{60}\right)
+          \approx \num{0.816814} .
+\end{aligned}
+$$
+En prenant $R = \num{6378}$ km pour le rayon de la Terre, les
+coordonnées géocentriques de Québec sont
+$$
+\begin{aligned}
+  x &= R\cos\theta\cos\varphi \approx \num{1393.793}, \\
+  y &= R\sin\theta\cos\varphi \approx \num{-4137.591}, \\
+  z &= R\sin\varphi \approx \num{4649.362}.
+\end{aligned}
+$$
+Québec se trouve donc au point $(\num{1393.793}, \num{-4137.591},
+\num{4649.362})$, en kilomètres. Le signe négatif de $y$ traduit le fait
+que Québec est à l'ouest de Greenwich.
+:::
+
+::: {.example #ex:gps-rio title="Une ville de l'hémisphère Sud"}
+Un point de la surface terrestre a pour coordonnées géocentriques
+$(\num{4282.398}, \num{-4021.439}, \num{-2483.542})$. On trouve
+$r = \sqrt{x^2 + y^2 + z^2} \approx 6378$, puis
+$$
+\begin{aligned}
+  \theta &= \operatorname{atan2}(\num{-4021.439}, \num{4282.398})
+         \approx \num{-0.753982} \text{ rad} \approx \ang{-43.2}, \\
+  \varphi &= \arcsin\!\Big(\frac{\num{-2483.542}}{6378}\Big)
+          \approx \num{-0.399971} \text{ rad} \approx \ang{-22.917} .
+\end{aligned}
+$$
+Comme $\num{0.2} \times 60 = 12$ et $\num{0.917} \times 60 \approx 55$,
+le point est à $\ang{43;12;}$ Ouest et à $\ang{22;55;}$ Sud :
+c'est Rio de Janeiro.
+:::
+
+::: {.remark #rem:gps-ellipsoide title="La Terre n'est pas une sphère"}
+La Terre est légèrement aplatie aux pôles : son rayon équatorial est
+d'environ $\num{6378.137}$ km, et son rayon polaire, d'environ
+$\num{6356.752}$ km. Le GPS utilise un modèle de Terre ellipsoïdale
+appelé WGS 84, dans lequel la latitude est définie à partir de la
+perpendiculaire à l'ellipsoïde plutôt qu'à partir du centre. Les
+différences atteignent une vingtaine de kilomètres à la surface, ce qui
+compte beaucoup pour un randonneur, mais ne change rien aux idées
+mathématiques. Dans ce chapitre, la Terre sera une sphère de rayon
+$R = \num{6378}$ km.
+:::
+
+:::: {.historical #hist:gps-greenwich title="Pourquoi Greenwich ?"}
+Le choix de l'équateur comme origine des latitudes s'impose de
+lui-même : c'est le seul grand cercle perpendiculaire à l'axe de
+rotation. Pour les longitudes, en revanche, aucun méridien n'est
+privilégié par la nature, et chaque pays a longtemps utilisé le sien :
+Paris, Greenwich, Cadix, Washington ou l'île de Fer, aux Canaries. En
+1884, à l'invitation des États-Unis, la *Conférence internationale du
+méridien*, réunie à Washington, recommande d'adopter comme méridien
+d'origine celui qui passe par l'Observatoire royal de Greenwich, près
+de Londres. L'argument était pratique : la majorité des navires du
+monde utilisaient déjà des cartes marines britanniques, graduées à
+partir de Greenwich. La France s'abstient et conserve le méridien de
+Paris pendant encore plusieurs décennies ; jusqu'en 1911, l'heure
+légale française reste celle de Paris, en avance d'environ neuf minutes
+sur celle de Greenwich. On lit parfois que la France aurait accepté
+Greenwich en échange de l'adoption du système métrique par les
+Britanniques. La réalité est plus nuancée : en 1883, une conférence
+géodésique internationale réunie à Rome avait bien associé les deux
+questions, en souhaitant que le Royaume-Uni adhère à la Convention du
+mètre si Greenwich était retenu. Le Royaume-Uni y a adhéré en 1884, mais
+il a conservé ses unités impériales, et la France, son méridien.
+::::
+
+### La distance sur la sphère {#sec:gps-distance}
+
+À la section \ref{sec:sphere}, nous avons vu que la distance entre deux
+points de la surface terrestre se mesure le long d'un arc de grand
+cercle, et non le long de la corde qui traverse la Terre. Les
+coordonnées géocentriques permettent maintenant de la calculer.
+
+Soient $\vec{u}$ et $\vec{v}$ deux points d'une sphère de rayon $R$
+centrée à l'origine, vus comme des vecteurs. Le grand cercle qui les
+joint est dans le plan qui contient $O$, $\vec{u}$ et $\vec{v}$, et
+l'arc le plus court sous-tend l'angle $\alpha \in \intff{0}{\pi}$ entre
+ces deux vecteurs. Comme la longueur d'un arc de cercle est le produit
+du rayon par l'angle au centre, et que le produit scalaire donne
+$\vec{u} \cdot \vec{v} = \norme{\vec{u}}\,\norme{\vec{v}} \cos\alpha
+= R^2\cos\alpha$, on obtient la définition suivante.
+
+::: {.definition #def:gps-distance-spherique title="Distance sphérique"}
+La [distance sphérique]{.defi} entre deux points $\vec{u}$ et $\vec{v}$
+de la sphère de rayon $R$ centrée à l'origine est
+$$
+  \dS(\vec{u}, \vec{v}) = R\,\alpha
+  = R \arccos\!\Big(\frac{\vec{u} \cdot \vec{v}}{R^2}\Big) .
+$$
+:::
+
+On peut démontrer que $\dS$ est une métrique sur la sphère, au sens du
+chapitre \ref{chap:metriques} ; l'inégalité du triangle y est la
+traduction d'une propriété des angles d'un trièdre. Si les points sont
+donnés par leur longitude et leur latitude,
+$\vec{u} = R(\cos\theta_1\cos\varphi_1, \sin\theta_1\cos\varphi_1,
+\sin\varphi_1)$ et de même pour $\vec{v}$, le produit scalaire se
+simplifie grâce à la formule $\cos a\cos b + \sin a\sin b = \cos(a - b)$ :
+$$
+  \cos\alpha = \sin\varphi_1 \sin\varphi_2
+             + \cos\varphi_1 \cos\varphi_2 \cos(\theta_2 - \theta_1) .
+$$
+
+::: {.example #ex:gps-montreal-paris title="De Montréal à Paris"}
+Montréal est à $\ang{45;30;}$ Nord et $\ang{73;34;}$ Ouest ; Paris, à
+$\ang{48;51;}$ Nord et $\ang{2;21;}$ Est. On a
+$\theta_2 - \theta_1 = \ang{2;21;} + \ang{73;34;} = \ang{75;55;}$, et
+$$
+  \cos\alpha = \sin(\ang{45.5})\sin(\ang{48.85})
+             + \cos(\ang{45.5})\cos(\ang{48.85})\cos(\ang{75.917})
+             \approx \num{0.6493},
+$$
+d'où $\alpha \approx \ang{49.51} \approx \num{0.8641}$ rad. La
+distance sphérique est $\dS \approx 6378 \times \num{0.8641} \approx
+\num{5511}$ km. La corde, elle, mesure
+$2R\sin(\alpha/2) \approx \num{5342}$ km : le tunnel rectiligne qui
+relierait les deux villes serait environ $170$ km plus court que la
+route aérienne, mais il passerait à plus de $550$ km sous la surface,
+au milieu de l'océan Atlantique.
+:::
+
+Sur une carte du monde usuelle, l'arc de grand cercle entre Montréal et
+Paris semble courbé vers le nord : il passe près de Terre-Neuve et de
+l'Irlande. Ce n'est pas l'avion qui fait un détour, c'est la carte qui
+déforme les distances.
+
+::: {.secondaire #rem:gps-secondaire-coordonnees title="Des coordonnées pour situer"}
+Les élèves rencontrent la longitude et la latitude dans le cours de
+géographie, bien avant le cours de mathématique, et le plan cartésien
+dès le premier cycle du secondaire. Les coordonnées polaires et
+sphériques ne figurent pas au programme, mais les idées qui les
+fondent y sont : rapports trigonométriques dans le triangle rectangle,
+cercle trigonométrique (séquence Sciences naturelles de la
+5\ap{e} secondaire), conversion entre degrés et radians. Un exercice
+motivant consiste à demander aux élèves de retrouver la position de
+leur école sur une carte numérique, de convertir ses coordonnées en
+radians, puis de calculer sa distance « à vol d'oiseau » d'une ville de
+leur choix. La comparaison avec la distance affichée par le site
+cartographique montre que le modèle sphérique, malgré sa simplicité,
+est précis à moins de $\num{0.5}$ % près.
+:::
+
+## La traversée du Grand LacUne {#sec:gps-lacune}
+
+Avant de parler de satellites, de relativité et d'horloges atomiques,
+écoutons une histoire. Pierre-André Chevalier, professeur à l'École
+d'ingénieurs de Bienne (Haute école spécialisée bernoise), l'a écrite
+pour expliquer le principe du GPS sans aucun appareil électronique. La
+situation y est plus simple, puisque tout se passe dans un plan, et les
+signaux sont des coups de canon plutôt que des ondes radio ; mais le
+problème mathématique est exactement le même. Nous la reproduisons
+intégralement, avec l'aimable autorisation de l'auteur
+[@Chevalier]. Plusieurs exercices de ce chapitre y font référence.
+
+::: {.extrait}
+*Ce récit imaginaire décrit d'une manière romancée un problème plus
+simple, mais analogue à celui du GPS. La situation est celle d'un
+bateau qui doit traverser un grand lac dans un épais brouillard. Pour
+pouvoir naviguer sans danger, il est nécessaire que le capitaine du
+bateau puisse connaître à tout moment la position où il se trouve. Mais
+l'histoire se passe à une époque où l'électricité n'avait pas encore
+été découverte !*
+
+*Il faut donc trouver un moyen de déterminer la position du bateau...*
+
+*Mais entrons sans plus tarder dans l'histoire :*
+
+...Cette fois, le Roi s'était fâché. C'était le cinquième bateau qui
+avait disparu au milieu du Grand-Lac sans laisser de traces ni de
+survivants, et cela suffisait. Il fallait agir, car la traversée du
+Grand-Lac représentait un élément fondamental pour la prospérité du
+pays. Pour que les capitaines puissent conduire les bateaux à travers
+le lac en toute sécurité, en évitant les innombrables et dangereux
+rochers dont le lac était parsemé, il fallait qu'ils puissent à tout
+moment connaître exactement leur position, même dans les épais
+brouillards qui régnaient habituellement sur le pays.
+
+Le Conseil des Sages avait été réuni d'urgence, et le Roi avait pour
+l'occasion convoqué le plus grand savant du royaume, un astronome et
+géomètre de grande renommée.
+
+La discussion s'éternisait déjà depuis des heures, nourrie
+principalement par les hommes de loi et les argentiers du royaume. Mais
+aucune solution qui pourrait garantir efficacement la sécurité des
+bateaux n'avait encore pu être avancée. Le Roi était excédé par ces
+paroles ennuyeuses et vaines. Frappant d'un grand coup de poing sur la
+table, il exigea que l'on donnât enfin la parole à l'Astronome.
+
+« Majesté, commença celui-ci, après avoir beaucoup travaillé ces
+derniers jours, je crois pouvoir proposer aujourd'hui une solution à
+notre problème. Dans l'état actuel de notre savoir-faire, cela me
+semble réalisable, mais je dois vous dire d'abord que cela coûtera un
+certain prix... Le principe est basé sur les grands progrès que vos
+horlogers ont fait récemment, et qui ont jusqu'à ce jour été gardés
+dans le plus grand secret : ces horlogers de génie ont été capables de
+construire quatre horloges de très grande précision, qui montrent
+toutes exactement la même heure, même après plusieurs mois. Ils sont
+aussi capables d'en construire encore d'autres. »
+
+L'Astronome observa une pause, durant laquelle il contempla un à un
+tous les membres de l'assemblée. À l'adresse du Roi, il affirma d'un
+ton solennel : « Majesté, ces horloges sont la solution de notre
+problème ! Avec elles, nous contrôlerons le temps. Et avec la maîtrise
+du temps, nous gagnerons aussi la maîtrise du lieu, c'est-à-dire la
+position de nos bateaux ! »
+
+Il régnait à ce moment un silence intense dans la salle. L'Astronome
+avait conquis l'intérêt de toute l'assemblée, mais chacun attendait
+d'en savoir plus. Comment l'Astronome pourrait-il bien déterminer la
+position d'un bateau avec des horloges ? Était-ce sérieux ? Quel était
+donc ce mystère ?
+
+L'Astronome poursuivit son explication, qui dura encore plus de deux
+heures. Il s'appliqua à parler clairement et simplement, de manière à
+ce que chacun comprît bien, et il effectua des croquis à la craie sur
+un tableau qu'on lui avait apporté. Quand il regagna sa place, sous
+les applaudissements de toute l'assemblée, il eut l'impression que son
+projet avait été pris au sérieux. Il fut personnellement félicité par
+le Roi, qui lui promit immédiatement les crédits nécessaires et le
+chargea de mettre en œuvre le projet.
+
+Le même soir, l'Astronome travailla encore longtemps pour écrire toute
+la description de son système, en y ajoutant de nombreuses figures et
+en détaillant tous ses calculs. En se couchant au petit matin, il
+ressentit en lui-même une grande satisfaction, celle que son travail
+allait enfin servir à quelque chose d'utile.
+
+Deux mois plus tard, l'Astronome effectua un grand voyage, par voie
+terrestre, dans une calèche tirée par quatre chevaux. Il était
+accompagné de deux soldats et de l'un des horlogers du Roi. Le but du
+voyage était de faire le tour complet du Grand-Lac, en s'arrêtant dans
+chacun des trois lieux qui avaient été choisis, des ports, pour
+contrôler l'avancement des travaux. Il rentra satisfait et établit un
+rapport très encourageant au Roi. Dans chacun des trois ports, on avait
+élevé une grande tour, solidement construite en pierres de taille. Au
+sommet de chacune d'elles, on avait installé sous un abri l'une des
+fameuses horloges, ainsi qu'un énorme canon visant en direction du lac.
+
+Le nouveau bateau avait été achevé en quelques mois. On l'avait
+construit encore plus beau et plus grand que le précédent, et l'on
+avait installé la quatrième horloge dans la cabine de commandement, à
+côté des compas et des lunettes astronomiques. La précision des
+horloges, celle du bateau comme celles des ports, avait été plusieurs
+fois vérifiée, et toutes fonctionnaient parfaitement.
+
+Au milieu des acclamations, des hourras et des éclats de fanfare, le
+Roi coupa un long ruban rouge et donna l'ordre de départ. Bientôt, le
+bateau disparut dans l'épais brouillard et la nuit.
+
+Sur la passerelle de commandement, le capitaine était à son poste
+depuis le lever du jour. Le début de matinée s'était bien passé, et la
+position avait été calculée à 6h00, selon le nouveau procédé. À
+l'horloge du bord, il était maintenant 8 heures moins deux minutes, et
+l'ordre de silence venait une nouvelle fois d'être donné. Les moteurs
+s'étaient arrêtés à l'instant, et le calme était subitement revenu,
+selon un rythme auquel tous les passagers s'étaient désormais habitués.
+Chacun avait compris que la sécurité -- donc la vie -- dépendait de ces
+quelques minutes de silence absolu, exigées toutes les deux heures.
+
+À 7h59, le capitaine et son lieutenant s'installèrent face à l'horloge
+sur des sièges surélevés, au-dessus desquels pendaient des espèces de
+tuyaux en cuivre tombant du plafond. En fait, ces tuyaux étaient les
+extrémités de trois énormes porte-voix disposés sur le toit du bateau.
+Utilisés comme amplificateurs, ces porte-voix permettaient aux
+personnes placées près de leurs embouchures d'entendre parfaitement les
+bruits extérieurs, même des bruits qui venaient de très loin. Il est
+vrai que sur le bateau ces porte-voix étaient gigantesques, presque
+aussi hauts que les cheminées, et leur forme d'oreilles cuivrées
+géantes donnaient à l'ensemble un aspect très curieux. À 8h00, le
+capitaine regarda fixement l'horloge, et plaça son oreille sur
+l'embouchure du porte-voix. Les seuls bruits que l'on entendait à ce
+moment étaient le martèlement infaillible et métrique de l'horloge, qui
+marquait les secondes, et des clapotis d'eau. À 8h01, aucun bruit
+nouveau n'était encore signalé. À 8h02, non plus. Redoublant de
+concentration, les deux pilotes se préparaient à réagir d'une seconde
+à l'autre. Ils savaient qu'un signe ne devrait pas tarder à arriver.
+
+Il était 8h 2 min et 6 secondes lorsqu'ils entendirent une détonation
+brève et sourde, comme un coup de canon qui devait venir de très loin.
+Ils reconnurent immédiatement ce bruit caractéristique, et ils
+inscrivirent dans leur carnet l'heure à laquelle ils l'avaient
+entendu : 8h, 2 minutes et 6 secondes.
+
+Ce qu'ils avaient entendu était effectivement un coup de canon. Ce coup
+avait été tiré, à blanc, de la tour du premier port, celui que le
+bateau avait quitté la veille. Selon le programme prévu par
+l'Astronome, c'était à 8h00 exactement que le gardien de service sur la
+tour avait tiré le coup, en respectant l'heure avec toute la précision
+que permettait l'horloge. Très amplifié par les porte-voix, ce coup
+avait été entendu sur le bateau à 8h 2 min et 6 secondes. On pouvait
+donc calculer que le bruit du canon avait mis 126 secondes pour arriver
+jusqu'au bateau. On savait aussi que le son du coup de canon se
+déplaçait dans l'air en parcourant 340 mètres par seconde, avec une
+légère variation de quelques mètres selon les conditions de
+température, d'humidité et de pression. Il était donc facile au
+capitaine, bien entraîné à l'arithmétique et à la géométrie, de
+calculer que le bateau se trouvait à la distance de 42.84 km du port
+No 1.
+
+Dans le poste de commandement du bateau, le capitaine et son lieutenant
+avaient repris leur écoute attentive. Ils savaient qu'un deuxième coup
+de canon devrait être tiré exactement à 8h05 au port No 2, et ils se
+préparaient à noter l'heure où ils l'entendraient. Celui-ci fut entendu
+à 8h 7 minutes et 37 secondes, soit après un voyage de 157 secondes, et
+l'on conclut que le bateau se trouvait à 53.38 km du port No 2. Le même
+scénario se produisit une troisième fois, et l'on sut quelques minutes
+plus tard que le bruit sec du troisième coup de canon, tiré à 8h10 du
+troisième port, avait mis 173 secondes pour arriver, ce qui signifiait
+que l'on était à 58.82 km du port No 3. À côté de la salle de
+commandement se trouvait une petite salle de calcul, dans laquelle deux
+membres d'équipage attendaient. Sur une grande table étaient étalées
+des cartes marines, des règles et des compas, ainsi que deux machines
+très compliquées qui ressemblaient à des horloges, mais qui n'avaient ni
+cadran ni aiguilles. Chacune d'elles était surmontée d'une douzaine de
+gros cylindres et de curseurs en bronze, sur lesquels étaient gravés
+des chiffres et des symboles spéciaux. Ces machines, des calculatrices,
+avaient été construites spécialement par les horlogers du Roi selon des
+plans de l'Astronome, et elles avaient coûté fort cher. Le capitaine
+entra dans la petite salle, et s'installa à côté des deux opérateurs
+chargés de faire les calculs de position. Il ouvrit son petit carnet,
+et leur dicta les informations qu'il venait de recevoir : 42.84 km
+jusqu'au port No 1, 53.38 km jusqu'au port No 2 et 58.82 km jusqu'au
+port No 3. Telle était la situation, et les opérateurs avaient
+maintenant quelques courtes minutes pour déterminer la position du
+bateau.
+
+En sortant de la salle de calculs, quelques minutes plus tard, le
+capitaine donna l'ordre de remettre les moteurs en marche et de
+continuer la traversée. Le bruit des machines, des vagues, et du vent
+dans les cheminées augmenta rapidement, et le bateau reprit bien vite
+son allure normale. Dans le brouillard, le bateau pouvait maintenant
+suivre sa route sans danger, car le capitaine savait exactement où il
+était et quel cap il devrait suivre durant les deux prochaines heures.
+C'est dans un peu moins de deux heures, à 10h00 exactement, que le
+prochain signal sonore serait envoyé du port No 1, et que le même
+processus de positionnement du bateau serait une nouvelle fois
+effectué.
+
+Le système de contrôle de la position du bateau, tel que l'Astronome
+l'avait proposé, se montrait tout à fait efficace, et finalement facile
+à mettre en œuvre. On pouvait dès lors traverser le Grand-Lac par tous
+les temps, de nuit comme de jour, et en toute sécurité. Ce fut un grand
+progrès, dont tout le pays put, longtemps encore, profiter des
+conséquences bienfaisantes. [@Chevalier]
+:::
+
+::: {#fig:gps-lacune}
+![](figures/gps/carte-lacune.jpg){width=50%}
+
+Le Grand-Lac et ses nombreux dangers : les trois ports, les rochers et la route du bateau. Figure tirée de *La traversée du Grand LacUne* [@Chevalier].
+:::
+
+L'histoire ne dit pas ce que faisaient les deux calculatrices de
+bronze. C'est ce que nous allons découvrir. Remarquons d'abord ce que
+l'Astronome a compris : mesurer une *distance* au milieu d'un lac est
+impossible, mais mesurer un *temps* est facile, pourvu que les horloges
+soient synchronisées. La distance s'en déduit par la relation
+$$
+  \text{distance} = \text{vitesse} \times \text{temps de parcours},
+$$
+et c'est pourquoi tout le système repose sur la précision des
+horloges. Une erreur d'une seconde sur l'horloge du bord se traduit
+par une erreur de $340$ mètres sur chaque distance.
+
+## Les équations de localisation dans le plan {#sec:gps-plan}
+
+### Deux cercles
+
+Plaçons un repère orthonormé sur la carte du lac, et supposons d'abord
+que toutes les horloges sont parfaitement synchronisées. Le coup de
+canon du port $1$, situé au point $C_1 = (x_1, y_1)$, met un temps $t_1$
+à parvenir au bateau ; le bateau est donc à la distance $r_1 = v t_1$
+de $C_1$, où $v$ est la vitesse du son. Il se trouve quelque part sur
+le cercle de centre $C_1$ et de rayon $r_1$. Le coup de canon du
+port $2$ le place, de même, sur un second cercle. Si $(x, y)$ est la
+position du bateau, on a donc
+$$
+\begin{aligned}
+  (x - x_1)^2 + (y - y_1)^2 &= r_1^2, \\
+  (x - x_2)^2 + (y - y_2)^2 &= r_2^2.
+\end{aligned}
+$$
+Ce sont les [équations de localisation]{.defi} du bateau, et la
+méthode qui consiste à se positionner à partir de distances connues à
+des points connus s'appelle la [trilatération]{.defi}. On ne la
+confondra pas avec la *triangulation*, qui utilise des angles, comme
+l'arpenteur avec son théodolite.
+
+Ce système n'est pas linéaire, mais une astuce le ramène à un système
+qui l'est presque. En développant les carrés, chaque équation contient
+le terme $x^2 + y^2$ ; en soustrayant les deux équations, ces termes
+disparaissent, et il reste
+$$
+  2(x_2 - x_1)\,x + 2(y_2 - y_1)\,y
+  = r_1^2 - r_2^2 + x_2^2 - x_1^2 + y_2^2 - y_1^2 ,
+$$
+qui est l'équation d'une droite. Les points d'intersection des deux
+cercles sont donc sur cette droite ; il reste à trouver ses points
+d'intersection avec l'un des deux cercles, ce qui mène à une équation
+du second degré.
+
+::: {.proposition #prop:gps-axe-radical title="L'intersection de deux cercles"}
+Soient deux cercles de centres distincts $C_1$ et $C_2$ et de rayons
+$r_1$ et $r_2$, et soit $d = \norme{C_2 - C_1}$ la distance entre les
+centres. La différence de leurs équations est l'équation d'une droite
+perpendiculaire à $C_1C_2$, qui contient tous les points communs aux
+deux cercles. Les cercles ont deux points communs si
+$|r_1 - r_2| < d < r_1 + r_2$, un seul s'ils sont tangents
+($d = r_1 + r_2$ ou $d = |r_1 - r_2|$), et aucun sinon.
+:::
+
+::: {.proof}
+L'équation obtenue est de la forme $\vec{n} \cdot (x, y) = k$, où
+$\vec{n} = 2(C_2 - C_1) \neq \vec{0}$ : c'est une droite de vecteur
+normal $C_2 - C_1$, donc perpendiculaire à $C_1C_2$. Un point commun
+aux deux cercles vérifie les deux équations, donc leur différence. Pour
+le nombre de points communs, plaçons $C_1$ à l'origine et $C_2$ en
+$(d, 0)$. La droite est alors verticale, d'équation
+$x = a = (d^2 + r_1^2 - r_2^2)/(2d)$, et ses points sur le premier
+cercle vérifient $y^2 = r_1^2 - a^2$. Il y a deux solutions si
+$a^2 < r_1^2$, une si $a^2 = r_1^2$ et aucune si $a^2 > r_1^2$. Or
+$$
+  r_1^2 - a^2 = (r_1 - a)(r_1 + a)
+  = \frac{\big(r_2^2 - (d - r_1)^2\big)\big((d + r_1)^2 - r_2^2\big)}{4d^2}
+$$
+$$
+  = \frac{(r_2 - d + r_1)(r_2 + d - r_1)(d + r_1 - r_2)(d + r_1 + r_2)}{4d^2} .
+$$
+Le dernier facteur du numérateur est positif. Le produit des trois
+autres est strictement positif exactement lorsque $d < r_1 + r_2$,
+$d > r_1 - r_2$ et $d > r_2 - r_1$ : deux d'entre eux ne peuvent pas
+être négatifs en même temps, car leur somme deux à deux vaut $2r_1$,
+$2r_2$ ou $2d$. On obtient bien les conditions annoncées.
+:::
+
+Cette droite porte le nom d'*axe radical* des deux cercles. Les
+conditions sur $d$ ne sont autres que l'inégalité du triangle appliquée
+au triangle $C_1C_2P$ : un point $P$ à la distance $r_1$ de $C_1$ et
+$r_2$ de $C_2$ existe si et seulement si les trois longueurs $d$, $r_1$
+et $r_2$ peuvent former un triangle.
+
+::: {.example #ex:gps-deux-cercles title="Un point à $2$ m de l'origine et à $3$ m de $(4, 0)$"}
+Cherchons les points à la distance $2$ de l'origine et à la
+distance $3$ du point $(4, 0)$ (figure \ref{fig:gps-deux-cercles}) :
+$$
+  x^2 + y^2 = 4 \qquad \text{et} \qquad (x - 4)^2 + y^2 = 9 .
+$$
+En soustrayant la première équation de la seconde, on obtient
+$-8x + 16 = 5$, soit $x = 11/8$. En reportant dans la première,
+$y^2 = 4 - 121/64 = 135/64$, d'où $y = \pm\sqrt{135}/8 \approx
+\pm\num{1.452}$. Les deux points sont $P_1 \approx (\num{1.375},
+\num{1.452})$ et $P_2 \approx (\num{1.375}, \num{-1.452})$. Si l'on sait,
+par exemple, que le point cherché est dans le premier quadrant, il
+s'agit de $P_1$.
+:::
+
+::: {#fig:gps-deux-cercles}
+![](figures/tikz/fig-gps-deux-cercles.tikz){width=65%}
+
+Les deux cercles de l'exemple \ref{ex:gps-deux-cercles}. La différence de leurs équations donne la droite $x = 11/8$, perpendiculaire à $C_1C_2$, qui passe par les deux points d'intersection.
+:::
+
+Deux cercles ont en général deux points d'intersection, et deux
+émetteurs ne suffisent donc pas à déterminer la position. Souvent, l'un
+des deux points est absurde : il se trouve sur la terre ferme, ou de
+l'autre côté de la ligne qui joint les deux ports. Dans le cas
+contraire, une troisième mesure tranche.
+
+### L'erreur d'horloge {#sec:gps-erreur-horloge}
+
+L'Astronome a pris soin de faire vérifier les quatre horloges.
+Supposons maintenant qu'elles ne soient pas parfaites : les trois
+horloges des ports sont synchronisées entre elles (on peut les
+contrôler souvent, puisqu'elles sont à terre), mais celle du bateau
+avance d'une durée inconnue $\tau$. Tous les temps mesurés à bord sont
+alors trop longs de $\tau$ : un son qui a voyagé pendant $T_i$ secondes
+semble avoir voyagé pendant $t_i = T_i + \tau$ secondes. La vraie
+distance au port $i$ est donc $v(t_i - \tau)$, et les équations de
+localisation deviennent
+$$
+  (x - x_i)^2 + (y - y_i)^2 = v^2 (t_i - \tau)^2 ,
+  \qquad i = 1, 2, 3.
+$$
+Il y a maintenant *trois* inconnues, $x$, $y$ et $\tau$, et il faut
+trois équations, donc trois ports. C'est le premier grand principe de
+la localisation par signaux : *une horloge imparfaite coûte un
+émetteur de plus*. Le capitaine de l'histoire écoute justement trois
+canons.
+
+Les quantités $v t_i$, que le capitaine a dictées aux opérateurs, ne
+sont donc pas de vraies distances. On les appelle des
+[pseudo-distances]{.defi} : ce sont les distances que l'on obtiendrait
+si l'horloge du bord était juste. Pour résoudre le système, on procède
+comme pour deux cercles.
+
+::: {.algorithme #alg:gps-plan title="Résolution des équations de localisation avec erreur d'horloge"}
+1. Soustraire l'une des équations des deux autres. Les termes $x^2$,
+   $y^2$ et $\tau^2$ disparaissent, et il reste deux équations
+   *linéaires* en $x$, $y$ et $\tau$.
+2. Résoudre ce système de deux équations pour $x$ et $y$, en traitant
+   $\tau$ comme un paramètre. On obtient $x$ et $y$ comme des fonctions
+   affines de $\tau$ : $x = a_1 + b_1\tau$ et $y = a_2 + b_2\tau$.
+3. Reporter ces expressions dans l'une des trois équations de départ.
+   On obtient une équation du second degré en $\tau$.
+4. Résoudre cette équation, puis reporter chacune de ses solutions dans
+   $x(\tau)$ et $y(\tau)$. On obtient (en général) deux solutions
+   $(x, y, \tau)$, dont il faut choisir la plus plausible.
+:::
+
+::: {.example #ex:gps-plan-horloge title="Trois émetteurs, une horloge déréglée"}
+Pour alléger les calculs, choisissons des unités dans lesquelles la
+vitesse du signal vaut $v = 1$. Trois émetteurs sont situés en
+$(23, 12)$, $(2, 26)$ et $(34, 41)$, et les temps de parcours mesurés
+sont $16$, $18$ et $19$. Le système est
+$$
+\begin{aligned}
+  (x - 23)^2 + (y - 12)^2 &= (16 - \tau)^2, \\
+  (x - 2)^2 + (y - 26)^2 &= (18 - \tau)^2, \\
+  (x - 34)^2 + (y - 41)^2 &= (19 - \tau)^2.
+\end{aligned}
+$$
+*Étape 1.* En soustrayant la troisième équation des deux premières, on
+obtient, après développement et simplification,
+$$
+  22x + 58y - 2164 = -105 + 6\tau
+  \qquad \text{et} \qquad
+  64x + 30y - 2157 = -37 + 2\tau .
+$$
+*Étape 2.* La méthode de Cramer (ou la substitution) donne, en
+fonction de $\tau$,
+$$
+  x \approx \num{20.049148} - \num{0.020970}\,\tau ,
+  \qquad
+  y \approx \num{27.895151} + \num{0.111402}\,\tau .
+$$
+*Étape 3.* En reportant dans la troisième équation,
+$$
+  (\num{-13.950852} - \num{0.020970}\,\tau)^2
+  + (\num{-13.104849} + \num{0.111402}\,\tau)^2 = (19 - \tau)^2,
+$$
+ce qui devient, une fois développé,
+$\num{-0.987150}\,\tau^2 + \num{35.665272}\,\tau + \num{5.363343} = 0$.
+
+*Étape 4.* Les deux solutions sont $\tau \approx \num{-0.149759}$ et
+$\tau \approx \num{36.279304}$. La première donne la position
+$(\num{20.052289}, \num{27.878467})$ ; la seconde,
+$(\num{19.288376}, \num{31.936751})$. Or, avec $\tau \approx 36$, les
+temps de parcours corrigés $t_i - \tau$ seraient tous *négatifs* : les
+signaux seraient arrivés avant d'être émis ! Cette solution vient de
+ce que l'on a élevé au carré : l'équation $d = v(t - \tau)$ et
+l'équation $d = -v(t - \tau)$ ont le même carré. La bonne solution est
+donc $(x, y) \approx (\num{20.052}, \num{27.878})$, et l'horloge
+retardait d'environ $\num{0.15}$ unité de temps.
+:::
+
+Il est instructif de vérifier la réponse en reportant $(x, y, \tau)$
+dans les trois équations de départ, et de constater qu'une erreur
+d'horloge de $\num{0.15}$ unité, sur des temps de parcours de $16$ à
+$19$ unités, aurait déplacé les cercles de près de $1$ %. C'est peu,
+mais pour le GPS, comme nous le verrons, de telles erreurs se
+chiffreraient en centaines de kilomètres.
+
+::: {.remark #rem:gps-hyperboles title="Des hyperboles cachées"}
+On peut aussi éliminer l'erreur d'horloge en soustrayant les distances
+plutôt que leurs carrés. Puisque $d_i = v(t_i - \tau)$, on a
+$d_1 - d_2 = v(t_1 - t_2)$, qui ne dépend plus de $\tau$. Or l'ensemble
+des points dont la différence des distances à deux foyers est
+constante est une branche d'*hyperbole*. Le bateau est donc à
+l'intersection de deux hyperboles, l'une de foyers $C_1$ et $C_2$,
+l'autre de foyers $C_1$ et $C_3$. Les systèmes de navigation par radio
+de la Seconde Guerre mondiale, comme le LORAN américain ou le Decca
+britannique, fonctionnaient exactement ainsi : les navires disposaient
+de cartes sur lesquelles étaient imprimés des réseaux d'hyperboles. Les
+coniques, étudiées en 5\ap{e} secondaire, ont ainsi servi à guider des
+milliers de navires jusque dans les années 2000.
+:::
+
+### Activité : la traversée en direct
+
+:::: {.content-visible when-format="html"}
+::: {.figure-interactive}
+**À vous de jouer.** Les trois ports du Grand Lac sont aux points
+$P_1 = (0, 0)$, $P_2 = (50, 70)$ et $P_3 = (90, 20)$ (en kilomètres),
+et le capitaine a mesuré les temps de parcours $126$ s, $157$ s et
+$173$ s. Le son parcourt $\num{0.348}$ km par seconde ce jour-là.
+Chaque cercle a pour rayon la distance $\num{0.348}\,(t_i - \tau)$.
+Faites varier l'erreur d'horloge $\tau$ jusqu'à ce que les trois
+cercles se coupent en un même point : c'est la position du bateau.
+Avec deux ports seulement, et une horloge parfaite ($\tau = 0$),
+combien de positions possibles y a-t-il ?
+
+```{ojs}
+//| echo: false
+viewof tau = Inputs.range([0, 20], {step: 0.01, value: 0, label: "Erreur d'horloge τ (s)"})
+viewof troisieme = Inputs.toggle({label: "Utiliser le troisième port", value: true})
+```
+
+```{ojs}
+//| echo: false
+{
+  const ports = [[0, 0], [50, 70], [90, 20]], temps = [126, 157, 173], v = 0.348;
+  const couleurs = ["#36648B", "#CD3333", "#C48E3A"];
+  const xmin = -80, xmax = 170, ymin = -70, ymax = 150, L = 520;
+  const H = L * (ymax - ymin) / (xmax - xmin), k = L / (xmax - xmin);
+  const X = x => (x - xmin) * k, Y = y => (ymax - y) * k;
+  const n = troisieme ? 3 : 2;
+  const rayons = temps.map(t => v * (t - tau));
+  const cercles = [];
+  for (let i = 0; i < n; i++) {
+    cercles.push(svg`<circle cx=${X(ports[i][0])} cy=${Y(ports[i][1])}
+      r=${Math.max(rayons[i], 0) * k} fill="none" stroke=${couleurs[i]} stroke-width="2"/>`);
+    cercles.push(svg`<circle cx=${X(ports[i][0])} cy=${Y(ports[i][1])} r="4" fill=${couleurs[i]}/>`);
+    cercles.push(svg`<text x=${X(ports[i][0]) + 6} y=${Y(ports[i][1]) - 6}
+      font-size="13" fill=${couleurs[i]}>Port ${i + 1}</text>`);
+  }
+  const grille = [];
+  for (let g = -50; g <= 150; g += 50) {
+    if (g >= xmin && g <= xmax) grille.push(svg`<line x1=${X(g)} y1="0" x2=${X(g)} y2=${H} stroke="#eee"/>`);
+    if (g >= ymin && g <= ymax) grille.push(svg`<line x1="0" y1=${Y(g)} x2=${L} y2=${Y(g)} stroke="#eee"/>`);
+  }
+  return html`<div>
+    ${svg`<svg width=${L} height=${H} style="background:#f9fbfd; border:1px solid #c9d3e3; border-radius:6px;">
+      ${grille}
+      <line x1=${X(xmin)} y1=${Y(0)} x2=${X(xmax)} y2=${Y(0)} stroke="#bbb"/>
+      <line x1=${X(0)} y1=${Y(ymin)} x2=${X(0)} y2=${Y(ymax)} stroke="#bbb"/>
+      ${cercles}
+    </svg>`}
+    <p style="font-size:0.95em;">Rayons : ${rayons.slice(0, n).map(r => r.toFixed(2) + " km").join(", ")}.</p>
+  </div>`;
+}
+```
+:::
+::::
+
+::: {.content-visible when-format="pdf"}
+La version web de ces notes contient une figure interactive : on y
+fait varier l'erreur d'horloge $\tau$ du bateau de l'histoire, et l'on
+voit les trois cercles grossir ou rapetisser jusqu'à se couper en un
+même point. L'exercice \ref{exo:gps-lacune} propose de faire le calcul
+exact.
+:::
+
+### La précision de la position {#sec:gps-precision}
+
+Le capitaine de l'histoire sait que la vitesse du son varie « de
+quelques mètres » par seconde selon la température et l'humidité, et
+son horloge marque des secondes entières. Ses distances sont donc
+entachées d'une incertitude. Si chaque distance est connue à $\pm
+\varepsilon$ près, le bateau n'est pas sur un cercle, mais dans une
+*couronne* d'épaisseur $2\varepsilon$, et sa position est dans
+l'intersection de deux couronnes (figure \ref{fig:gps-precision}).
+
+::: {#fig:gps-precision}
+![](figures/tikz/fig-gps-precision.tikz){width=80%}
+
+Lorsque chaque distance est connue à $\pm\varepsilon$ près, la position est dans l'intersection de deux couronnes. Si les cercles se coupent à angle droit (à gauche), cette zone est un petit carré ; s'ils se coupent sous un angle aigu (à droite), elle devient un losange très allongé.
+:::
+
+Près du point d'intersection, les cercles sont presque des droites, et
+les couronnes, des bandes. L'intersection de deux bandes de même
+largeur est un losange, dont la forme dépend de l'angle $\alpha$ entre
+les deux cercles, c'est-à-dire l'angle entre leurs rayons au point
+d'intersection $P$, ou encore l'angle $\angle C_1PC_2$ sous lequel on
+voit les deux émetteurs depuis $P$.
+
+::: {.proposition #prop:gps-precision title="L'erreur de position"}
+Soient deux bandes de largeur $2\varepsilon$, centrées sur deux droites
+qui se coupent en $P$ sous un angle $\alpha \in \intof{0}{\pi/2}$.
+Leur intersection est un losange de centre $P$, dont les
+demi-diagonales mesurent
+$$
+  \frac{\varepsilon}{\cos(\alpha/2)}
+  \qquad \text{et} \qquad
+  \frac{\varepsilon}{\sin(\alpha/2)} .
+$$
+La plus grande distance entre $P$ et un point du losange est donc
+$\varepsilon / \sin(\alpha/2)$. Elle est minimale lorsque
+$\alpha = \pi/2$, où elle vaut $\varepsilon\sqrt{2}$, et elle tend vers
+l'infini lorsque $\alpha$ tend vers $0$.
+:::
+
+::: {.proof}
+Plaçons $P$ à l'origine, et soient $\vec{n}_1$ et $\vec{n}_2$ des
+vecteurs unitaires perpendiculaires aux deux droites, qui font entre
+eux l'angle $\alpha$. Un point $Q$ est dans la $i$-ième bande si et
+seulement si $|\vec{n}_i \cdot Q| \leq \varepsilon$. L'intersection est
+un parallélogramme, dont les côtés sont à égale distance $2\varepsilon$
+les uns des autres : c'est un losange, et ses sommets vérifient
+$\vec{n}_1 \cdot Q = \pm\varepsilon$ et $\vec{n}_2 \cdot Q =
+\pm\varepsilon$. Le sommet pour lequel les deux signes sont $+$ est
+sur la bissectrice de $\vec{n}_1$ et $\vec{n}_2$, par symétrie :
+$Q = \lambda(\vec{n}_1 + \vec{n}_2)$. La condition
+$\vec{n}_1 \cdot Q = \varepsilon$ donne $\lambda(1 + \cos\alpha) =
+\varepsilon$, et comme $\norme{\vec{n}_1 + \vec{n}_2} = 2\cos(\alpha/2)$
+et $1 + \cos\alpha = 2\cos^2(\alpha/2)$,
+$$
+  \norme{Q} = \frac{\varepsilon \cdot 2\cos(\alpha/2)}{2\cos^2(\alpha/2)}
+            = \frac{\varepsilon}{\cos(\alpha/2)} .
+$$
+Le même calcul, avec $Q = \lambda(\vec{n}_1 - \vec{n}_2)$, donne
+$\varepsilon/\sin(\alpha/2)$ pour le sommet de signes $(+, -)$. Les
+deux autres sommets sont symétriques par rapport à $P$. Comme
+$\alpha/2 \leq \pi/4$, on a $\sin(\alpha/2) \leq \cos(\alpha/2)$, et
+la plus grande demi-diagonale est $\varepsilon/\sin(\alpha/2)$.
+:::
+
+Pour un angle $\alpha$ supérieur à $\pi/2$, on échange simplement les
+rôles du sinus et du cosinus : seul compte l'angle aigu entre les deux
+droites. Ce résultat est une approximation, puisque les cercles ne sont
+pas des droites, mais elle est excellente tant que $\varepsilon$ est
+petit devant les rayons. Reprenons l'exemple \ref{ex:gps-deux-cercles}
+avec une incertitude de $\pm 5$ cm sur chaque distance. Au point
+$P_1$, les rayons $C_1P_1$ et $C_2P_1$ font un angle d'environ
+$\ang{104.5}$, soit un angle aigu de $\ang{75.5}$ entre les droites, et
+l'erreur maximale est d'environ $\num{0.05} / \sin(\ang{37.8}) \approx
+\num{0.082}$ m ; un calcul exact, avec les cercles de rayons
+$2 \pm \num{0.05}$ et $3 \pm \num{0.05}$, donne $\num{0.083}$ m.
+
+La morale est importante en pratique : *la précision ne dépend pas
+seulement de la qualité des mesures, mais aussi de la géométrie des
+émetteurs*. Deux émetteurs vus presque dans la même direction (ou dans
+des directions opposées) donnent une position médiocre, même avec des
+mesures excellentes. Les ingénieurs du GPS appellent ce phénomène la
+[dilution de la précision]{.defi} (en anglais, *dilution of precision*
+ou DOP), et un récepteur choisit de préférence des satellites bien
+répartis dans le ciel.
+
+::: {.secondaire #rem:gps-secondaire-cercles title="Le cercle, lieu géométrique"}
+La trilatération donne un sens concret à la définition du cercle comme
+*lieu des points situés à une distance donnée d'un point*. Une
+activité simple se fait dans la cour d'école : trois élèves, aux
+« ports », tiennent chacun une corde dont la longueur a été mesurée, et
+un quatrième doit trouver le seul endroit où il peut tenir les trois
+bouts à la fois. Avec deux cordes seulement, les élèves découvrent
+qu'il y a deux endroits possibles. En classe, la résolution par
+soustraction des équations réinvestit le développement d'un carré de
+binôme et la résolution d'un système d'équations du premier degré,
+puis d'une équation du second degré. Le rôle de la géométrie dans la
+précision se montre bien à l'aide d'un logiciel de géométrie dynamique :
+on trace deux couronnes, et l'on déplace l'un des centres pour voir la
+zone d'intersection s'étirer.
+:::
+
+::: {.outil #outil:gps-geogebra title="Des cercles dans GeoGebra ou Desmos"}
+Dans GeoGebra ou Desmos, la commande `(x - 0)^2 + (y - 0)^2 = (0.348(126 - t))^2`,
+où `t` est un curseur, trace le cercle du premier port du Grand Lac en
+fonction de l'erreur d'horloge. En entrant les trois cercles et en
+faisant glisser le curseur, on reproduit la figure interactive de la
+version web ; la commande `Intersection` de GeoGebra donne ensuite les
+coordonnées exactes des points d'intersection. Pour représenter une
+couronne dans Desmos, on utilise une inégalité double, par exemple
+`146.9^2 <= (x - 50)^2 + y^2 <= 147.1^2`.
+:::
+
+## Le GPS {#sec:gps-gps}
+
+### Une constellation de satellites
+
+Le *Global Positioning System* (GPS) est un système de localisation
+par satellites conçu par le département de la Défense des États-Unis.
+Le premier satellite a été lancé en 1978, et le système a été déclaré
+pleinement opérationnel en 1995. Il permet à tout récepteur, partout
+sur la planète et à tout moment, de connaître sa position, sa vitesse
+et l'heure exacte. Créé pour des usages militaires, il a été ouvert aux
+civils, d'abord avec une précision volontairement dégradée à une
+centaine de mètres. Cette dégradation, appelée *disponibilité
+sélective*, a été abandonnée le 2 mai 2000 : du jour au lendemain, la
+précision des récepteurs civils est passée à une dizaine de mètres, ce
+qui a rendu possibles les applications de navigation que nous
+connaissons [@KaplanHegarty2017].
+
+La constellation compte au moins $24$ satellites (une trentaine sont en
+service aujourd'hui), répartis sur six plans orbitaux inclinés de
+$\ang{55}$ par rapport à l'équateur et décalés de $\ang{60}$ les uns
+par rapport aux autres. Les satellites sont à environ
+$\num{20200}$ km d'altitude, sur des orbites presque circulaires, et
+font le tour de la Terre en $11$ h $58$ min, soit la moitié d'un jour
+sidéral : chacun repasse au-dessus du même point du sol deux fois par
+jour, à quelques minutes près. Cette disposition garantit qu'en tout
+lieu, au moins quatre satellites sont visibles au-dessus de l'horizon,
+et le plus souvent de six à dix.
+
+Le GPS n'est plus seul. La Russie exploite GLONASS, l'Union européenne
+Galileo, et la Chine BeiDou ; on parle globalement de systèmes GNSS
+(*Global Navigation Satellite Systems*). Un téléphone récent écoute
+plusieurs de ces constellations à la fois, ce qui lui donne accès à
+plusieurs dizaines de satellites, et améliore la précision dans les
+« canyons urbains », où les immeubles cachent une bonne partie du ciel.
+
+:::: {.historical #hist:gps-spoutnik title="De Spoutnik au GPS"}
+Le 4 octobre 1957, l'Union soviétique place sur orbite Spoutnik, le
+premier satellite artificiel. Il émet un bip-bip radio que les
+amateurs du monde entier captent. Au laboratoire de physique appliquée
+de l'Université Johns Hopkins, deux jeunes physiciens, William Guier et
+George Weiffenbach, enregistrent ce signal par curiosité. À cause de
+l'effet Doppler, sa fréquence augmente lorsque le satellite s'approche
+et diminue lorsqu'il s'éloigne ; en analysant cette variation, ils
+parviennent à reconstituer l'orbite complète de Spoutnik à partir
+d'une seule station au sol. Leur directeur, Frank McClure, retourne
+alors le problème : si l'on peut trouver l'orbite d'un satellite à
+partir d'une position connue au sol, on doit pouvoir trouver une
+position au sol à partir d'une orbite connue. Cette idée donne
+naissance au système Transit de la marine américaine, opérationnel en
+1964, qui permettait aux sous-marins de faire le point quelques fois
+par jour. Le GPS, conçu au début des années 1970 sous la direction de
+Bradford Parkinson, en est l'héritier. L'histoire illustre une idée qui
+revient souvent en mathématiques appliquées : un *problème inverse*
+est parfois plus utile que le problème direct.
+::::
+
+### Mesurer un temps de parcours
+
+Comme le bateau du Grand Lac, le récepteur GPS mesure des temps de
+parcours. Chaque satellite émet en continu un signal radio qui contient
+deux types d'information. Le premier est un *message de navigation*,
+qui donne l'heure exacte de l'émission et les paramètres de l'orbite
+du satellite (ses *éphémérides*), à partir desquels le récepteur
+calcule la position $(x_i, y_i, z_i)$ du satellite au moment de
+l'émission. Le second est un *code*, une suite de $0$ et de $1$ en
+apparence aléatoire, propre à chaque satellite, que le récepteur
+connaît d'avance.
+
+Le récepteur produit lui-même une copie de ce code, synchronisée sur
+son horloge. Il la décale petit à petit dans le temps, jusqu'à ce
+qu'elle coïncide avec le signal reçu (figure \ref{fig:gps-signaux}). Le
+décalage qui réalise la coïncidence est le temps de parcours du signal.
+Pour que cette méthode fonctionne, il faut que le code ne ressemble ni
+à lui-même décalé, ni aux codes des autres satellites ; la construction
+de tels codes fait appel aux corps finis, et nous la laissons de côté.
+
+::: {#fig:gps-signaux}
+![](figures/tikz/fig-gps-signaux.tikz){width=85%}
+
+Le récepteur décale sa copie du code jusqu'à ce qu'elle coïncide avec le signal reçu. Le décalage nécessaire est le temps de parcours du signal entre le satellite et le récepteur.
+:::
+
+Les signaux voyagent à la vitesse de la lumière,
+$c = \num{299792.458}$ km/s, une valeur exacte depuis que le mètre est
+défini à partir d'elle (1983). Un satellite situé à $\num{20200}$ km
+d'altitude est au moins à cette distance du récepteur (lorsqu'il est à
+la verticale) et au plus à environ $\num{25800}$ km (lorsqu'il est à
+l'horizon) : les temps de parcours sont compris entre $\num{0.067}$ et
+$\num{0.086}$ s. Dans ce court laps de temps, une erreur d'une
+microseconde ($10^{-6}$ s) correspond à une erreur de $300$ mètres sur
+la distance, et une erreur d'une nanoseconde ($10^{-9}$ s), à $30$ cm.
+Pour mesurer des distances au mètre près, il faut des horloges
+exactes à quelques nanosecondes près.
+
+### Les horloges atomiques
+
+Les horloges des satellites sont des [horloges atomiques]{.defi}. Leur
+principe repose sur une propriété des atomes : un atome de césium 133
+ne peut absorber ou émettre de rayonnement qu'à certaines fréquences
+bien précises, identiques pour tous les atomes de césium de l'univers.
+Une horloge atomique ajuste la fréquence d'un oscillateur électronique
+jusqu'à ce qu'elle corresponde exactement à l'une de ces fréquences,
+puis elle compte les oscillations. Depuis 1967, la seconde est
+d'ailleurs *définie* de cette façon : c'est la durée de
+$\num{9192631770}$ périodes de la radiation correspondant à la
+transition entre deux niveaux d'énergie de l'atome de césium 133. La
+première horloge atomique au césium a été construite en 1955 par Louis
+Essen et Jack Parry, au *National Physical Laboratory* britannique
+[@EssenParry1955].
+
+Chaque satellite GPS emporte plusieurs horloges atomiques, au césium ou
+au rubidium, dont la dérive se limite à quelques nanosecondes par jour.
+Des stations au sol surveillent en permanence ces horloges et
+transmettent aux satellites les corrections nécessaires, qui sont
+ensuite diffusées dans le message de navigation. Du point de vue du
+récepteur, les horloges des satellites sont donc parfaitement
+synchronisées : ce sont les horloges des ports du Grand Lac.
+
+L'horloge du récepteur, en revanche, est celle du bateau. Un téléphone
+ne peut pas embarquer une horloge atomique : il utilise un oscillateur
+à quartz, comme une montre ordinaire, dont la dérive peut atteindre une
+microseconde par seconde. Après quelques minutes, son erreur se chiffre
+en millisecondes, soit des centaines de kilomètres. Il est donc exclu
+de faire confiance à l'horloge du récepteur ; son erreur $\tau$ est
+traitée comme une inconnue, et calculée en même temps que la position.
+C'est pourquoi le GPS donne aussi l'heure exacte, avec une précision
+meilleure que la microseconde : les réseaux de téléphonie, les réseaux
+électriques et les bourses s'en servent pour synchroniser leurs
+appareils.
+
+:::: {.historical #hist:gps-harrison title="Le problème des longitudes"}
+« Avec la maîtrise du temps, nous gagnerons aussi la maîtrise du
+lieu », dit l'Astronome. Cette phrase résume un problème qui a hanté
+la navigation pendant des siècles. La latitude se mesure assez
+facilement en mer, à partir de la hauteur du Soleil à midi ou de
+l'étoile Polaire. La longitude, elle, se déduit de l'*heure* : la Terre
+tourne de $\ang{15}$ par heure, et un navigateur qui sait qu'il est midi
+à bord alors qu'il est $15$ h à Greenwich est à $\ang{45}$ Ouest. Encore
+faut-il connaître l'heure de Greenwich, et aucune horloge à balancier
+ne résiste au roulis d'un navire. Après plusieurs naufrages
+catastrophiques, dont celui de la flotte de l'amiral Shovell en 1707,
+le Parlement britannique promet en 1714 une récompense de
+$\num{20000}$ livres à qui trouvera une méthode pour déterminer la
+longitude en mer à un demi-degré près. Le prix est gagné par un
+charpentier et horloger autodidacte, John Harrison, dont le
+chronomètre de marine H4, achevé en 1759, ne retarde que de quelques
+secondes au cours d'une traversée vers la Jamaïque. Il a pourtant dû
+batailler plus de dix ans avec un jury composé surtout d'astronomes,
+qui préféraient une méthode fondée sur l'observation de la Lune, avant
+d'être enfin récompensé [@Sobel1995]. Deux siècles et demi plus tard,
+le principe est le même : la position se déduit d'horloges, mais
+celles-ci sont atomiques et voyagent en orbite.
+::::
+
+### Les horloges et la relativité
+
+Les horloges des satellites posent un problème inattendu : elles ne
+battent pas au même rythme que les horloges au sol, à cause de la
+théorie de la relativité d'Einstein [@Ashby2003]. Deux effets
+s'opposent.
+
+* La *relativité restreinte* prévoit qu'une horloge en mouvement
+  retarde par rapport à une horloge immobile. Un satellite GPS file à
+  près de $\num{3.9}$ km/s, et son horloge perd environ
+  $7$ microsecondes par jour.
+* La *relativité générale* prévoit qu'une horloge située plus haut
+  dans un champ de gravitation avance par rapport à une horloge plus
+  basse. À $\num{20200}$ km d'altitude, la gravitation terrestre est
+  beaucoup plus faible qu'au sol, et l'horloge gagne environ
+  $46$ microsecondes par jour.
+
+Au total, l'horloge d'un satellite avance d'environ $38$ microsecondes
+par jour sur une horloge au sol. Cela semble minuscule, mais
+multiplié par la vitesse de la lumière, cela donne une erreur de
+distance de plus de $11$ km par jour ! Les ingénieurs ont donc
+légèrement ralenti les horloges des satellites avant leur lancement :
+leur fréquence de référence est réglée à
+$\num{10.22999999543}$ MHz plutôt qu'à $\num{10.23}$ MHz, de sorte
+qu'une fois en orbite, elles battent au même rythme que les horloges
+au sol. Le GPS est sans doute l'application quotidienne la plus
+spectaculaire de la relativité ; l'exercice \ref{exo:gps-relativite}
+propose d'en retrouver les chiffres.
+
+### Les équations de localisation dans l'espace {#sec:gps-espace}
+
+Nous pouvons maintenant écrire les équations du GPS. Le récepteur, en
+$(x, y, z)$, capte les signaux de satellites situés en
+$S_i = (x_i, y_i, z_i)$ et mesure des temps de parcours $t_i$, faussés
+par l'erreur $\tau$ de son horloge. Pour chaque satellite,
+$$
+  (x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2 = c^2 (t_i - \tau)^2 .
+$$
+Chaque équation dit que le récepteur est sur une sphère de centre $S_i$
+et de rayon $c(t_i - \tau)$. Sans erreur d'horloge, trois sphères
+suffiraient : en général, elles se coupent en deux points, dont l'un
+est loin de la surface de la Terre. Avec l'erreur d'horloge, il y a
+quatre inconnues, $x$, $y$, $z$ et $\tau$, et il faut *quatre*
+satellites. C'est la version spatiale du principe énoncé pour le
+Grand Lac : on ajoute une dimension, puis un émetteur pour l'horloge.
+
+La méthode de résolution est exactement celle de
+l'algorithme \ref{alg:gps-plan}. En soustrayant la première équation
+des trois autres, on obtient trois équations linéaires en $x$, $y$,
+$z$ et $\tau$ :
+$$
+\begin{aligned}
+  2(x_i - x_1)\,x + 2(y_i - y_1)\,y + 2(z_i - z_1)\,z
+  &= \norme{S_i}^2 - \norme{S_1}^2 - c^2(t_i^2 - t_1^2) \\
+  &\quad + 2c^2(t_i - t_1)\,\tau ,
+  \qquad i = 2, 3, 4.
+\end{aligned}
+$$
+On résout ce système pour $x$, $y$ et $z$ en fonction de $\tau$, on
+reporte dans la première équation, et l'on obtient une équation du
+second degré en $\tau$. Chacune de ses deux solutions donne une
+position ; l'une est plausible, l'autre pas.
+
+::: {.example #ex:gps-quebec-satellites title="Se localiser à Québec"}
+Un récepteur reçoit les signaux de quatre satellites, dont les
+coordonnées géocentriques (en kilomètres) et les temps de parcours
+mesurés (en secondes) sont les suivants :
+$$
+\begin{array}{c@{\qquad}rrr@{\qquad}l}
+  & x_i & y_i & z_i & t_i \\[2pt]
+  S_1 & \num{7622} & \num{-13202} & \num{21771} & \num{0.06827882334} \\
+  S_2 & \num{-2099} & \num{-23996} & \num{11232} & \num{0.07115075636} \\
+  S_3 & \num{15395} & \num{-15395} & \num{15245} & \num{0.06997275470} \\
+  S_4 & \num{4598} & \num{-26075} & \num{2316} & \num{0.07476021592}
+\end{array}
+$$
+En soustrayant la première équation des trois autres, puis en
+résolvant le système linéaire obtenu pour $x$, $y$ et $z$, on trouve
+$$
+\begin{aligned}
+  x &\approx \num{1400.794} - \num{17502.06}\,\tau, \\
+  y &\approx \num{-4158.416} + \num{52062.55}\,\tau, \\
+  z &\approx \num{4674.030} - \num{61670.19}\,\tau .
+\end{aligned}
+$$
+En reportant dans la première équation, on obtient
+$$
+  \num{-8.3055e10}\,\tau^2 + \num{1.5541e10}\,\tau - \num{6.2033e6} = 0,
+$$
+dont les solutions sont $\tau \approx \num{0.000400}$ s et
+$\tau \approx \num{0.186720}$ s. La seconde est absurde : elle est plus
+grande que tous les temps de parcours, et la position correspondante,
+$(\num{-1867}, \num{5563}, \num{-6841})$, est à $\num{9013}$ km du
+centre de la Terre, au-dessus du sud de l'océan Indien, alors que les
+satellites sont tous au-dessus de l'Amérique. La première donne
+$$
+  (x, y, z) \approx (\num{1393.793}, \num{-4137.591}, \num{4649.362}) .
+$$
+On a $\sqrt{x^2 + y^2 + z^2} \approx \num{6378.000}$ : le récepteur est
+bien à la surface de la Terre. Sa longitude est
+$\operatorname{atan2}(y, x) \approx \ang{-71.3833}$ et sa latitude,
+$\arcsin(z / 6378) \approx \ang{46.8000}$, soit $\ang{71;23;}$ Ouest et
+$\ang{46;48;}$ Nord : nous sommes à Québec
+(exemple \ref{ex:gps-quebec}). L'horloge du récepteur avançait de
+$\num{0.4}$ milliseconde, ce qui, sans correction, aurait faussé
+chaque distance de près de $120$ km.
+:::
+
+Les calculs de cet exemple sont pénibles à la main, mais ils se
+programment en quelques lignes (programme \ref{lst:gps-localiser}). Le
+module `numpy` résout le système linéaire ; il suffit d'écrire la
+solution sous la forme $X = X_0 + \tau K$, où $X_0$ et $K$ sont les
+solutions des systèmes qui ont pour membres de droite les termes
+constants et les coefficients de $\tau$, respectivement.
+
+```{.python #lst:gps-localiser caption="Résolution des équations de localisation à partir de quatre satellites."}
+import numpy as np
+
+c = 299792.458                  # vitesse de la lumière (km/s)
+
+def localiser(S, t):
+    """S : positions des 4 satellites, t : les 4 temps mesurés.
+    Renvoie les deux solutions (tau, position)."""
+    S, t = np.array(S, float), np.array(t, float)
+    A = 2 * (S[1:] - S[0])                       # matrice 3 x 3
+    b0 = (np.sum(S[1:]**2, axis=1) - np.sum(S[0]**2)
+          - c**2 * (t[1:]**2 - t[0]**2))         # termes constants
+    b1 = 2 * c**2 * (t[1:] - t[0])               # coeff. de tau
+    X0 = np.linalg.solve(A, b0)                  # X = X0 + tau * K
+    K = np.linalg.solve(A, b1)
+    u = X0 - S[0]                    # équation du 2e degré en tau
+    a2 = K @ K - c**2
+    a1 = 2 * (u @ K) + 2 * c**2 * t[0]
+    a0 = u @ u - c**2 * t[0]**2
+    return [(tau, X0 + tau * K) for tau in np.roots([a2, a1, a0])]
+
+S = [(7622, -13202, 21771), (-2099, -23996, 11232),
+     (15395, -15395, 15245), (4598, -26075, 2316)]
+t = [0.06827882334, 0.07115075636, 0.06997275470, 0.07476021592]
+for tau, X in localiser(S, t):
+    print(tau, X, np.linalg.norm(X))
+```
+
+::: {.remark #rem:gps-moindres-carres title="Plus de quatre satellites"}
+Un récepteur capte souvent une dizaine de satellites. Il a alors plus
+d'équations que d'inconnues, et, à cause des erreurs de mesure, ces
+équations n'ont pas de solution commune exacte. On cherche plutôt la
+position qui les satisfait *le mieux possible*, au sens des
+*moindres carrés*, l'idée qui est aussi au cœur de l'analyse en
+composantes principales (chapitre \ref{chap:acp}). En pratique, les
+récepteurs partent d'une position approximative (la dernière connue) et
+l'améliorent par itérations successives, en linéarisant les équations
+autour de cette position. La méthode algébrique présentée ici, qui
+donne directement la solution, a été publiée par Stephen Bancroft en
+1985 [@Bancroft1985] ; on en trouvera une présentation accessible dans
+[@Thompson1998].
+:::
+
+### Les sources d'erreur
+
+Même avec des horloges parfaitement corrigées, la position calculée
+n'est pas exacte. Les principales sources d'erreur sont les suivantes
+[@KaplanHegarty2017].
+
+* *L'atmosphère.* Les ondes radio ralentissent en traversant
+  l'ionosphère (entre $50$ et $\num{1000}$ km d'altitude) et, dans une
+  moindre mesure, la troposphère. Le retard peut représenter plusieurs
+  mètres. Comme il dépend de la fréquence, les récepteurs qui captent
+  deux fréquences différentes peuvent le mesurer et le corriger.
+* *Les trajets multiples.* En ville, un signal peut se réfléchir sur un
+  immeuble avant d'atteindre le récepteur, qui mesure alors un trajet
+  trop long.
+* *Les éphémérides.* La position annoncée par le satellite est
+  elle-même connue à environ un mètre près.
+* *La géométrie.* Comme dans le plan, des satellites regroupés dans une
+  même région du ciel donnent une mauvaise précision : c'est la
+  dilution de la précision (section \ref{sec:gps-precision}).
+
+Un téléphone obtient typiquement une précision de quelques mètres à ciel
+ouvert. Les arpenteurs, les agriculteurs et les constructeurs de routes
+atteignent le centimètre grâce à des *stations de référence* fixes,
+dont la position est connue avec exactitude : la station compare la
+position que lui donne le GPS avec sa vraie position, et transmet aux
+récepteurs voisins les corrections à apporter, puisque leurs erreurs
+sont presque les mêmes. C'est le principe du GPS *différentiel*.
+
+## Starlink et les constellations en orbite basse {#sec:gps-starlink}
+
+Depuis 2019, l'entreprise SpaceX déploie Starlink, une constellation de
+satellites destinée à fournir un accès Internet partout sur la planète,
+notamment dans les régions éloignées où les réseaux terrestres ne se
+rendent pas. Fin 2026, on compte plus de dix mille satellites Starlink
+en orbite, ce qui représente environ les deux tiers de tous les
+satellites actifs. D'autres projets du même genre sont en cours,
+comme OneWeb ou le projet Kuiper d'Amazon. Ces satellites ne volent pas
+à $\num{20200}$ km, comme ceux du GPS, mais en *orbite basse*, à environ
+$550$ km d'altitude.
+
+Une orbite plus basse a des avantages évidents pour Internet : les
+signaux arrivent plus vite et plus forts, et le délai d'un aller-retour
+passe sous les $50$ millisecondes. Elle a aussi un inconvénient
+géométrique majeur : chaque satellite ne voit qu'une petite partie de
+la Terre (figure \ref{fig:gps-visibilite}). Un satellite GPS est
+visible, au-dessus de l'horizon, depuis environ $38$ % de la surface
+terrestre ; un satellite Starlink, depuis environ $4$ %
+seulement (exercice \ref{exo:gps-visibilite}). De plus, un satellite en
+orbite basse fait le tour de la Terre en une heure et demie, et passe
+d'un horizon à l'autre en quelques minutes. Pour assurer une couverture
+continue, il faut donc des milliers de satellites plutôt qu'une
+trentaine.
+
+::: {#fig:gps-visibilite}
+![](figures/tikz/fig-gps-visibilite.tikz){width=70%}
+
+La partie de la Terre (en rouge) d'où un satellite est visible au-dessus de l'horizon, pour un satellite GPS et pour un satellite Starlink, à la même échelle. Le satellite voit la Terre jusqu'aux points où ses rayons de visée lui sont tangents, et $\cos\beta = R/(R + h)$.
+:::
+
+Starlink n'a pas été conçu pour la navigation : ses satellites
+n'emportent pas d'horloges atomiques, et leurs signaux ne sont pas
+publics. Une équipe dirigée par Zaher Kassas, alors à
+l'Université de Californie à Irvine, a pourtant montré que l'on peut s'en servir comme
+*signaux d'opportunité*. En étudiant le signal suffisamment pour le
+reconnaître, et en mesurant le décalage Doppler de sa fréquence (la
+méthode de Guier et Weiffenbach !), elle a localisé un récepteur fixe à
+moins de $8$ mètres près à partir de six satellites Starlink, en
+supposant son altitude connue
+[@NeinavaieKassas2022]. Ce n'est pas encore la précision du GPS, mais
+l'intérêt est réel, car les signaux GPS sont très faibles quand ils
+arrivent au sol, et donc faciles à brouiller ; le brouillage du GPS est
+devenu fréquent dans les zones de conflit, et il perturbe parfois le
+trafic aérien civil. Des constellations en orbite basse spécialement
+conçues pour la navigation, avec des signaux plus puissants, sont
+d'ailleurs à l'étude, en complément des systèmes GNSS existants.
+
+Les mathématiques de ce chapitre s'appliquent à tous ces systèmes : des
+émetteurs dont on connaît la position, des signaux dont on mesure le
+temps de parcours, une horloge imparfaite traitée comme une inconnue,
+et un système d'équations où la soustraction fait apparaître la
+linéarité. L'Astronome du Grand Lac n'aurait pas été dépaysé.
+
+::: {.secondaire #rem:gps-secondaire-gps title="Le GPS en classe"}
+Le GPS offre une rare occasion de relier en un seul problème plusieurs
+notions du programme : la relation entre distance, vitesse et temps, la
+notation scientifique (pour les vitesses et les durées en jeu), les
+équations du cercle et de la sphère, les systèmes d'équations, les
+équations du second degré et la trigonométrie. Les élèves peuvent
+aussi y découvrir que la science « moderne » s'appuie sur des idées
+anciennes : la maîtrise de la longitude par l'horloge de Harrison
+annonce celle de la position par l'horloge atomique. Enfin, la
+question « Pourquoi faut-il quatre satellites et non trois ? » est une
+excellente amorce de discussion : elle oblige à distinguer ce que l'on
+mesure (des temps) de ce que l'on cherche (une position), et à compter
+les inconnues.
+:::
+
+## Exercices {.unnumbered .exercices}
+
+:::: {.exercice #exo:gps-polaires}
+On s'exerce aux coordonnées polaires (définition \ref{def:gps-polaires}).
+
+a) Trouver les coordonnées polaires $(r, \theta)$ des points $(1, 0)$,
+   $(-8, 8)$, $(-5\sqrt{3}, -5)$ et $(0, 0)$. Donner les angles en
+   radians.
+b) Trouver les coordonnées cartésiennes des points dont les coordonnées
+   polaires sont $(2, \ang{135})$ et $(8, -\pi/3)$.
+
+::: {.solution}
+a) $(1, 0)$ ; $(8\sqrt{2}, 3\pi/4)$ (exemple \ref{ex:gps-polaires}) ;
+   $(10, -5\pi/6)$, car $r = \sqrt{75 + 25} = 10$, et
+   $\arctan\big(-5 / (-5\sqrt{3})\big) = \arctan(1/\sqrt{3}) = \pi/6$,
+   auquel on retranche $\pi$ puisque $x < 0$ et $y < 0$. Enfin, les
+   coordonnées polaires de l'origine ne sont pas définies ($r = 0$, et
+   tout angle convient).
+b) $\big(2\cos\ang{135}, 2\sin\ang{135}\big) = (-\sqrt{2}, \sqrt{2})$ et
+   $\big(8\cos(-\pi/3), 8\sin(-\pi/3)\big) = (4, -4\sqrt{3})$.
+:::
+::::
+
+:::: {.exercice #exo:gps-spheriques}
+On utilise les coordonnées sphériques de la définition
+\ref{def:gps-spheriques}, où $\varphi$ est mesuré à partir du plan
+$xOy$.
+
+a) Trouver les coordonnées sphériques $(r, \theta, \varphi)$ des points
+   $(-1, 1, \sqrt{2})$ et $(0, -4, 4\sqrt{3})$. Donner les angles en
+   radians.
+b) Quelles seraient les réponses en a) si l'angle vertical était
+   mesuré à partir de l'axe des $z$, comme dans le cours de calcul ?
+c) Décrire l'ensemble des points pour lesquels $\varphi = \pi/4$, puis
+   l'ensemble des points pour lesquels $\theta = \pi/2$.
+
+::: {.solution}
+a) Pour $(-1, 1, \sqrt{2})$ : $r = \sqrt{1 + 1 + 2} = 2$,
+   $\theta = 3\pi/4$ (deuxième quadrant) et
+   $\varphi = \arcsin(\sqrt{2}/2) = \pi/4$. Pour $(0, -4, 4\sqrt{3})$ :
+   $r = \sqrt{16 + 48} = 8$, $\theta = -\pi/2$ (le point est sur la
+   partie négative de l'axe des $y$) et
+   $\varphi = \arcsin(\sqrt{3}/2) = \pi/3$.
+b) L'angle vertical serait $\pi/2 - \varphi$ : $\pi/4$ pour le premier
+   point (les deux conventions coïncident ici, par hasard) et $\pi/6$
+   pour le second (remarque \ref{rem:gps-colatitude}).
+c) Les points de latitude $\pi/4$ forment un cône de sommet $O$, d'axe
+   $Oz$, dont la nappe est dans le demi-espace $z > 0$ (sans le sommet).
+   Sur la Terre, c'est le parallèle $\ang{45}$ Nord, qui passe près de
+   Montréal. Les points de longitude $\pi/2$ forment le demi-plan
+   $\{x = 0, \ y > 0\}$ ; sur la Terre, c'est le méridien
+   $\ang{90}$ Est, qui passe par le Bangladesh.
+:::
+::::
+
+:::: {.exercice #exo:gps-conversions}
+Les angles sont souvent donnés en degrés, minutes et secondes.
+
+a) Trouver une fonction $f$ qui transforme une mesure d'angle en
+   radians en une mesure en degrés, puis une fonction $g$ qui fait
+   l'inverse.
+b) Trouver une fonction $h(d, m, s)$ qui transforme un angle donné en
+   degrés, minutes et secondes en un angle en radians.
+c) Exprimer en radians les coordonnées de la tour Eiffel :
+   $\ang{48;51;30}$ Nord, $\ang{2;17;40}$ Est.
+d) Exprimer l'angle $\num{0.8}$ rad en degrés, minutes et secondes
+   (arrondir à la seconde).
+
+::: {.solution}
+a) $f(r) = 180r/\pi$ et $g(d) = \pi d / 180$.
+b) $h(d, m, s) = \dfrac{\pi}{180}\left(d + \dfrac{m}{60} +
+   \dfrac{s}{3600}\right)$.
+c) Latitude : $h(48, 51, 30) \approx \num{0.852739}$ rad ; longitude :
+   $h(2, 17, 40) \approx \num{0.040046}$ rad.
+d) $f(\num{0.8}) \approx \ang{45.836624}$. La partie décimale donne
+   $\num{0.836624} \times 60 \approx \num{50.1975}$ minutes, puis
+   $\num{0.1975} \times 60 \approx 12$ secondes : $\num{0.8}$ rad
+   $\approx \ang{45;50;12}$.
+:::
+::::
+
+:::: {.exercice #exo:gps-altitude}
+Soit $P$ le point de l'espace dont les coordonnées géocentriques sont
+$(\num{36000}, \num{10000}, \num{15000})$, en kilomètres.
+
+a) Quelles sont les coordonnées sphériques de $P$ ?
+b) À quelle altitude, par rapport à la surface de la Terre, ce point
+   est-il situé ? Au-dessus de quel point de la Terre se trouve-t-il
+   (longitude et latitude, au degré près) ?
+
+::: {.solution}
+a) $r = \sqrt{\num{36000}^2 + \num{10000}^2 + \num{15000}^2} =
+   1000\sqrt{1621} \approx \num{40261.644}$ km. Comme $x > 0$,
+   $\theta = \arctan(\num{10000}/\num{36000}) = \arctan(5/18) \approx
+   \num{0.270947}$ rad, et
+   $\varphi = \arcsin(\num{15000}/\num{40261.644}) \approx
+   \num{0.381769}$ rad. On peut aussi calculer $\varphi$ par
+   $\tan\varphi = z/s$, où $s = \sqrt{x^2 + y^2} = 2000\sqrt{349}$ est la
+   distance de la projection à l'origine.
+b) L'altitude est $\num{40261.644} - \num{6378} \approx \num{33883.644}$
+   km. Le point est à la verticale du point de longitude
+   $\ang{15.5}$ Est environ et de latitude $\ang{21.9}$ Nord, soit
+   environ $\ang{16}$ E et $\ang{22}$ N, dans le désert du Sahara, au
+   Tchad.
+:::
+::::
+
+:::: {.exercice #exo:gps-distance-spherique}
+On utilise la distance sphérique de la définition
+\ref{def:gps-distance-spherique}, avec $R = \num{6378}$ km.
+
+a) Calculer la distance sphérique entre Québec ($\ang{46;48;}$ N,
+   $\ang{71;23;}$ O) et Paris ($\ang{48;51;}$ N, $\ang{2;21;}$ E), ainsi
+   que la longueur de la corde qui les joint.
+b) Montrer que la distance sphérique entre deux points d'un même
+   méridien est $R\,|\varphi_2 - \varphi_1|$.
+c) Montrer que la distance sphérique entre deux points de l'équateur
+   est $R\,|\theta_2 - \theta_1|$ si $|\theta_2 - \theta_1| \leq \pi$.
+d) Deux villes sont sur le parallèle $\ang{60}$ Nord, l'une à la
+   longitude $0$ et l'autre à la longitude $\ang{180}$. Comparer la
+   distance sphérique avec la longueur du chemin qui suit le parallèle.
+   Quel trajet un avion devrait-il emprunter ?
+
+::: {.solution}
+a) $\cos\alpha = \sin(\ang{46.8})\sin(\ang{48.85}) + \cos(\ang{46.8})
+   \cos(\ang{48.85})\cos(\ang{73.733}) \approx \num{0.67508}$, d'où
+   $\alpha \approx \ang{47.54} \approx \num{0.82973}$ rad. La distance
+   sphérique est d'environ $\num{5292}$ km, et la corde mesure
+   $2R\sin(\alpha/2) \approx \num{5141}$ km.
+b) Si $\theta_1 = \theta_2$, le cosinus vaut $1$ et
+   $\cos\alpha = \sin\varphi_1\sin\varphi_2 + \cos\varphi_1\cos\varphi_2
+   = \cos(\varphi_2 - \varphi_1)$. Comme $|\varphi_2 - \varphi_1| \leq
+   \pi$, on a $\alpha = |\varphi_2 - \varphi_1|$.
+c) Si $\varphi_1 = \varphi_2 = 0$, on a $\cos\alpha = \cos(\theta_2 -
+   \theta_1)$, d'où $\alpha = |\theta_2 - \theta_1|$ si cette quantité
+   est au plus $\pi$.
+d) $\cos\alpha = \sin^2(\ang{60}) + \cos^2(\ang{60})\cos(\ang{180}) =
+   \tfrac{3}{4} - \tfrac{1}{4} = \tfrac{1}{2}$, d'où
+   $\alpha = \pi/3$ et $\dS = R\pi/3 \approx \num{6679}$ km. Le
+   parallèle $\ang{60}$ N est un cercle de rayon $R\cos\ang{60} = R/2$ ;
+   la moitié de ce cercle mesure $\pi R/2 \approx \num{10019}$ km.
+   L'avion doit suivre l'arc de grand cercle, qui passe par le pôle
+   Nord : c'est le chemin le plus court, et de loin.
+:::
+::::
+
+:::: {.exercice #exo:gps-deux-cercles}
+Dans le plan, on considère les cercles d'équations $x^2 + y^2 = 25$ et
+$(x - 7)^2 + (y - 1)^2 = 25$.
+
+a) Trouver leurs points d'intersection.
+b) Vérifier que la droite obtenue en soustrayant les deux équations
+   est perpendiculaire à la droite qui joint les centres.
+c) Pour quelles valeurs de $r > 0$ le cercle $(x - 7)^2 + (y - 1)^2 =
+   r^2$ coupe-t-il le premier cercle en deux points ?
+
+::: {.solution}
+a) En soustrayant, $14x - 49 + 2y - 1 = 0$, soit $y = 25 - 7x$. En
+   reportant dans la première équation, $x^2 + (25 - 7x)^2 = 25$, soit
+   $50x^2 - 350x + 600 = 0$, ou $x^2 - 7x + 12 = 0$. On obtient $x = 3$
+   ou $x = 4$, et les points sont $(3, 4)$ et $(4, -3)$.
+b) La droite $7x + y = 25$ a pour vecteur normal $(7, 1)$, qui est
+   aussi le vecteur qui joint les centres $(0, 0)$ et $(7, 1)$.
+c) La distance entre les centres est $d = \sqrt{50} = 5\sqrt{2}
+   \approx \num{7.07}$. Par la proposition \ref{prop:gps-axe-radical},
+   il y a deux points d'intersection si $|5 - r| < 5\sqrt{2} < 5 + r$,
+   c'est-à-dire si $5\sqrt{2} - 5 < r < 5\sqrt{2} + 5$, soit environ
+   $\num{2.07} < r < \num{12.07}$.
+:::
+::::
+
+:::: {.exercice #exo:gps-lacune}
+En vous référant au récit de la section \ref{sec:gps-lacune},
+déterminez la position du bateau dans chacune des situations
+ci-dessous. Les coordonnées (en kilomètres) du $i$-ième port sont
+notées $P_i$, et $t_i$ est le temps de parcours du son entre le canon
+du $i$-ième port et le bateau. On prendra $v = \num{0.348}$ km/s pour
+la vitesse du son, ce jour-là.
+$$
+  P_1 = (0, 0), \quad t_1 = 126 \text{ s} ; \qquad
+  P_2 = (50, 70), \quad t_2 = 157 \text{ s} ; \qquad
+  P_3 = (90, 20), \quad t_3 = 173 \text{ s}.
+$$
+
+a) On connaît les coordonnées de $P_1$ et de $P_2$, de même que les
+   temps $t_1$ et $t_2$, et l'on sait qu'il n'y a pas d'erreur
+   d'horloge.
+b) On connaît les coordonnées des trois ports et les trois temps de
+   parcours, mais l'horloge du bateau est déréglée. Donner aussi
+   l'erreur de l'horloge.
+c) Que deviendraient les réponses en a) avec la vitesse de $340$ m/s
+   utilisée par le capitaine ? Quelle variation de la position une
+   erreur de $8$ m/s sur la vitesse du son entraîne-t-elle ?
+
+::: {.solution}
+a) Les équations sont $x^2 + y^2 = (\num{0.348} \times 126)^2 =
+   \num{43.848}^2$ et $(x - 50)^2 + (y - 70)^2 = (\num{0.348} \times
+   157)^2 = \num{54.636}^2$. En soustrayant, on obtient la droite
+   $100x + 140y \approx \num{6337.55}$, et l'on trouve deux
+   solutions : $(\num{2.055857}, \num{43.799778})$ et
+   $(\num{40.765458}, \num{16.150063})$. Les deux sont plausibles
+   (elles sont de part et d'autre de la droite $P_1P_2$) : il faut un
+   troisième port pour trancher.
+b) On soustrait la première équation des deux autres. Avec la méthode
+   de l'algorithme \ref{alg:gps-plan}, on obtient
+   $x \approx \num{32.935631} + \num{0.061009}\,\tau$ et
+   $y \approx \num{21.742796} + \num{0.010054}\,\tau$, puis l'équation
+   $\num{-0.117281}\,\tau^2 + \num{34.974148}\,\tau - \num{365.142104}
+   = 0$. Ses solutions sont $\tau \approx \num{10.833941}$ s et
+   $\tau \approx \num{287.374648}$ s. La seconde est impossible, puisque
+   les temps mesurés seraient inférieurs à l'erreur de l'horloge. Le
+   bateau est donc en $(\num{33.596599}, \num{21.851720})$, et l'horloge
+   du bord avance d'environ $\num{10.8}$ s. On remarque que la
+   première solution de a) n'était pas la bonne, et que la seconde était
+   fausse d'environ $9$ km, à cause de l'erreur d'horloge.
+c) Avec $v = \num{0.340}$, on obtient $(\num{4.166780}, \num{42.636880})$
+   et $(\num{38.980796}, \num{17.769726})$ : une variation de $8$ m/s
+   (environ $\num{2.3}$ %) déplace la position de plus de $2$ km. La
+   vitesse du son dépend surtout de la température : elle vaut environ
+   $331 + \num{0.6}\,T$ m/s, où $T$ est la température en degrés
+   Celsius.
+:::
+::::
+
+:::: {.exercice #exo:gps-precision}
+On s'intéresse à l'imprécision de la position d'un point dans le plan
+(section \ref{sec:gps-precision}).
+
+a) Trouver les coordonnées des points situés à $147$ km du point
+   $(50, 0)$ et à $\num{139.4}$ km du point $(0, 50)$.
+b) Si ces distances sont connues à $\pm \num{0.1}$ km près, quelle est
+   l'erreur maximale commise sur la position en utilisant les réponses
+   obtenues en a) ? Comparer avec l'estimation de la proposition
+   \ref{prop:gps-precision}.
+c) Reprendre les questions a) et b) pour un point situé à
+   $147 \pm \num{0.1}$ km du point $(50, 0)$ et à
+   $\num{138.8} \pm \num{0.1}$ km du point $(50, -100)$.
+d) Dans laquelle des deux situations l'erreur maximale est-elle la plus
+   grande ? Pourquoi en est-il ainsi ?
+
+::: {.solution}
+a) En soustrayant les équations $(x - 50)^2 + y^2 = 147^2$ et
+   $x^2 + (y - 50)^2 = \num{139.4}^2$, on obtient $y = x + \num{21.77}$
+   environ, puis deux points : $(\num{111.671379}, \num{133.437779})$ et
+   $(\num{-83.437779}, \num{-61.671379})$.
+b) On calcule les quatre points d'intersection des cercles de rayons
+   $147 \pm \num{0.1}$ et $\num{139.4} \pm \num{0.1}$ situés près de
+   chaque solution, puis leur distance à celle-ci. Pour les deux
+   solutions, l'erreur maximale est d'environ $\num{0.4073}$ km. Les
+   rayons font entre eux un angle $\alpha \approx \ang{28.43}$, et la
+   proposition \ref{prop:gps-precision} prévoit
+   $\num{0.1}/\sin(\ang{14.21}) \approx \num{0.4072}$ km : l'accord est
+   excellent.
+c) Les points sont $(\num{-83.416315}, \num{-61.7178})$ et
+   $(\num{183.416315}, \num{-61.7178})$. L'angle entre les rayons est
+   d'environ $\ang{40.84}$, et l'erreur maximale, d'environ
+   $\num{0.2867}$ km.
+d) L'erreur est plus grande dans la première situation. Les cercles s'y
+   coupent sous un angle plus aigu ($\ang{28}$ contre $\ang{41}$) : les
+   deux émetteurs sont vus dans des directions plus proches, et la zone
+   d'incertitude est un losange plus allongé.
+:::
+::::
+
+:::: {.exercice #exo:gps-hyperbole}
+Deux émetteurs, situés en $F_1 = (-5, 0)$ et $F_2 = (5, 0)$ (en
+kilomètres), émettent un signal sonore au même instant. Un navire capte
+le signal de $F_2$ exactement $6/v$ secondes avant celui de $F_1$, où
+$v$ est la vitesse du son ; son horloge est déréglée, de sorte qu'il ne
+connaît pas l'instant d'émission.
+
+a) Expliquer pourquoi $d(P, F_1) - d(P, F_2) = 6$, où $P$ est la
+   position du navire.
+b) Montrer que $P$ est sur l'hyperbole d'équation
+   $\dfrac{x^2}{9} - \dfrac{y^2}{16} = 1$, et préciser sur quelle
+   branche.
+c) Un troisième émetteur, en $F_3 = (5, 10)$, indique que
+   $d(P, F_3) = d(P, F_2)$. Où est le navire ?
+
+::: {.solution}
+a) Si $\tau$ est l'erreur de l'horloge, les distances sont
+   $v(t_1 - \tau)$ et $v(t_2 - \tau)$, et leur différence est
+   $v(t_1 - t_2) = v \cdot 6/v = 6$, indépendamment de $\tau$.
+b) Posons $d_1 = \sqrt{(x + 5)^2 + y^2}$ et $d_2 = \sqrt{(x - 5)^2 + y^2}$.
+   On a $d_1^2 - d_2^2 = 20x$ et $d_1 - d_2 = 6$, d'où $d_1 + d_2 =
+   20x/6 = 10x/3$, puis $d_1 = 5x/3 + 3$. En élevant au carré,
+   $(x + 5)^2 + y^2 = 25x^2/9 + 10x + 9$, soit
+   $x^2 + 25 + y^2 = 25x^2/9 + 9$, c'est-à-dire $16x^2/9 - y^2 = 16$, ou
+   encore $x^2/9 - y^2/16 = 1$. Comme $d_1 > d_2$, le navire est plus
+   près de $F_2$ : il est sur la branche de droite ($x \geq 3$).
+c) Les points équidistants de $F_2$ et $F_3$ forment la médiatrice
+   $y = 5$. On a alors $x^2/9 = 1 + 25/16 = 41/16$, d'où
+   $x = 3\sqrt{41}/4 \approx \num{4.802}$ (on garde la branche de
+   droite). Le navire est en $(\num{4.802}, 5)$.
+:::
+::::
+
+:::: {.exercice #exo:gps-lumiere}
+Lors de sa 28\ap{e} assemblée générale, en 2012, l'Union astronomique
+internationale a défini l'unité astronomique (ua) comme valant
+exactement $\num{149597870700}$ m. Il s'agit, grosso modo, de la
+distance moyenne entre la Terre et le Soleil.
+
+a) En arrondissant à la seconde, combien de temps la lumière met-elle à
+   nous parvenir du Soleil ?
+b) À combien d'unités astronomiques une année-lumière, la distance
+   parcourue par la lumière en une année de $\num{365.25}$ jours,
+   correspond-elle ?
+c) Combien de temps un signal GPS met-il à parcourir $\num{20200}$ km ?
+   Quelle distance la lumière parcourt-elle pendant une nanoseconde ?
+
+::: {.solution}
+a) $\num{149597870700} / \num{299792458} \approx \num{499.005}$ s, soit
+   $8$ min $19$ s.
+b) Une année-lumière vaut $\num{299792458} \times \num{365.25} \times
+   \num{86400} \approx \num{9.4607e15}$ m, soit environ
+   $\num{63241}$ ua.
+c) $\num{20200} / \num{299792.458} \approx \num{0.0674}$ s, soit
+   $\num{67.4}$ millisecondes. En une nanoseconde, la lumière parcourt
+   environ $30$ cm, la longueur d'une règle d'écolier.
+:::
+::::
+
+:::: {.exercice #exo:gps-kepler}
+La troisième loi de Kepler, sous la forme que lui a donnée Newton,
+relie la période $T$ d'un satellite en orbite circulaire au rayon $a$
+de son orbite :
+$$
+  T = 2\pi\sqrt{\frac{a^3}{GM}},
+  \qquad \text{où } GM \approx \num{398600} \text{ km}^3/\text{s}^2
+$$
+est le produit de la constante de gravitation par la masse de la Terre.
+On prend $R = \num{6378}$ km.
+
+a) Calculer la période d'un satellite GPS, à $\num{20200}$ km
+   d'altitude, et la comparer à la valeur donnée dans le texte.
+b) Calculer la période d'un satellite Starlink, à $550$ km d'altitude.
+c) À quelle altitude faut-il placer un satellite pour qu'il fasse le
+   tour de la Terre en exactement un jour sidéral ($\num{86164}$ s) ?
+   Un tel satellite, placé au-dessus de l'équateur, semble immobile
+   dans le ciel : on dit qu'il est *géostationnaire*.
+d) Calculer la vitesse d'un satellite GPS et celle d'un satellite
+   Starlink.
+
+::: {.solution}
+a) $a = \num{26578}$ km, et $T = 2\pi\sqrt{\num{26578}^3/\num{398600}}
+   \approx \num{43122}$ s, soit $11$ h $58{,}7$ min, en accord avec les
+   $11$ h $58$ min annoncées.
+b) $a = \num{6928}$ km, et $T \approx \num{5739}$ s, soit environ
+   $1$ h $36$ min. Un satellite Starlink fait donc environ quinze fois
+   le tour de la Terre par jour.
+c) On isole $a$ : $a = \sqrt[3]{GM\,T^2 / (4\pi^2)} \approx
+   \num{42164}$ km, soit une altitude d'environ $\num{35786}$ km. C'est
+   l'orbite des satellites de télévision et de météorologie.
+d) La vitesse est $2\pi a / T$ : environ $\num{3.87}$ km/s pour un
+   satellite GPS, et $\num{7.59}$ km/s pour un satellite Starlink.
+:::
+::::
+
+:::: {.exercice #exo:gps-visibilite}
+Un satellite est à l'altitude $h$ au-dessus d'une Terre sphérique de
+rayon $R = \num{6378}$ km. On cherche quelle partie de la surface
+terrestre le voit au-dessus de l'horizon (figure
+\ref{fig:gps-visibilite}).
+
+a) Les points de la Terre d'où l'on voit le satellite à l'horizon sont
+   ceux où la ligne de visée est tangente à la Terre. Montrer que,
+   depuis le centre de la Terre, ces points sont vus sous l'angle
+   $\beta$ de la direction du satellite, où $\cos\beta = R/(R + h)$.
+b) L'aire d'une calotte sphérique d'angle $\beta$ sur une sphère de
+   rayon $R$ est $2\pi R^2(1 - \cos\beta)$. En déduire la proportion de
+   la surface terrestre d'où l'on voit le satellite.
+c) Calculer cette proportion pour un satellite GPS ($h = \num{20200}$
+   km) et pour un satellite Starlink ($h = 550$ km).
+d) En supposant (de façon très optimiste) que les zones de visibilité ne
+   se chevauchent jamais, combien faudrait-il de satellites de chaque
+   type, au minimum, pour que chaque point de la Terre en voie au moins
+   un ? Au moins quatre ?
+
+::: {.solution}
+a) Soient $O$ le centre de la Terre, $S$ le satellite et $T$ un point
+   de tangence. Le rayon $OT$ est perpendiculaire à la tangente $ST$, et
+   le triangle $OTS$ est rectangle en $T$. Son hypoténuse mesure
+   $OS = R + h$, et le côté adjacent à l'angle $\beta$ en $O$ mesure
+   $OT = R$ : $\cos\beta = R/(R + h)$.
+b) La proportion est $\dfrac{2\pi R^2(1 - \cos\beta)}{4\pi R^2} =
+   \dfrac{1 - \cos\beta}{2} = \dfrac{h}{2(R + h)}$.
+c) Pour le GPS, $\cos\beta \approx \num{0.240}$ ($\beta \approx
+   \ang{76.1}$), et la proportion est d'environ $\num{0.380}$, soit
+   $38$ %. Pour Starlink, $\cos\beta \approx \num{0.921}$ ($\beta
+   \approx \ang{23.0}$), et la proportion n'est que d'environ
+   $\num{0.040}$, soit $4$ %.
+d) Il faudrait au moins $1/\num{0.380} \approx \num{2.6}$, donc $3$
+   satellites GPS, et $1/\num{0.040} \approx \num{25.2}$, donc $26$
+   satellites Starlink, pour couvrir la Terre une fois ; pour la couvrir
+   quatre fois, $11$ satellites GPS et $101$ satellites Starlink. En
+   réalité, les zones se chevauchent beaucoup, les satellites bas sur
+   l'horizon sont difficiles à capter, et les satellites bougent : il en
+   faut nettement plus, environ trois fois plus pour le GPS. Pour
+   Starlink, il en faut encore bien davantage, car chaque satellite ne
+   peut servir qu'un nombre limité d'abonnés à la fois.
+:::
+::::
+
+:::: {.exercice #exo:gps-relativite}
+On veut retrouver l'ordre de grandeur des effets relativistes sur les
+horloges des satellites GPS. On prend $R = \num{6378}$ km,
+$h = \num{20200}$ km, $GM = \num{398600}$ km$^3$/s$^2$ et
+$c = \num{299792.458}$ km/s.
+
+a) La relativité restreinte prévoit qu'une horloge qui se déplace à la
+   vitesse $v$ retarde, par rapport à une horloge immobile, d'une
+   fraction $v^2/(2c^2)$ de la durée écoulée. Avec la vitesse calculée
+   à l'exercice \ref{exo:gps-kepler}, de combien l'horloge d'un
+   satellite retarde-t-elle par jour ?
+b) La relativité générale prévoit qu'une horloge située à la distance
+   $a$ du centre de la Terre avance, par rapport à une horloge située
+   à la distance $R$, d'une fraction
+   $\dfrac{GM}{c^2}\left(\dfrac{1}{R} - \dfrac{1}{a}\right)$ de la durée
+   écoulée. De combien l'horloge d'un satellite avance-t-elle par jour ?
+c) Quel est l'effet total ? Quelle erreur de distance produirait-il au
+   bout d'une journée s'il n'était pas corrigé ?
+
+::: {.solution}
+a) $v \approx \num{3.873}$ km/s, d'où $v^2/(2c^2) \approx
+   \num{8.34e-11}$. En un jour ($\num{86400}$ s), l'horloge retarde
+   d'environ $\num{7.2e-6}$ s, soit $\num{7.2}$ microsecondes.
+b) $\dfrac{GM}{c^2} \approx \num{4.435e-6}$ km et
+   $\dfrac{1}{6378} - \dfrac{1}{\num{26578}} \approx \num{1.1917e-4}$
+   km$^{-1}$, d'où une fraction d'environ $\num{5.285e-10}$. En un jour,
+   l'horloge avance d'environ $\num{45.7}$ microsecondes.
+c) L'horloge avance d'environ $\num{45.7} - \num{7.2} = \num{38.5}$
+   microsecondes par jour. Multiplié par $c$, cela donne
+   $\num{38.5e-6} \times \num{299792.458} \approx \num{11.5}$ km : sans
+   correction, le GPS serait inutilisable au bout de quelques minutes.
+:::
+::::
+
+:::: {.exercice .python #exo:gps-python-plan}
+On veut automatiser la résolution des équations de localisation dans
+le plan (algorithme \ref{alg:gps-plan}).
+
+a) Écrire une fonction `localiser_plan(P, t, v)` qui reçoit les
+   positions de trois émetteurs, les trois temps de parcours mesurés et
+   la vitesse du signal, et qui renvoie les deux solutions
+   $(\tau, x, y)$. S'inspirer du programme \ref{lst:gps-localiser}.
+b) Vérifier la fonction sur l'exemple \ref{ex:gps-plan-horloge}, puis
+   l'utiliser pour retrouver la position du bateau de
+   l'exercice \ref{exo:gps-lacune}.
+c) Ajouter une vérification : la fonction ne doit renvoyer que les
+   solutions pour lesquelles tous les temps corrigés $t_i - \tau$ sont
+   positifs.
+
+::: {.solution}
+```python
+import numpy as np
+
+def localiser_plan(P, t, v):
+    P, t = np.array(P, float), np.array(t, float)
+    A = 2 * (P[1:] - P[0])
+    b0 = (np.sum(P[1:]**2, axis=1) - np.sum(P[0]**2)
+          - v**2 * (t[1:]**2 - t[0]**2))
+    b1 = 2 * v**2 * (t[1:] - t[0])
+    X0, K = np.linalg.solve(A, b0), np.linalg.solve(A, b1)
+    u = X0 - P[0]
+    coeffs = [K @ K - v**2, 2 * (u @ K) + 2 * v**2 * t[0],
+              u @ u - v**2 * t[0]**2]
+    solutions = []
+    for tau in np.roots(coeffs):
+        if np.isreal(tau) and np.all(t - tau.real > 0):  # c)
+            tau = tau.real
+            solutions.append((tau, *(X0 + tau * K)))
+    return solutions
+
+print(localiser_plan([(23, 12), (2, 26), (34, 41)],
+                    [16, 18, 19], 1))
+print(localiser_plan([(0, 0), (50, 70), (90, 20)],
+                    [126, 157, 173], 0.348))
+```
+b) Pour l'exemple, on retrouve $\tau \approx \num{-0.1498}$ et la
+   position $(\num{20.0523}, \num{27.8785})$ ; pour le bateau,
+   $\tau \approx \num{10.8339}$ et $(\num{33.5966}, \num{21.8517})$.
+c) Avec le test, la seconde solution de chaque problème est éliminée,
+   puisque $t_i - \tau < 0$ pour au moins un $i$. Le test `np.isreal`
+   écarte aussi le cas où l'équation du second degré n'a pas de racine
+   réelle, ce qui arrive lorsque les mesures sont incohérentes.
+:::
+::::
+
+:::: {.exercice .python #exo:gps-charlie}
+Quelque part sur le globe, Charlie reçoit les signaux de quatre
+satellites, dont les coordonnées géocentriques (en kilomètres) sont
+$$
+\begin{array}{c@{\qquad}rrr}
+  & x_i & y_i & z_i \\[2pt]
+  S_1 & \num{15524.471175} & \num{-16649.826222} & \num{-13512.272387} \\
+  S_2 & \num{2304.058534} & \num{-23287.906465} & \num{11917.038105} \\
+  S_3 & \num{16680.243357} & \num{-20378.551047} & \num{-3069.625561} \\
+  S_4 & \num{14799.931395} & \num{-21425.358240} & \num{6069.947224}
+\end{array}
+$$
+Les temps de parcours, mesurés avec une horloge imparfaite, sont
+$t_1 = \num{0.06703479142}$, $t_2 = \num{0.08020493782}$,
+$t_3 = \num{0.06819080363}$ et $t_4 = \num{0.07328677025}$ secondes.
+On prend $c = \num{299792.458}$ km/s.
+
+a) Où est Charlie (longitude et latitude) ? Dans quelle ville
+   est-elle ?
+b) Quelle est l'erreur de son horloge ?
+c) Qu'aurait-on obtenu en ignorant l'erreur d'horloge et en utilisant
+   seulement les trois premiers satellites ?
+
+::: {.solution}
+On utilise la fonction `localiser` du programme \ref{lst:gps-localiser}.
+```python
+S = [(15524.471175, -16649.826222, -13512.272387),
+     (2304.058534, -23287.906465, 11917.038105),
+     (16680.243357, -20378.551047, -3069.625561),
+     (14799.931395, -21425.358240, 6069.947224)]
+t = [0.06703479142, 0.08020493782, 0.06819080363, 0.07328677025]
+for tau, (x, y, z) in localiser(S, t):
+    r = np.sqrt(x**2 + y**2 + z**2)
+    print(tau, r, np.degrees(np.arctan2(y, x)),
+          np.degrees(np.arcsin(z / r)))
+```
+a) Les deux solutions sont $\tau \approx \num{0.2345}$ s, qui donne un
+   point à $\num{25163}$ km du centre de la Terre (impossible), et
+   $\tau \approx \num{-0.0003}$ s, qui donne
+   $(\num{4282.398}, \num{-4021.439}, \num{-2483.542})$, à
+   $\num{6378}$ km du centre. La longitude est $\ang{-43.2}$, soit
+   $\ang{43;12;}$ Ouest, et la latitude $\ang{-22.9167}$, soit
+   $\ang{22;55;}$ Sud : Charlie est à Rio de Janeiro
+   (exemple \ref{ex:gps-rio}).
+b) $\tau \approx \num{-0.0003}$ s : l'horloge de Charlie retarde de
+   $\num{0.3}$ milliseconde.
+c) Les trois sphères de rayons $c\,t_i$ se coupent en deux points. Le
+   plus plausible, $(\num{4243.5}, \num{-4162.8}, \num{-2526.7})$, est à
+   $\num{6459}$ km du centre de la Terre, donc à $81$ km d'altitude, et à
+   environ $153$ km de Charlie : une erreur de $\num{0.3}$ ms fausse chaque
+   rayon d'environ $90$ km. Sans quatrième satellite, le GPS ne
+   vaudrait rien.
+:::
+::::
+
+:::: {.exercice .classe #exo:reflexion-ch8}
+La localisation par satellites relie des notions de géométrie,
+d'algèbre et de physique que les élèves rencontrent dans des cours
+différents.
+
+a) Relever quatre notions du programme du secondaire [@PDA2016] qui
+   interviennent dans ce chapitre, et préciser où chacune intervient.
+b) Concevoir les grandes lignes d'une activité de deux périodes, pour
+   la 4\ap{e} ou la 5\ap{e} secondaire, à partir du récit du Grand
+   LacUne. Préciser l'intention pédagogique, le déroulement et ce que
+   les élèves doivent produire.
+c) Un élève affirme : « Le GPS envoie ma position au satellite, qui me
+   la renvoie. » Rédiger une réponse de quelques lignes, adaptée à un
+   élève du secondaire, qui corrige cette conception.
+
+::: {.solution}
+Plusieurs réponses sont possibles ; en voici une.
+
+a) La relation *distance $=$ vitesse $\times$ temps* et les *unités de
+   mesure* : le calcul des distances à partir des temps de parcours. La
+   *notation scientifique* : les temps en microsecondes et en
+   nanosecondes, la vitesse de la lumière. L'*équation du cercle* et
+   la *distance entre deux points* : les équations de localisation. Les
+   *systèmes d'équations* et les *équations du second degré* : leur
+   résolution. On pourrait aussi citer la trigonométrie (coordonnées
+   sphériques, visibilité des satellites) et les coniques (hyperboles de
+   la remarque \ref{rem:gps-hyperboles}).
+b) *Intention* : faire découvrir que l'on peut se localiser à partir de
+   temps de parcours, et qu'une inconnue de plus (l'erreur d'horloge)
+   exige une mesure de plus. *Première période* : lecture du récit ;
+   sur une carte du lac à l'échelle, les élèves tracent au compas les
+   cercles des ports $1$ et $2$, constatent qu'il y a deux positions
+   possibles, puis ajoutent le port $3$ ; les trois cercles ne se
+   coupent pas en un point, ce qui lance la discussion sur l'horloge du
+   bateau. *Seconde période* : en équipes, les élèves cherchent par
+   essais et erreurs, à l'aide de GeoGebra, l'erreur d'horloge qui fait
+   concourir les trois cercles, puis les plus avancés résolvent le
+   système dans le cas sans erreur d'horloge. Ils remettent la position
+   du bateau et une courte explication du rôle de chaque port.
+c) « Ton téléphone n'envoie rien du tout aux satellites GPS : il ne
+   fait qu'écouter. Chaque satellite diffuse sans arrêt l'heure exacte
+   et sa position, un peu comme un phare qui clignote. En comparant
+   l'heure d'envoi avec l'heure d'arrivée, ton téléphone calcule à
+   quelle distance se trouve chaque satellite, puis il cherche le seul
+   endroit qui est à la bonne distance de tous. C'est pour cela que le
+   GPS fonctionne même en mode avion, et que des milliards d'appareils
+   peuvent l'utiliser en même temps sans le surcharger. Si une
+   application connaît ta position, c'est ton téléphone qui la lui a
+   transmise, par Internet. »
+:::
+::::

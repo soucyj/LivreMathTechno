@@ -1,0 +1,13 @@
+\begin{tikzpicture}[scale=0.85]
+  \draw[axe] (-2.6,0) -- (7.6,0) node[etiq, below] {$x$};
+  \draw[axe] (0,-3.3) -- (0,3.3) node[etiq, left] {$y$};
+  \draw[steelblue4, thick] (0,0) circle (2);
+  \draw[firebrick3, thick] (4,0) circle (3);
+  \draw[droite] (1.375,-3.2) -- (1.375,3.2) node[etiq, above, sectioncolor] {$x = \frac{11}{8}$};
+  \node[pt, label={[etiq]below left:$C_1 = (0, 0)$}] at (0,0) {};
+  \node[pt, label={[etiq]below right:$C_2 = (4, 0)$}] at (4,0) {};
+  \draw[steelblue4, thin] (0,0) -- node[etiq, above, pos=0.55] {$2$} ({2*cos(135)},{2*sin(135)});
+  \draw[firebrick3, thin] (4,0) -- node[etiq, above right, pos=0.5] {$3$} ({4+3*cos(40)},{3*sin(40)});
+  \node[ptim, label={[etiq]above left:$P_1$}] at (1.375,1.4524) {};
+  \node[ptim, label={[etiq]below left:$P_2$}] at (1.375,-1.4524) {};
+\end{tikzpicture}
