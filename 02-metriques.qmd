@@ -545,8 +545,8 @@ Juifs éveille la crainte justifiée qu'on ne nous laissera pas vivre
 jusqu'à une situation plus supportable. » Il avait 73 ans. Certains de ses
 travaux mathématiques, dont la notion de
 [dimension de Hausdorff]{.defi} — un outil essentiel de la géométrie des
-fractales (remarque \ref{rem:dim-hausdorff}) —, n'a été pleinement
-reconnue qu'après sa mort [@MacTutorHausdorff].
+fractales (remarque \ref{rem:dim-hausdorff}) —, n'ont été pleinement
+reconnus qu'après sa mort [@MacTutorHausdorff].
 ::::
 
 ## Suites de Cauchy et complétude {#sec:completude}
@@ -744,7 +744,7 @@ Soit $f : \R^2 \to \R^2$ la fonction
 $$
   f\col{x}{y} = \mat{0.4}{-0.35}{0.35}{0.4}\col{x}{y},
 $$
-une similitude indirecte^[On vérifie que la matrice a la forme $\matdeux{a}{-b}{b}{a}$ associée à une similitude directe (section \ref{sec:similitudes} du chapitre \ref{chap:transformations}), de rapport $k = \sqrt{a^2+b^2} = \sqrt{0.4^2+0.35^2} \approx \num{0.531}$.]
+une similitude directe^[On vérifie que la matrice a la forme $\matdeux{a}{-b}{b}{a}$ associée à une similitude directe (section \ref{sec:similitudes} du chapitre \ref{chap:transformations}), de rapport $k = \sqrt{a^2+b^2} = \sqrt{0.4^2+0.35^2} \approx \num{0.531}$.]
 de rapport $k \approx \num{0.531}$. L'unique point fixe de $f$ est
 l'origine $(0,0)$ : c'est le seul point qui soit envoyé sur lui-même par cette
 combinaison d'une rotation et d'une réduction. La
@@ -1104,12 +1104,18 @@ L'interprétation géométrique de la méthode de Newton, pour $f(x)=(x-2)^2-3$ 
 :::
 
 ::: {.example #ex:newton-comparaison title="Deux méthodes, une même équation"}
-Considérons de nouveau l'équation $\cos(x) = x$ déjà rencontrée à la
-section \ref{sec:contractions}, dont l'unique solution est
-$x^\star \approx \num{0.7390851332}$. Nous savons déjà que la méthode
-simple $x_{n+1} = \cos(x_n)$ converge vers $x^\star$, puisque $\cos$ est
-une contraction de rapport $k=\sin(1)\approx\num{0.841}$ sur $\R$
-(remarque \ref{rem:contraction-stricte}) ; partant de $x_0=0$, il faut
+Considérons l'équation $\cos(x) = x$, dont l'unique solution est
+$x^\star \approx \num{0.7390851332}$. La méthode simple
+$x_{n+1} = \cos(x_n)$ converge vers $x^\star$. En effet, $\cos$ envoie
+$\R$ dans l'intervalle fermé $\intff{-1}{1}$, et cet intervalle dans
+lui-même ; sur $\intff{-1}{1}$, on a $\lvert\cos'(x)\rvert =
+\lvert\sin(x)\rvert \leq \sin(1)$, de sorte que, par le théorème des
+accroissements finis, $\cos$ y est une contraction de rapport
+$k=\sin(1)\approx\num{0.841}$. Le théorème de Banach, sous la forme
+générale de la remarque \ref{rem:banach-general}, s'applique donc sur cet
+intervalle complet. Sur $\R$ tout entier, en revanche, $\cos$ n'est pas
+une contraction, puisque $\lvert\sin(x)\rvert$ atteint la valeur $1$.
+Partant de $x_0=0$, il faut
 $21$ itérations pour obtenir $4$ décimales exactes, et $45$ pour en
 obtenir $8$. Comparons avec la méthode de Newton appliquée à
 $f(x) = \cos(x)-x$, où $g(x) = x + \dfrac{\cos(x)-x}{\sin(x)+1}$,

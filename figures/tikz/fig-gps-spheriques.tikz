@@ -18,11 +18,11 @@
   % Angle theta (longitude), dans le plan de l'équateur
   \draw[firebrick3, thick, -{Stealth[length=1.6mm]}]
     plot[domain=0:40, samples=20] ({0.9*cos(\x)}, {0.9*sin(\x)}, 0);
-  \node[etiq, firebrick3] at ({1.15*cos(20)}, {1.15*sin(20)}, 0) {$\theta$};
+  \node[etiq, firebrick3] at ({1.25*cos(20)}, {1.25*sin(20)}, -0.25) {$\theta$};
   % Angle phi (latitude), mesuré à partir du plan de l'équateur
   \draw[coveraccent!85!black, thick, -{Stealth[length=1.6mm]}]
     plot[domain=0:35, samples=20] ({1.4*cos(\x)*cos(40)}, {1.4*cos(\x)*sin(40)}, {1.4*sin(\x)});
-  \node[etiq, coveraccent!85!black] at (1.0, 0.9, 0.75) {$\varphi$};
+  \node[etiq, coveraccent!85!black] at (1.0, 1.1, 0.7) {$\varphi$};
   \node[etiq, gray!60!black, align=left] at (0,-3.4,-0.4) {équateur};
   \node[etiq, gray!60!black, anchor=east] at ({3*cos(55)},0,{3*sin(55)}) {méridien de Greenwich};
 \end{tikzpicture}
