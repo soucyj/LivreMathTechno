@@ -1,74 +1,69 @@
 % ═══════════════════════════════════════════════════════════════════════
-\section{Pourquoi commencer par là ?}
+\section{Pourquoi les transformations ?}
 % ═══════════════════════════════════════════════════════════════════════
 
-\begin{frame}{Pourquoi les transformations, et pourquoi maintenant ?}
-  \small
-  \begin{itemize}
-    \item Ce cours porte sur des mathématiques \textbf{présentes dans la
-      technologie} : compression d'images, cryptographie, fractales,
-      moteurs de recherche, codes correcteurs.
-    \item Les \defi{transformations du plan} sont le premier objet
-      mathématique de ce genre --- et le plus visuel.
-    \item Une image fractale entière (fougère, triangle de Sierpinski)
-      tient dans quelques transformations affines : la figure est ce
-      que ces transformations laissent invariant.
-  \end{itemize}
-  \FigBox[0.36\textheight]{%
-    \begin{tikzpicture}[scale=1.5]
-      \foreach \ax/\ay in {0/0, 2/0, 1/1.7320508}{
-        \foreach \bx/\by in {0/0, 1/0, 0.5/0.8660254}{
-          \foreach \cx/\cy in {0/0, 0.5/0, 0.25/0.4330127}{
-            \fill[sectioncolor!85]
-              ({\ax+\bx+\cx},{\ay+\by+\cy})
-              -- ++(0.5,0) -- ++(-0.25,0.4330127) -- cycle;}}}
-    \end{tikzpicture}}
-  \begin{center}\small Figure 1.1 --- Le triangle de Sierpinski : trois
-  transformations affines, dix-huit nombres.\end{center}
+\begin{frame}{Une fractale en dix-huit nombres}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      Le triangle de Sierpinski peut être reconstruit à partir de trois
+      transformations affines du plan, décrites par dix-huit nombres.
+      \pause
+      \medskip
+
+      La figure est l'ensemble que ces trois transformations laissent
+      invariant. C'est le principe de la compression fractale d'images.
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \FigBox[0.55\textheight]{%
+        \begin{tikzpicture}[scale=1.3]
+          \sierpinski{Dominante!85}
+        \end{tikzpicture}}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Un deuxième motif : le programme du secondaire}
   \begin{itemize}
-    \item Les transformations traversent \textbf{tout} le curriculum
-      québécois : réflexion (primaire), translation/rotation
-      ($1^{\text{re}}$~sec.), homothétie ($2^{\text{e}}$~sec.), langage
-      vectoriel ($5^{\text{e}}$~sec.).
-    \item Réparties sur plusieurs années, elles sont introduites
-      \textbf{une à une}, chacune avec son vocabulaire propre.
-    \item L'élève termine avec quatre transformations apprises
-      séparément, \textbf{sans avoir vu ce qu'elles ont en commun}.
-    \item Cette synthèse n'a pas lieu au secondaire --- mais elle doit
-      avoir eu lieu \textbf{chez son enseignant}. C'est l'objet de ce
-      chapitre.
+    \item Réflexion : troisième cycle du primaire.\pause
+    \item Translation et rotation : première secondaire.\pause
+    \item Homothétie, figures semblables : deuxième et troisième secondaire.\pause
+    \item Langage vectoriel : cinquième secondaire.
   \end{itemize}
+  \pause
+  \vfill
+  Chaque transformation arrive avec ses propres outils (pliage, calque,
+  compas, quadrillage) et son propre vocabulaire. Ce qu'elles ont en
+  commun n'est jamais dit.
+  \pause
+  \vfill
+  \begin{lumiere}
+    Cette synthèse n'a pas à être faite devant les élèves, mais elle
+    doit avoir été faite par leur enseignant.
+  \end{lumiere}
 \end{frame}
 
-\begin{frame}{Note historique --- le programme d'Erlangen (Klein, 1872)}
-  \footnotesize
+\begin{frame}{Le programme d'Erlangen (1872)}
   \begin{columns}[T]
-    \begin{column}{0.27\textwidth}
-      \includegraphics[width=\linewidth]{../../figures/portraits/felix-klein.jpg}\\
-      {\scriptsize\color{gray}Felix Klein (1849--1925).}
+    \begin{column}{0.24\textwidth}
+      \includegraphics[width=\linewidth]{../../figures/portraits/felix-klein.jpg}\\[2pt]
+      {\scriptsize\color{Ardoise}Felix Klein (1849--1925)}
     \end{column}
-    \begin{column}{0.7\textwidth}
-      Klein propose de distinguer les géométries non par leurs axiomes,
-      mais par leurs \defi{transformations} : l'étude des propriétés
-      d'une figure qui restent inchangées sous les transformations
-      d'un certain groupe.
+    \begin{column}{0.72\textwidth}
+      \small
+      Klein propose de caractériser une géométrie par un groupe de
+      transformations : on étudie les propriétés des figures conservées
+      par ce groupe.
+      \pause
       \begin{itemize}
-        \item Groupe des \textbf{isométries} : longueurs, angles, aires
-          --- géométrie euclidienne du secondaire.
-        \item Groupe des \textbf{similitudes} : angles et
-          \emph{rapports} de longueurs --- figures semblables.
-        \item Groupe des \textbf{transformations affines} : alignement,
-          parallélisme, rapports sur une même droite.
-        \item Toutes les déformations continues : propriétés
-          topologiques seulement.
+        \item Isométries : longueurs, angles, aires.
+        \item Similitudes : angles et rapports de longueurs.
+        \item Transformations affines : alignement, parallélisme,
+          rapports sur une même droite.
+        \item Déformations continues : propriétés topologiques.
       \end{itemize}
+      \pause
+      Plus le groupe est grand, moins il conserve de propriétés. Cette
+      hiérarchie organise le chapitre.
     \end{column}
   \end{columns}
-  \vspace{2pt}
-  Plus le groupe est grand, moins on conserve de choses --- mais ce qui
-  reste est plus profond. C'est cette hiérarchie qui organise le
-  chapitre.
 \end{frame}

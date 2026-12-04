@@ -231,18 +231,18 @@ $$
   z &= R\sin\varphi \approx \num{4649.362}.
 \end{aligned}
 $$
-Québec se trouve donc au point $(\num{1393.793}, \num{-4137.591},
+Québec se trouve donc au point $(\num{1393.793} ; \num{-4137.591} ;
 \num{4649.362})$, en kilomètres. Le signe négatif de $y$ traduit le fait
 que Québec est à l'ouest de Greenwich.
 :::
 
 ::: {.example #ex:gps-rio title="Une ville de l'hémisphère Sud"}
 Un point de la surface terrestre a pour coordonnées géocentriques
-$(\num{4282.398}, \num{-4021.439}, \num{-2483.542})$. On trouve
+$(\num{4282.398} ; \num{-4021.439} ; \num{-2483.542})$. On trouve
 $r = \sqrt{x^2 + y^2 + z^2} \approx 6378$, puis
 $$
 \begin{aligned}
-  \theta &= \operatorname{atan2}(\num{-4021.439}, \num{4282.398})
+  \theta &= \operatorname{atan2}(\num{-4021.439} ; \num{4282.398})
          \approx \num{-0.753982} \text{ rad} \approx \ang{-43.2}, \\
   \varphi &= \arcsin\!\Big(\frac{\num{-2483.542}}{6378}\Big)
           \approx \num{-0.399971} \text{ rad} \approx \ang{-22.917} .
@@ -351,7 +351,7 @@ déforme les distances.
 ::: {.secondaire #rem:gps-secondaire-coordonnees title="Des coordonnées pour situer"}
 Les élèves rencontrent la longitude et la latitude dans le cours de
 géographie, bien avant le cours de mathématique, et le plan cartésien
-dès le premier cycle du secondaire. Les coordonnées polaires et
+dès la fin du primaire. Les coordonnées polaires et
 sphériques ne figurent pas au programme, mais les idées qui les
 fondent y sont : rapports trigonométriques dans le triangle rectangle,
 cercle trigonométrique (séquence Sciences naturelles de la
@@ -623,45 +623,15 @@ cercles sont donc sur cette droite ; il reste à trouver ses points
 d'intersection avec l'un des deux cercles, ce qui mène à une équation
 du second degré.
 
-::: {.proposition #prop:gps-axe-radical title="L'intersection de deux cercles"}
-Soient deux cercles de centres distincts $C_1$ et $C_2$ et de rayons
-$r_1$ et $r_2$, et soit $d = \norme{C_2 - C_1}$ la distance entre les
-centres. La différence de leurs équations est l'équation d'une droite
-perpendiculaire à $C_1C_2$, qui contient tous les points communs aux
-deux cercles. Les cercles ont deux points communs si
-$|r_1 - r_2| < d < r_1 + r_2$, un seul s'ils sont tangents
-($d = r_1 + r_2$ ou $d = |r_1 - r_2|$), et aucun sinon.
-:::
-
-::: {.proof}
-L'équation obtenue est de la forme $\vec{n} \cdot (x, y) = k$, où
-$\vec{n} = 2(C_2 - C_1) \neq \vec{0}$ : c'est une droite de vecteur
-normal $C_2 - C_1$, donc perpendiculaire à $C_1C_2$. Un point commun
-aux deux cercles vérifie les deux équations, donc leur différence. Pour
-le nombre de points communs, plaçons $C_1$ à l'origine et $C_2$ en
-$(d, 0)$. La droite est alors verticale, d'équation
-$x = a = (d^2 + r_1^2 - r_2^2)/(2d)$, et ses points sur le premier
-cercle vérifient $y^2 = r_1^2 - a^2$. Il y a deux solutions si
-$a^2 < r_1^2$, une si $a^2 = r_1^2$ et aucune si $a^2 > r_1^2$. Or
-$$
-  r_1^2 - a^2 = (r_1 - a)(r_1 + a)
-  = \frac{\big(r_2^2 - (d - r_1)^2\big)\big((d + r_1)^2 - r_2^2\big)}{4d^2}
-$$
-$$
-  = \frac{(r_2 - d + r_1)(r_2 + d - r_1)(d + r_1 - r_2)(d + r_1 + r_2)}{4d^2} .
-$$
-Le dernier facteur du numérateur est positif. Le produit des trois
-autres est strictement positif exactement lorsque $d < r_1 + r_2$,
-$d > r_1 - r_2$ et $d > r_2 - r_1$ : deux d'entre eux ne peuvent pas
-être négatifs en même temps, car leur somme deux à deux vaut $2r_1$,
-$2r_2$ ou $2d$. On obtient bien les conditions annoncées.
-:::
-
-Cette droite porte le nom d'*axe radical* des deux cercles. Les
-conditions sur $d$ ne sont autres que l'inégalité du triangle appliquée
-au triangle $C_1C_2P$ : un point $P$ à la distance $r_1$ de $C_1$ et
-$r_2$ de $C_2$ existe si et seulement si les trois longueurs $d$, $r_1$
-et $r_2$ peuvent former un triangle.
+Cette droite, perpendiculaire à la droite $C_1C_2$ qui joint les
+centres (son vecteur normal est $C_2 - C_1$), porte le nom d'*axe
+radical* des deux cercles. Si $d$ est la distance entre les centres,
+les cercles ont deux points communs lorsque $|r_1 - r_2| < d < r_1 + r_2$,
+un seul s'ils sont tangents, et aucun sinon. Ces conditions ne sont
+autres que l'inégalité du triangle appliquée au triangle $C_1C_2P$ : un
+point $P$ à la distance $r_1$ de $C_1$ et $r_2$ de $C_2$ existe si et
+seulement si les trois longueurs $d$, $r_1$ et $r_2$ peuvent former un
+triangle.
 
 ::: {.example #ex:gps-deux-cercles title="Un point à $2$ m de l'origine et à $3$ m de $(4, 0)$"}
 Cherchons les points à la distance $2$ de l'origine et à la
@@ -672,8 +642,8 @@ $$
 En soustrayant la première équation de la seconde, on obtient
 $-8x + 16 = 5$, soit $x = 11/8$. En reportant dans la première,
 $y^2 = 4 - 121/64 = 135/64$, d'où $y = \pm\sqrt{135}/8 \approx
-\pm\num{1.452}$. Les deux points sont $P_1 \approx (\num{1.375},
-\num{1.452})$ et $P_2 \approx (\num{1.375}, \num{-1.452})$. Si l'on sait,
+\pm\num{1.452}$. Les deux points sont $P_1 \approx (\num{1.375} ;
+\num{1.452})$ et $P_2 \approx (\num{1.375} ; \num{-1.452})$. Si l'on sait,
 par exemple, que le point cherché est dans le premier quadrant, il
 s'agit de $P_1$.
 :::
@@ -767,13 +737,13 @@ $\num{-0.987150}\,\tau^2 + \num{35.665272}\,\tau + \num{5.363343} = 0$.
 
 *Étape 4.* Les deux solutions sont $\tau \approx \num{-0.149759}$ et
 $\tau \approx \num{36.279304}$. La première donne la position
-$(\num{20.052289}, \num{27.878467})$ ; la seconde,
-$(\num{19.288376}, \num{31.936751})$. Or, avec $\tau \approx 36$, les
+$(\num{20.052289} ; \num{27.878467})$ ; la seconde,
+$(\num{19.288376} ; \num{31.936751})$. Or, avec $\tau \approx 36$, les
 temps de parcours corrigés $t_i - \tau$ seraient tous *négatifs* : les
 signaux seraient arrivés avant d'être émis ! Cette solution vient de
 ce que l'on a élevé au carré : l'équation $d = v(t - \tau)$ et
 l'équation $d = -v(t - \tau)$ ont le même carré. La bonne solution est
-donc $(x, y) \approx (\num{20.052}, \num{27.878})$, et l'horloge
+donc $(x, y) \approx (\num{20.052} ; \num{27.878})$, et l'horloge
 retardait d'environ $\num{0.15}$ unité de temps.
 :::
 
@@ -1002,11 +972,25 @@ font le tour de la Terre en $11$ h $58$ min, soit la moitié d'un jour
 sidéral : chacun repasse au-dessus du même point du sol deux fois par
 jour, à quelques minutes près. Cette disposition garantit qu'en tout
 lieu, au moins quatre satellites sont visibles au-dessus de l'horizon,
-et le plus souvent de six à dix.
+et le plus souvent de six à dix (figures \ref{fig:gps-six-plans}
+et \ref{fig:gps-un-plan}).
+
+::: {#fig:gps-six-plans}
+![](figures/tikz/fig-gps-six-plans.tikz){width=60%}
+
+Les six plans orbitaux de la constellation GPS, inclinés de $\ang{55}$ sur l'équateur et décalés de $\ang{60}$ les uns par rapport aux autres, à l'échelle de la Terre. La partie de chaque orbite située derrière la Terre est en trait pâle.
+:::
+
+::: {#fig:gps-un-plan}
+![](figures/tikz/fig-gps-un-plan.tikz){width=65%}
+
+Un seul des six plans orbitaux, avec quatre satellites, répartis ici à intervalles réguliers pour simplifier (en réalité, leurs positions sur l'orbite ne sont pas équidistantes). Le plan de l'orbite coupe le plan de l'équateur selon la ligne des nœuds (en pointillé), sous un angle de $\ang{55}$.
+:::
 
 Le GPS n'est plus seul. La Russie exploite GLONASS, l'Union européenne
-Galileo, et la Chine BeiDou ; on parle globalement de systèmes GNSS
-(*Global Navigation Satellite Systems*). Un téléphone récent écoute
+Galileo, et la Chine BeiDou ; on parle globalement de GNSS, sigle
+anglais de *Global Navigation Satellite Systems*, c'est-à-dire
+systèmes mondiaux de navigation par satellite. Un téléphone récent écoute
 plusieurs de ces constellations à la fois, ce qui lui donne accès à
 plusieurs dizaines de satellites, et améliore la précision dans les
 « canyons urbains », où les immeubles cachent une bonne partie du ciel.
@@ -1226,7 +1210,7 @@ $(\num{-1867}, \num{5563}, \num{-6841})$, est à $\num{9013}$ km du
 centre de la Terre, au-dessus du sud de l'océan Indien, alors que les
 satellites sont tous au-dessus de l'Amérique. La première donne
 $$
-  (x, y, z) \approx (\num{1393.793}, \num{-4137.591}, \num{4649.362}) .
+  (x, y, z) \approx (\num{1393.793} ; \num{-4137.591} ; \num{4649.362}) .
 $$
 On a $\sqrt{x^2 + y^2 + z^2} \approx \num{6378.000}$ : le récepteur est
 bien à la surface de la Terre. Sa longitude est
@@ -1549,7 +1533,7 @@ a) En soustrayant, $14x - 49 + 2y - 1 = 0$, soit $y = 25 - 7x$. En
 b) La droite $7x + y = 25$ a pour vecteur normal $(7, 1)$, qui est
    aussi le vecteur qui joint les centres $(0, 0)$ et $(7, 1)$.
 c) La distance entre les centres est $d = \sqrt{50} = 5\sqrt{2}
-   \approx \num{7.07}$. Par la proposition \ref{prop:gps-axe-radical},
+   \approx \num{7.07}$. Par l'inégalité du triangle,
    il y a deux points d'intersection si $|5 - r| < 5\sqrt{2} < 5 + r$,
    c'est-à-dire si $5\sqrt{2} - 5 < r < 5\sqrt{2} + 5$, soit environ
    $\num{2.07} < r < \num{12.07}$.
@@ -1584,8 +1568,8 @@ a) Les équations sont $x^2 + y^2 = (\num{0.348} \times 126)^2 =
    \num{43.848}^2$ et $(x - 50)^2 + (y - 70)^2 = (\num{0.348} \times
    157)^2 = \num{54.636}^2$. En soustrayant, on obtient la droite
    $100x + 140y \approx \num{6337.55}$, et l'on trouve deux
-   solutions : $(\num{2.055857}, \num{43.799778})$ et
-   $(\num{40.765458}, \num{16.150063})$. Les deux sont plausibles
+   solutions : $(\num{2.055857} ; \num{43.799778})$ et
+   $(\num{40.765458} ; \num{16.150063})$. Les deux sont plausibles
    (elles sont de part et d'autre de la droite $P_1P_2$) : il faut un
    troisième port pour trancher.
 b) On soustrait la première équation des deux autres. Avec la méthode
@@ -1596,12 +1580,12 @@ b) On soustrait la première équation des deux autres. Avec la méthode
    = 0$. Ses solutions sont $\tau \approx \num{10.833941}$ s et
    $\tau \approx \num{287.374648}$ s. La seconde est impossible, puisque
    les temps mesurés seraient inférieurs à l'erreur de l'horloge. Le
-   bateau est donc en $(\num{33.596599}, \num{21.851720})$, et l'horloge
+   bateau est donc en $(\num{33.596599} ; \num{21.851720})$, et l'horloge
    du bord avance d'environ $\num{10.8}$ s. On remarque que la
    première solution de a) n'était pas la bonne, et que la seconde était
    fausse d'environ $9$ km, à cause de l'erreur d'horloge.
-c) Avec $v = \num{0.340}$, on obtient $(\num{4.166780}, \num{42.636880})$
-   et $(\num{38.980796}, \num{17.769726})$ : une variation de $8$ m/s
+c) Avec $v = \num{0.340}$, on obtient $(\num{4.166780} ; \num{42.636880})$
+   et $(\num{38.980796} ; \num{17.769726})$ : une variation de $8$ m/s
    (environ $\num{2.3}$ %) déplace la position de plus de $2$ km. La
    vitesse du son dépend surtout de la température : elle vaut environ
    $331 + \num{0.6}\,T$ m/s, où $T$ est la température en degrés
@@ -1628,8 +1612,8 @@ d) Dans laquelle des deux situations l'erreur maximale est-elle la plus
 ::: {.solution}
 a) En soustrayant les équations $(x - 50)^2 + y^2 = 147^2$ et
    $x^2 + (y - 50)^2 = \num{139.4}^2$, on obtient $y = x + \num{21.77}$
-   environ, puis deux points : $(\num{111.671379}, \num{133.437779})$ et
-   $(\num{-83.437779}, \num{-61.671379})$.
+   environ, puis deux points : $(\num{111.671379} ; \num{133.437779})$ et
+   $(\num{-83.437779} ; \num{-61.671379})$.
 b) On calcule les quatre points d'intersection des cercles de rayons
    $147 \pm \num{0.1}$ et $\num{139.4} \pm \num{0.1}$ situés près de
    chaque solution, puis leur distance à celle-ci. Pour les deux
@@ -1638,8 +1622,8 @@ b) On calcule les quatre points d'intersection des cercles de rayons
    proposition \ref{prop:gps-precision} prévoit
    $\num{0.1}/\sin(\ang{14.21}) \approx \num{0.4072}$ km : l'accord est
    excellent.
-c) Les points sont $(\num{-83.416315}, \num{-61.7178})$ et
-   $(\num{183.416315}, \num{-61.7178})$. L'angle entre les rayons est
+c) Les points sont $(\num{-83.416315} ; \num{-61.7178})$ et
+   $(\num{183.416315} ; \num{-61.7178})$. L'angle entre les rayons est
    d'environ $\ang{40.84}$, et l'erreur maximale, d'environ
    $\num{0.2867}$ km.
 d) L'erreur est plus grande dans la première situation. Les cercles s'y
@@ -1678,7 +1662,7 @@ b) Posons $d_1 = \sqrt{(x + 5)^2 + y^2}$ et $d_2 = \sqrt{(x - 5)^2 + y^2}$.
 c) Les points équidistants de $F_2$ et $F_3$ forment la médiatrice
    $y = 5$. On a alors $x^2/9 = 1 + 25/16 = 41/16$, d'où
    $x = 3\sqrt{41}/4 \approx \num{4.802}$ (on garde la branche de
-   droite). Le navire est en $(\num{4.802}, 5)$.
+   droite). Le navire est en $(\num{4.802} ; 5)$.
 :::
 ::::
 
@@ -1865,8 +1849,8 @@ print(localiser_plan([(0, 0), (50, 70), (90, 20)],
                     [126, 157, 173], 0.348))
 ```
 b) Pour l'exemple, on retrouve $\tau \approx \num{-0.1498}$ et la
-   position $(\num{20.0523}, \num{27.8785})$ ; pour le bateau,
-   $\tau \approx \num{10.8339}$ et $(\num{33.5966}, \num{21.8517})$.
+   position $(\num{20.0523} ; \num{27.8785})$ ; pour le bateau,
+   $\tau \approx \num{10.8339}$ et $(\num{33.5966} ; \num{21.8517})$.
 c) Avec le test, la seconde solution de chaque problème est éliminée,
    puisque $t_i - \tau < 0$ pour au moins un $i$. Le test `np.isreal`
    écarte aussi le cas où l'équation du second degré n'a pas de racine
@@ -1913,7 +1897,7 @@ for tau, (x, y, z) in localiser(S, t):
 a) Les deux solutions sont $\tau \approx \num{0.2345}$ s, qui donne un
    point à $\num{25163}$ km du centre de la Terre (impossible), et
    $\tau \approx \num{-0.0003}$ s, qui donne
-   $(\num{4282.398}, \num{-4021.439}, \num{-2483.542})$, à
+   $(\num{4282.398} ; \num{-4021.439} ; \num{-2483.542})$, à
    $\num{6378}$ km du centre. La longitude est $\ang{-43.2}$, soit
    $\ang{43;12;}$ Ouest, et la latitude $\ang{-22.9167}$, soit
    $\ang{22;55;}$ Sud : Charlie est à Rio de Janeiro
@@ -1921,7 +1905,7 @@ a) Les deux solutions sont $\tau \approx \num{0.2345}$ s, qui donne un
 b) $\tau \approx \num{-0.0003}$ s : l'horloge de Charlie retarde de
    $\num{0.3}$ milliseconde.
 c) Les trois sphères de rayons $c\,t_i$ se coupent en deux points. Le
-   plus plausible, $(\num{4243.5}, \num{-4162.8}, \num{-2526.7})$, est à
+   plus plausible, $(\num{4243.5} ; \num{-4162.8} ; \num{-2526.7})$, est à
    $\num{6459}$ km du centre de la Terre, donc à $81$ km d'altitude, et à
    environ $153$ km de Charlie : une erreur de $\num{0.3}$ ms fausse chaque
    rayon d'environ $90$ km. Sans quatrième satellite, le GPS ne

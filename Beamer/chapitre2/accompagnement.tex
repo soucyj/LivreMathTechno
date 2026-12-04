@@ -1,0 +1,603 @@
+% ═══════════════════════════════════════════════════════════════════════
+%  accompagnement.tex — Document d'accompagnement du diaporama du
+%  chapitre 2 (MAT-2901) : ce que l'enseignant écrit au tableau
+%  (démonstrations, calculs, exemples supplémentaires, remarques).
+%
+%  Chaque section porte le numéro de la ou des diapos auxquelles elle se
+%  rapporte. Ces numéros sont lus dans diapos-fiches.tex, que main.tex
+%  écrit à chaque compilation : compiler main.tex d'abord.
+%    \Section{étiquettes}{nature}{titre}  étiquettes : celles des \fiche{}
+%    \voir{étiquette}                     numéro de la diapo, dans le texte
+%
+%  Format : lettre portrait, 13 pt. Compilation : lualatex (deux passages).
+% ═══════════════════════════════════════════════════════════════════════
+
+\documentclass[fontsize=13pt, letterpaper, parskip=half]{scrartcl}
+\usepackage[french]{babel}
+\usepackage[letterpaper, top=2.4cm, bottom=2.4cm, left=2.6cm, right=2.6cm,
+            headsep=0.8cm, footskip=1.2cm]{geometry}
+\input{commun}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage{pagecolor}
+\usepackage{ragged2e}
+\usepackage[headsepline=false]{scrlayer-scrpage}
+
+\pagecolor{Fond}
+\color{Texte}
+\linespread{1.18}
+\setlength{\parskip}{0.7em plus 0.2em}
+\AtBeginDocument{\RaggedRight}
+\addtokomafont{disposition}{\color{Dominante}}
+\setkomafont{pagehead}{\normalfont}
+\setkomafont{pagefoot}{\normalfont}
+
+% Boîtes aérées
+\tcbset{
+  boiteJS/.style 2 args={
+    enhanced, sharp corners, boxrule=0pt, frame hidden,
+    borderline west={1.5mm}{0pt}{#1},
+    colback=#2, left=4mm, right=4mm, top=3mm, bottom=3mm,
+    before skip=5mm, after skip=5mm,
+  },
+}
+
+% Listes
+\setlist{itemsep=0.5em, topsep=0.5em}
+\setlist[enumerate]{label={\sffamily\color{Accent}\arabic*.}, leftmargin=1.7em}
+\setlist[itemize]{label={\color{Dominante}\raise0.2ex\hbox{\small$\bullet$}},
+                  leftmargin=1.4em}
+
+% Étape d'un calcul ou d'une démonstration : petit titre ocre
+\newcommand{\etape}[1]{\par\needspace{4\baselineskip}\addvspace{0.5em}%
+  {\sffamily\color{Accent}#1}\par\nobreak\vspace{0.1em}}
+\newcommand{\cqfd}{\par\nopagebreak{\raggedleft\color{Ardoise}\sffamily\small fin de la démonstration\par}}
+
+% ── Numéros de diapo, lus dans le fichier écrit par main.tex ──────────
+\makeatletter
+\newcommand{\diapoDe}[2]{\expandafter\gdef\csname diapo@#1\endcsname{#2}}
+\newcommand{\numdiapo}[1]{%
+  \ifcsname diapo@#1\endcsname\csname diapo@#1\endcsname\else ??\fi}
+\makeatother
+\InputIfFileExists{diapos-fiches.tex}{}{%
+  \PackageWarningNoLine{accompagnement}{diapos-fiches.tex absent :
+    compiler main.tex d'abord}}
+\newcommand{\voir}[1]{\numdiapo{#1}}
+
+% « Diapo 7 », « Diapos 23 et 24 », « Diapos 12, 13 et 14 »
+\ExplSyntaxOn
+\seq_new:N \l__acc_diapos_seq
+\NewDocumentCommand \ListeDiapos { m }
+  {
+    \seq_clear:N \l__acc_diapos_seq
+    \clist_map_inline:nn {#1}
+      { \seq_put_right:Nx \l__acc_diapos_seq { \numdiapo{##1} } }
+    \seq_remove_duplicates:N \l__acc_diapos_seq
+    \int_compare:nNnTF { \seq_count:N \l__acc_diapos_seq } > { 1 }
+      { Diapos } { Diapo }
+    \nobreakspace
+    \seq_use:Nnnn \l__acc_diapos_seq { ~et~ } { ,~ } { ~et~ }
+  }
+\ExplSyntaxOff
+
+% ── Section : numéro(s) de diapo, nature, titre ───────────────────────
+% \Section{étiquettes}{nature}{titre}
+\newcommand{\Section}[3]{%
+  \par\needspace{14\baselineskip}%
+  \addvspace{1.6em}%
+  \addcontentsline{toc}{section}{\protect\lignesommaire{\ListeDiapos{#1}}{#3}}%
+  {\sffamily\small\color{Accent}\ListeDiapos{#1}%
+   \hspace{0.5em}{\color{Ardoise}·\hspace{0.5em}#2}\par}
+  \vspace{0.1em}
+  {\sffamily\bfseries\Large\color{Dominante}#3\par}
+  \vspace{0.25em}
+  {\color{Accent}\rule{2.4cm}{0.6mm}}\par\nobreak
+  \vspace{0.2em}}
+
+% Sommaire
+\newcommand{\lignesommaire}[2]{%
+  \makebox[8em][l]{\sffamily\color{Accent}#1}#2}
+\makeatletter
+\renewcommand{\l@section}[2]{\par\noindent\hangindent=8em#1\par\vspace{0.1em}}
+\makeatother
+
+% ── En-tête et pied de page ────────────────────────────────────────────
+\clearpairofpagestyles
+\ihead{\sffamily\footnotesize\color{Ardoise}Chapitre 2 · Espaces métriques}
+\ohead{\sffamily\footnotesize\color{Ardoise}Document d'accompagnement}
+\ofoot{\sffamily\footnotesize\color{Ardoise}\thepage}
+\pagestyle{scrheadings}
+
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════════════
+%  Titre et sommaire
+% ═══════════════════════════════════════════════════════════════════════
+\thispagestyle{empty}
+\vspace*{0.5cm}
+{\sffamily\bfseries\huge\color{Dominante}Espaces métriques\par}
+\vspace{0.3em}
+{\sffamily\large\color{Ardoise}Chapitre 2 — Document d'accompagnement du diaporama\par}
+\vspace{0.2em}
+{\sffamily\small\color{Ardoise}MAT-2901 · Jérôme Soucy · Université Laval\par}
+\vspace{0.6em}
+{\color{Dominante}\rule{0.62\linewidth}{0.8mm}}%
+{\color{Accent}\rule{0.24\linewidth}{0.8mm}}%
+{\color{GrisPale}\rule{0.14\linewidth}{0.8mm}}
+
+\vspace{0.8em}
+Ce document contient ce qui s'écrit au tableau : démonstrations, calculs
+détaillés, exemples supplémentaires et remarques. Chaque section indique
+la diapo à laquelle elle se rapporte ; dans le diaporama, ces diapos
+portent la mention {\color{Accent}\faChalkboard\enspace au tableau} dans
+le pied de page.
+
+\vspace{0.6em}
+{\sffamily\color{Dominante}Sommaire\par}
+{\small
+\makeatletter\@starttoc{toc}\makeatother}
+
+\clearpage
+
+\Section{metrique}{Exemples supplémentaires}{Une métrique, et une fonction qui n'en est pas une}
+
+\etape{Une métrique bornée sur $\R$}
+\[ \delta(x,y) = \frac{\lvert x - y\rvert}{1 + \lvert x - y\rvert}. \]
+Positivité, séparation et symétrie viennent de la fonction
+$\varphi(t) = \frac{t}{1+t}$, nulle seulement en $0$ et positive ailleurs.
+
+Pour l'inégalité triangulaire, on pose $a = \lvert x - z\rvert$,
+$b = \lvert z - y\rvert$ et $c = \lvert x - y\rvert$, avec $c \leq a + b$.
+Comme $\varphi$ est croissante sur $\intfo{0}{\infty}$ :
+\begin{align*}
+  \delta(x,y) = \frac{c}{1+c} \leq \frac{a+b}{1+a+b}
+  &= \frac{a}{1+a+b} + \frac{b}{1+a+b} \\
+  &\leq \frac{a}{1+a} + \frac{b}{1+b} = \delta(x,z) + \delta(z,y).
+\end{align*}
+Contrairement à $\dE$, cette métrique est bornée : $\delta(x,y) < 1$.
+
+\etape{Un contre-exemple : $d(x,y) = (x - y)^2$ sur $\R$}
+Positivité, séparation et symétrie sont vraies. Mais
+\[ d(0,2) = 4 > d(0,1) + d(1,2) = 1 + 1 = 2 : \]
+l'inégalité triangulaire échoue. Ce n'est pas une métrique.
+
+\begin{rem}
+  Pour montrer qu'une fonction n'est pas une métrique, un seul triplet
+  $x, y, z$ suffit, comme pour tout contre-exemple.
+\end{rem}
+
+\Section{euclide}{Démonstration}{L'inégalité triangulaire pour $\dE$ sur $\R$}
+On pose $a = x - z$ et $b = z - y$, de sorte que $a + b = x - y$. Alors
+\[ \dE(x,y) = \lvert a + b\rvert \leq \lvert a\rvert + \lvert b\rvert
+   = \dE(x,z) + \dE(z,y). \]
+
+\etape{Pourquoi $\lvert a + b\rvert \leq \lvert a\rvert + \lvert b\rvert$ ?}
+On a $-\lvert a\rvert \leq a \leq \lvert a\rvert$ et
+$-\lvert b\rvert \leq b \leq \lvert b\rvert$. En additionnant :
+\[ -(\lvert a\rvert + \lvert b\rvert) \leq a + b \leq \lvert a\rvert + \lvert b\rvert, \]
+ce qui est exactement $\lvert a + b\rvert \leq \lvert a\rvert + \lvert b\rvert$.
+\cqfd
+
+\begin{rem}
+  Dans $\R^n$, l'inégalité triangulaire de $\dE$ découle de l'inégalité de
+  Cauchy-Schwarz ; on l'admet ici.
+\end{rem}
+
+\Section{taxi}{Démonstration et exemple}{La taxi-distance}
+\etape{L'inégalité triangulaire, coordonnée par coordonnée}
+Pour $X = (x_1, y_1)$, $Y = (x_2, y_2)$ et $Z = (x_3, y_3)$, on applique
+l'inégalité de la diapo \voir{euclide} à chaque coordonnée :
+\[ \lvert x_2 - x_1\rvert \leq \lvert x_3 - x_1\rvert + \lvert x_2 - x_3\rvert,
+   \qquad
+   \lvert y_2 - y_1\rvert \leq \lvert y_3 - y_1\rvert + \lvert y_2 - y_3\rvert. \]
+En additionnant : $\dT(X,Y) \leq \dT(X,Z) + \dT(Z,Y)$.
+\cqfd
+
+\etape{Le calcul de la figure}
+$A = (1,1)$ et $B = (6,4)$ :
+\[ \dE(A,B) = \sqrt{5^2 + 3^2} = \sqrt{34} \approx \num{5.83},
+   \qquad \dT(A,B) = 5 + 3 = 8. \]
+
+\etape{Les points à taxi-distance $3$ de l'origine}
+$\lvert x\rvert + \lvert y\rvert = 3$. Dans le premier quadrant, c'est le
+segment $x + y = 3$ ; par symétrie, on obtient un carré posé sur sa
+pointe, de sommets $(3,0)$, $(0,3)$, $(-3,0)$ et $(0,-3)$.
+
+\begin{classe}
+  Avec des élèves : placer tous les coins de rue à $3$ pâtés de maisons
+  d'un point donné. Ils s'attendent à un cercle et obtiennent un carré.
+\end{classe}
+
+\Section{hamming}{Démonstration et exemples}{La distance de Hamming}
+\etape{L'inégalité triangulaire}
+Pour chaque position $i$, les bits sont des nombres réels, donc
+\[ \lvert x_i - y_i\rvert \leq \lvert x_i - z_i\rvert + \lvert z_i - y_i\rvert. \]
+On additionne ces $n$ inégalités :
+$\dHam(X,Y) \leq \dHam(X,Z) + \dHam(Z,Y)$.
+\cqfd
+
+\etape{Un code qui détecte, mais ne corrige pas}
+Messages valides : $0000$, $0110$, $1011$, $1101$.
+\begin{center}
+\begin{tabular}{c|cccc}
+         & $0000$ & $0110$ & $1011$ & $1101$ \\ \hline
+  $0000$ & $0$ & $2$ & $3$ & $3$ \\
+  $0110$ & $2$ & $0$ & $3$ & $3$ \\
+  $1011$ & $3$ & $3$ & $0$ & $2$ \\
+  $1101$ & $3$ & $3$ & $2$ & $0$
+\end{tabular}
+\end{center}
+La distance minimale est $2$. Si $0000$ devient $0100$, le message reçu
+est à distance $1$ de $0000$ et de $0110$ : on détecte l'erreur, mais on
+ne sait pas la corriger.
+
+\etape{Un code qui corrige : la répétition}
+Messages valides : $000$ et $111$, à distance $3$. Le message reçu $010$
+est à distance $1$ de $000$ et $2$ de $111$ : on le corrige en $000$.
+
+\Section{ouvert,boule-ouverte}{Démonstrations}{Une boule ouverte est un ouvert}
+\begin{prop}
+  Dans $(E,d)$, toute boule ouverte $\boule{x_0}{r}$ est un ensemble ouvert.
+\end{prop}
+Soit $x \in \boule{x_0}{r}$. On pose $r' = r - d(x,x_0)$, qui est
+strictement positif. Montrons que $\boule{x}{r'} \subseteq \boule{x_0}{r}$.
+
+Si $y \in \boule{x}{r'}$, l'inégalité triangulaire donne
+\[ d(y,x_0) \leq d(y,x) + d(x,x_0) < r' + d(x,x_0) = r, \]
+donc $y \in \boule{x_0}{r}$.
+\cqfd
+
+\etape{Le disque fermé n'est pas ouvert}
+$D = \{(x,y) : x^2 + y^2 \leq 1\}$ contient $P = (1,0)$. Pour tout $r > 0$,
+le point $\bigl(1 + \frac{r}{2} ; 0\bigr)$ est dans $\boule{P}{r}$, mais
+pas dans $D$. Aucune boule centrée en $P$ n'est contenue dans $D$.
+
+\begin{rem}
+  La démonstration n'utilise que l'inégalité triangulaire : elle vaut
+  pour $\dE$, pour $\dT$ et pour toute métrique.
+\end{rem}
+
+\Section{ofc}{Exemple supplémentaire}{Ouvert, fermé, compact ?}
+Dans $(\R^2, \dE)$ :
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lccc}
+  \toprule
+  Ensemble & ouvert & fermé & compact \\
+  \midrule
+  $A_1 = \boule{(0,0)}{1}$ & oui & non & non \\
+  $A_2 = \{x^2 + y^2 \leq 1\}$ & non & oui & oui \\
+  $A_3 = A_2 \setminus \{(0,0)\}$ & non & non & non \\
+  $A_4 = \R^2$ & oui & oui & non \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item $A_1$ n'est pas fermé : un point du cercle unité est dans le
+    complément, mais toute boule autour de lui touche $A_1$.
+  \item $A_2$ est fermé et borné : compact par Heine-Borel.
+  \item $A_3$ n'est pas ouvert ($(1,0)$ est sur le bord) ni fermé
+    (l'origine est dans le complément, mais toute boule autour d'elle
+    touche $A_3$).
+  \item $A_4$ n'est pas borné, donc pas compact.
+\end{itemize}
+
+\Section{carres}{Calcul et exemple}{Calculer une distance de Hausdorff}
+\etape{Deux carrés emboîtés}
+$A = \intff{0}{2}^2 \subseteq B = \intff{0}{3}^2$, donc
+$\sup_{a \in A} d(a,B) = 0$.
+
+Pour $b = (u,v) \in B$, le point de $A$ le plus proche est
+$\bigl(\min(u,2) ; \min(v,2)\bigr)$, d'où
+\[ d(b,A) = \sqrt{\max(u-2,0)^2 + \max(v-2,0)^2}. \]
+Elle est maximale au coin $(3,3)$, où elle vaut $\sqrt2$. Donc
+\[ \dH(A,B) = \max\{0, \sqrt2\} = \sqrt2. \]
+
+\etape{Un point et un segment}
+$A = \{0\}$ et $B = \intff{-1}{1}$ dans $(\R, \dE)$.
+\begin{itemize}
+  \item $d(0,B) = 0$, car $0 \in B$.
+  \item $\sup_{b \in B} d(b,A) = \sup_{b \in B} \lvert b\rvert = 1$, atteint en $b = \pm1$.
+\end{itemize}
+Donc $\dH(A,B) = 1$.
+
+\begin{rem}
+  Les deux termes de la formule ne sont pas égaux en général : c'est le
+  maximum qui rend $\dH$ symétrique.
+\end{rem}
+
+\Section{hausdorff-compact}{Calcul}{Pourquoi $\dH\bigl(\intoo{0}{1}, \intff{0}{1}\bigr) = 0$}
+Soit $A = \intoo{0}{1}$, $B = \intff{0}{1}$ et $0 < \varepsilon < \frac12$.
+\begin{itemize}
+  \item $A \subseteq B \subseteq \Vois{B}{\varepsilon}$.
+  \item Tout point de $B$ est à distance au plus $\varepsilon$ d'un point
+    de $A$ : $0$ est proche de $\varepsilon$, $1$ est proche de
+    $1 - \varepsilon$, et les autres points sont dans $A$. Donc
+    $B \subseteq \Vois{A}{\varepsilon}$.
+\end{itemize}
+Tout $\varepsilon > 0$ (assez petit) convient : l'infimum vaut $0$, alors
+que $A \neq B$.
+
+\begin{rem}
+  Le problème vient des points $0$ et $1$, qui manquent à $A$. Avec des
+  compacts, donc des fermés, $\dH(A,B) = 0$ entraîne $A = B$.
+\end{rem}
+
+\Section{suite-convergente}{Calcul}{Trouver le rang $N$}
+$x_n = \bigl(\frac1n, \frac{(-1)^n}{n}\bigr)$, donc
+\[ \dE\bigl(x_n, (0,0)\bigr) = \sqrt{\frac{1}{n^2} + \frac{1}{n^2}} = \frac{\sqrt2}{n}. \]
+
+\etape{Pour $\varepsilon = \num{0.3}$}
+$\frac{\sqrt2}{n} < \num{0.3} \iff n > \frac{\sqrt2}{\num{0.3}} \approx \num{4.71}$.
+Tous les termes à partir de $x_5$ conviennent : $N = 4$.
+
+\etape{Pour un $\varepsilon$ quelconque}
+$N = \bigl\lfloor \sqrt2 / \varepsilon \bigr\rfloor$ convient. Le rang
+dépend de $\varepsilon$ : plus $\varepsilon$ est petit, plus $N$ est grand.
+
+\etape{La condition de Cauchy}
+Pour $m, n > N$, les deux termes sont à distance moins que $\varepsilon$
+de l'origine, donc
+$\dE(x_m, x_n) \leq \dE(x_m, 0) + \dE(0, x_n) < 2\varepsilon$.
+
+\Section{convergente-cauchy}{Démonstration}{Toute suite convergente est de Cauchy}
+Soit $\xb = \lim x_n$ et $\varepsilon > 0$.
+
+\etape{On choisit le rang pour $\varepsilon/2$}
+Il existe $N$ tel que $d(x_n, \xb) < \frac{\varepsilon}{2}$ pour tout
+$n > N$.
+
+\etape{L'inégalité triangulaire}
+Pour $m, n > N$ :
+\[ d(x_m, x_n) \leq d(x_m, \xb) + d(\xb, x_n)
+   < \frac{\varepsilon}{2} + \frac{\varepsilon}{2} = \varepsilon. \]
+La suite est de Cauchy.
+\cqfd
+
+\begin{lumiere}
+  Le choix de $\varepsilon/2$ se décide à la fin : on écrit d'abord
+  l'inégalité triangulaire, puis on remonte au rang nécessaire.
+\end{lumiere}
+
+\Section{rationnels}{Calcul}{Les troncatures de $\sqrt2$ forment une suite de Cauchy}
+Par construction, $x_n \leq x_{n+1}$ et $0 \leq \sqrt2 - x_n < 10^{-n}$.
+
+Pour $m, n > N$, les nombres $x_m$ et $x_n$ sont tous deux dans
+l'intervalle $\intfo{x_N}{\sqrt2}$, de longueur moins de $10^{-N}$. Donc
+\[ \lvert x_m - x_n\rvert < 10^{-N}. \]
+Pour $\varepsilon > 0$, on choisit $N$ tel que $10^{-N} < \varepsilon$ :
+la suite est de Cauchy dans $\Q$.
+
+\etape{Pourquoi elle ne converge pas dans $\Q$}
+Dans $\R$, elle converge vers $\sqrt2$, et une limite est unique. Si elle
+convergeait vers un rationnel $q$, on aurait $q = \sqrt2$, ce qui est
+impossible.
+
+\Section{iteration}{Calcul}{Itérer une fonction affine}
+\etape{Le point fixe de $ax + b$}
+$a\xb + b = \xb \iff \xb = \dfrac{b}{1-a}$, si $a \neq 1$.
+
+\etape{$f(x) = 3x + 2$, point fixe $-1$}
+$x_{n+1} + 1 = 3x_n + 3 = 3(x_n + 1)$, donc
+\[ x_n + 1 = 3^n (x_0 + 1). \]
+À partir de $x_0 = 0$ : $0$, $2$, $8$, $26$, $80$, … L'écart au point fixe
+triple à chaque étape.
+
+\etape{$f(x) = \frac13 x + 2$, point fixe $3$}
+$x_{n+1} - 3 = \frac13 (x_n - 3)$, donc
+\[ x_n - 3 = \left(\tfrac13\right)^n (x_0 - 3). \]
+À partir de $x_0 = 0$ : $0$, $2$, $\frac83$, $\frac{26}{9}$, $\frac{80}{27}$, …
+L'écart est divisé par $3$ à chaque étape.
+
+\begin{classe}
+  La même écriture « écart au point fixe » montre d'un coup les deux
+  comportements : tout dépend de la pente $a$, plus grande ou plus
+  petite que $1$ en valeur absolue.
+\end{classe}
+
+\Section{spirale}{Calcul}{La spirale : rapport, angle, point fixe}
+$A = \mat{\num{0.4}}{\num{-0.35}}{\num{0.35}}{\num{0.4}}$ a la forme
+$\mat{a}{-b}{b}{a} = k\, r_\theta$.
+
+\etape{Rapport et angle}
+\[ k = \sqrt{\num{0.4}^2 + \num{0.35}^2} = \sqrt{\num{0.2825}} \approx \num{0.531},
+   \qquad \tan\theta = \frac{\num{0.35}}{\num{0.4}}, \quad \theta \approx \ang{41.2}. \]
+
+\etape{Un seul point fixe}
+$AX = X \iff (A - I)X = 0$, avec
+\[ A - I = \mat{\num{-0.6}}{\num{-0.35}}{\num{0.35}}{\num{-0.6}},
+   \qquad \dete(A - I) = \num{0.36} + \num{0.1225} = \num{0.4825} \neq 0. \]
+La seule solution est $X = (0,0)$.
+
+\begin{rem}
+  Une similitude de rapport $k < 1$ est une contraction : la diapo
+  \voir{contraction-plan} y revient.
+\end{rem}
+
+\Section{contraction-plan}{Démonstration}{Une contraction qui n'est pas une similitude}
+$f\col{x}{y} = \col{x/2}{2y/3}$ est linéaire, donc
+$d\bigl(f(P), f(Q)\bigr) = \norme{f(P - Q)}$. Pour $v = (v_1 ; v_2)$ :
+\[ \norme{f(v)}^2 = \frac{v_1^2}{4} + \frac{4 v_2^2}{9}
+   \leq \frac49 \bigl(v_1^2 + v_2^2\bigr) = \frac49 \norme{v}^2, \]
+car $\frac14 \leq \frac49$. Donc $\norme{f(v)} \leq \frac23 \norme{v}$ :
+une contraction de rapport $\frac23$.
+
+\etape{Le rapport $\frac23$ est le meilleur}
+Pour $v = (0 ; 1)$, $\norme{f(v)} = \frac23 = \frac23\norme{v}$.
+
+\etape{Les angles ne sont pas conservés}
+$(1 ; 0)$ et $(1 ; 1)$ font un angle de $\ang{45}$. Leurs images
+$\bigl(\frac12 ; 0\bigr)$ et $\bigl(\frac12 ; \frac23\bigr)$ font un angle
+dont la tangente vaut $\frac43$, soit environ $\ang{53}$.
+
+\Section{lemme-fn}{Démonstration}{Une contraction itérée reste une contraction}
+Récurrence sur $n$. Pour $n = 1$, c'est l'hypothèse.
+
+Supposons $d\bigl(f^n(x), f^n(y)\bigr) \leq k^n\, d(x,y)$. On applique la
+contraction aux points $f^n(x)$ et $f^n(y)$, puis l'hypothèse :
+\begin{align*}
+  d\bigl(f^{n+1}(x), f^{n+1}(y)\bigr)
+    &= d\bigl(f(f^n(x)), f(f^n(y))\bigr) \\
+    &\leq k\, d\bigl(f^n(x), f^n(y)\bigr) \\
+    &\leq k \cdot k^n\, d(x,y) = k^{n+1}\, d(x,y).
+\end{align*}
+\cqfd
+
+\Section{lemme-cauchy}{Démonstration}{La suite des itérés est de Cauchy}
+\etape{Les pas successifs}
+Par la diapo \voir{lemme-fn}, avec $x = x_0$ et $y = x_1$ :
+\[ d(x_i, x_{i+1}) = d\bigl(f^i(x_0), f^i(x_1)\bigr) \leq k^i\, d(x_0, x_1). \]
+
+\etape{La ligne brisée}
+L'inégalité triangulaire, appliquée $p$ fois :
+\begin{align*}
+  d(x_n, x_{n+p})
+    &\leq \sum_{i=0}^{p-1} d(x_{n+i}, x_{n+i+1})
+     \leq \sum_{i=0}^{p-1} k^{n+i}\, d(x_0, x_1) \\
+    &= k^n\, d(x_0, x_1) \bigl(1 + k + \cdots + k^{p-1}\bigr)
+     = k^n\, d(x_0, x_1)\, \frac{1 - k^p}{1 - k}.
+\end{align*}
+
+\etape{Conclusion}
+Comme $1 - k^p \leq 1$ : $d(x_n, x_{n+p}) \leq \dfrac{k^n}{1-k}\, d(x_0, x_1)$,
+qui ne dépend pas de $p$ et tend vers $0$. Pour $\varepsilon > 0$, on
+choisit $N$ tel que ce majorant soit plus petit que $\varepsilon$ pour
+$n > N$ ; alors $d(x_m, x_n) < \varepsilon$ pour tous $m, n > N$.
+\cqfd
+
+\Section{lemme-limite}{Démonstrations}{La limite est un point fixe ; la majoration}
+\etape{Une contraction est continue}
+Si $d(x,y) < \delta$, alors $d\bigl(f(x), f(y)\bigr) \leq k\,\delta$.
+
+\etape{La limite est fixe}
+\[ f(\xb) = f\Bigl(\lim_{n\to\infty} x_n\Bigr) = \lim_{n\to\infty} f(x_n)
+   = \lim_{n\to\infty} x_{n+1} = \xb. \]
+La suite $(x_{n+1})$ est la même suite, décalée d'un rang : même limite.
+
+\etape{La majoration de l'erreur}
+On fait tendre $p$ vers l'infini dans l'inégalité de la diapo
+\voir{lemme-cauchy} ; comme $k^p \to 0$ :
+\[ d(x_n, \xb) = \lim_{p\to\infty} d(x_n, x_{n+p})
+   \leq \frac{k^n}{1-k}\, d(x_0, x_1). \]
+\cqfd
+
+\Section{lemme-unicite}{Démonstration}{L'unicité du point fixe}
+Supposons deux points fixes $\xb_1 \neq \xb_2$. Alors
+\[ d(\xb_1, \xb_2) = d\bigl(f(\xb_1), f(\xb_2)\bigr) \leq k\, d(\xb_1, \xb_2). \]
+Par la séparation, $d(\xb_1, \xb_2) > 0$ ; on divise : $1 \leq k$, ce qui
+contredit $k < 1$.
+\cqfd
+
+\begin{rem}
+  Avec $k = 1$, l'argument tombe : l'identité conserve les distances et
+  tous ses points sont fixes.
+\end{rem}
+
+\Section{banach-exemple}{Calcul}{La majoration, terme à terme}
+$f(x) = \frac13 x + 2$, $\xb = 3$, $x_0 = 0$, $d(x_0, x_1) = 2$.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{cccc}
+  \toprule
+  $n$ & $x_n$ & $d(x_n, 3)$ & majorant $\frac{(1/3)^n}{2/3}\cdot 2$ \\
+  \midrule
+  $0$ & $0$ & $3$ & $3$ \\
+  $1$ & $2$ & $1$ & $1$ \\
+  $2$ & $\frac83$ & $\frac13$ & $\frac13$ \\
+  $3$ & $\frac{26}{9}$ & $\frac19$ & $\frac19$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Pour une fonction affine de $\R$, la majoration est une égalité.
+
+\etape{Combien d'itérations pour une erreur inférieure à $10^{-6}$ ?}
+Le majorant vaut $3^{1-n}$. On veut $3^{1-n} < 10^{-6}$, soit
+\[ n > 1 + \frac{6 \ln 10}{\ln 3} \approx \num{13.6} : \]
+$14$ itérations suffisent, sans avoir à les calculer.
+
+\Section{newton-contraction}{Démonstration}{$g$ est localement une contraction}
+\etape{La dérivée de $g$}
+\[ g'(x) = 1 - \frac{f'(x)^2 - f(x) f''(x)}{f'(x)^2} = \frac{f(x) f''(x)}{f'(x)^2}, \]
+donc $g'(x^\star) = 0$ puisque $f(x^\star) = 0$.
+
+\etape{Près de $x^\star$}
+$g'$ est continue près de $x^\star$ et s'y annule : pour $k \in \intoo{0}{1}$,
+il existe $\delta > 0$ tel que $\lvert g'(x)\rvert \leq k$ sur
+$I = \intff{x^\star - \delta}{x^\star + \delta}$.
+
+\etape{$g$ envoie $I$ dans $I$}
+Par les accroissements finis, avec $c$ entre $x$ et $x^\star$ :
+\[ \lvert g(x) - x^\star\rvert = \lvert g(x) - g(x^\star)\rvert
+   = \lvert g'(c)\rvert\, \lvert x - x^\star\rvert \leq k\delta < \delta. \]
+
+\etape{Contraction}
+Pour $x, y \in I$ : $\lvert g(x) - g(y)\rvert = \lvert g'(c)\rvert\,\lvert x - y\rvert
+\leq k\,\lvert x - y\rvert$.
+\cqfd
+
+\Section{newton-tangente}{Calcul}{D'où vient la formule de Newton}
+La tangente au graphe en $\bigl(x_n, f(x_n)\bigr)$ a pour équation
+\[ y = f(x_n) + f'(x_n)(x - x_n). \]
+Elle coupe l'axe des $x$ quand $y = 0$, soit en
+$x = x_n - \dfrac{f(x_n)}{f'(x_n)} = g(x_n)$.
+
+\etape{Le calcul de la figure}
+$f(x) = (x - 2)^2 - 3$, $f'(x) = 2(x - 2)$.
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{cccc}
+  \toprule
+  $n$ & $x_n$ & $f(x_n)$ & $f'(x_n)$ \\
+  \midrule
+  $0$ & $5$ & $6$ & $6$ \\
+  $1$ & $4$ & $1$ & $4$ \\
+  $2$ & $\num{3.75}$ & $\num{0.0625}$ & $\num{3.5}$ \\
+  $3$ & $\num{3.732143}$ & & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+À comparer avec $x^\star = 2 + \sqrt3 \approx \num{3.732051}$.
+
+\Section{heron}{Exemples supplémentaires}{Newton pour $\cos(x) = x$ et pour $\sqrt3$}
+\etape{Le premier pas pour $\cos(x) = x$}
+$f(x) = \cos(x) - x$, $f'(x) = -\sin(x) - 1$, donc
+$g(x) = x + \dfrac{\cos(x) - x}{\sin(x) + 1}$. Avec $x_0 = 1$ :
+\[ x_1 = 1 + \frac{\num{0.540302} - 1}{\num{0.841471} + 1}
+   = 1 - \num{0.249636} = \num{0.750364}. \]
+
+\etape{La méthode de Héron}
+Pour $f(x) = x^2 - 3$ :
+$g(x) = x - \dfrac{x^2 - 3}{2x} = \dfrac{x^2 + 3}{2x} = \dfrac12\Bigl(x + \dfrac3x\Bigr)$.
+\begin{itemize}
+  \item $x_0 = 2$ ;
+  \item $x_1 = \frac12(2 + \num{1.5}) = \num{1.75}$ : une décimale exacte ;
+  \item $x_2 = \frac12\bigl(\num{1.75} + \frac{3}{\num{1.75}}\bigr) \approx \num{1.732143}$ :
+    trois décimales exactes ($\sqrt3 \approx \num{1.732051}$).
+\end{itemize}
+
+\begin{classe}
+  Si $x_n$ est trop petit, $3/x_n$ est trop grand, et leur moyenne est
+  une meilleure approximation. Le point fixe de l'itération est
+  exactement $\sqrt3$ : la notion de point fixe, sans la nommer.
+\end{classe}
+
+\Section{boite}{Calcul}{La boîte à coût minimal}
+\etape{Le coût}
+Hauteur $h = 800/x^2$. Base $x^2$, quatre parois d'aire $xh$, pourtour $4x$ :
+\[ C(x) = \num{0.05}\,x^2 + \num{0.02}\cdot 4x\cdot\frac{800}{x^2} + \num{0.08}\cdot 4x
+        = \num{0.05}\,x^2 + \frac{64}{x} + \num{0.32}\,x. \]
+
+\etape{Newton sur $f = C'$}
+$f(x) = \num{0.10}\,x - \dfrac{64}{x^2} + \num{0.32}$ et
+$f'(x) = \num{0.10} + \dfrac{128}{x^3}$. Avec $x_0 = 8$ :
+\[ f(8) = \num{0.8} - 1 + \num{0.32} = \num{0.12}, \qquad
+   f'(8) = \num{0.1} + \num{0.25} = \num{0.35}, \]
+\[ x_1 = 8 - \frac{\num{0.12}}{\num{0.35}} \approx \num{7.657143}. \]
+Puis $x_2 \approx \num{7.672315}$ et $x_3 \approx \num{7.672348}$.
+
+\etape{La réponse}
+$x^\star \approx \num{7.672}$~cm, $h^\star = 800/(x^\star)^2 \approx \num{13.59}$~cm,
+et $C(x^\star) \approx \num{2.94} + \num{8.34} + \num{2.46} \approx \num{13.74}$~\$.
+
+\end{document}

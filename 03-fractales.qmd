@@ -83,8 +83,9 @@ tend vers l'infini. Aucune longueur finie ne peut donc être attribuée à
 $K$ : la courbe limite est plus longue que chacune des lignes brisées
 $K_n$, dont les longueurs dépassent toute borne. Pour donner une idée de cette
 croissance, on a $L_{10} \approx \num{17.8}$, $L_{50}
-\approx \num{1.8e6}$. Si le segment de départ mesurait un centimètre,
-$K_{50}$ serait plus longue que la distance de Québec à Montréal,
+\approx \num{1.8e6}$ et $L_{60} \approx \num{3.1e7}$. Si le segment de
+départ mesurait un centimètre, $K_{50}$ mesurerait déjà environ $18$ km,
+et $K_{60}$ serait plus longue que la distance de Québec à Montréal,
 bien que la figure puisse être dessinée sur un timbre-poste.
 
 ##### Elle n'a de tangente en aucun point.
@@ -1200,8 +1201,8 @@ rapport de contraction $k$. Pour le triangle de Sierpiński,
 $N = 3$ et $k = \tfrac12$, et une dizaine d'étapes suffisent. Pour la
 fougère de Barnsley, en revanche, $N = 4$ et la deuxième application a
 un rapport voisin de $\num{0.85}$ : pour que $\num{0.85}^n$ devienne
-inférieur à un millième, il faut environ $n = 40$ étapes, soit
-$4^{40} \approx \num{1.2e24}$ points. Un tel nombre de points rend le calcul
+inférieur à un millième, il faut plus de $40$ étapes ($n = 43$), soit
+plus de $4^{40} \approx \num{1.2e24}$ points. Un tel nombre de points rend le calcul
 impraticable. L'algorithme
 aléatoire présenté ci-dessous permet d'éviter cette difficulté.
 
@@ -1509,7 +1510,7 @@ intervalle de longueur $\ell$ est donc une copie de son graphe
 au-dessus d'un intervalle de longueur $b\ell$, comprimée d'un facteur
 $b$ horizontalement, mais seulement d'un facteur $1/a$ verticalement.
 Une telle copie, obtenue par une application affine qui n'est pas une
-similitude, est dite *auto-affine*. Il a été démontré en 2018, que le
+similitude, est dite *auto-affine*. Il a été démontré en 2018 que le
 graphe de $W$ est une fractale de dimension de Hausdorff
 $2 + \ln a/\ln b$, soit environ $\num{1.37}$ pour la
 figure \ref{fig:weierstrass} [@Shen2018].
@@ -1744,7 +1745,7 @@ habituelles, n'attribue qu'une probabilité extrêmement faible, incompatible av
 des événements observés. Dans
 *The (Mis)behavior of Markets*, écrit avec le journaliste Richard
 Hudson en 2004 [@MandelbrotHudson2004], il plaide pour des modèles
-qui tiennent compte de les queues épaisses et la mémoire des marchés.
+qui tiennent compte des queues épaisses et la mémoire des marchés.
 Ces idées ont été reçues avec prudence : les modèles fractals sont plus
 difficiles à manipuler, et la formule de Black et Scholes reste un
 outil de base. La crise financière de 2008 a cependant ravivé
@@ -2105,7 +2106,7 @@ f) Le théorème \ref{thm:hutchinson} donne
 ::::
 
 :::: {.exercice #exo:chaos-carre}
-Considérons le jeu du chaos associé aux les quatre sommets $(0,0)$, $(1,0)$,
+Considérons le jeu du chaos associé aux quatre sommets $(0,0)$, $(1,0)$,
 $(1,1)$ et $(0,1)$ du carré unité, chacun étant choisi avec une
 probabilité de $\tfrac14$.
 

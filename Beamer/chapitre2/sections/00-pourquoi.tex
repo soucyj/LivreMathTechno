@@ -2,60 +2,58 @@
 \section{Pourquoi parler de distance ?}
 % ═══════════════════════════════════════════════════════════════════════
 
-\begin{frame}{Une notion familière… sur des ensembles qui ne le sont pas}
-  \small
+\begin{frame}{Une notion familière}
+  La distance se rencontre dès le primaire : entre deux points, entre
+  deux villes sur une carte, entre deux nombres sur une droite graduée.
+  \pause
+  \vfill
+  Que voudrait dire « distance »
   \begin{itemize}
-    \item La distance est rencontrée dès le primaire : entre deux points,
-      deux villes sur une carte, deux nombres sur une droite graduée.
-    \item Une même intuition : une petite distance, ce sont des
-      objets proches ; et la distance ne dépend pas de l'ordre
-      dans lequel on les nomme.
-    \item Mais que veut dire « distance » entre deux villes sur une
-      sphère ? entre deux mots de même longueur ? entre deux
-      figures géométriques ?
+    \item entre deux villes, sur une sphère ?
+    \item entre deux mots binaires de même longueur ?
+    \item entre deux figures géométriques ?
   \end{itemize}
-  \vspace{4pt}
-  Stratégie du chapitre : dégager quelques propriétés de la
-  distance euclidienne, et s'en servir comme définition sur un
-  ensemble quelconque --- ce qui donnera les espaces métriques.
-  On y définira voisinage, convergence, continuité… et même une
-  distance entre des ensembles.
+  \pause
+  \vfill
+  \begin{lumiere}
+    Stratégie du chapitre : dégager quelques propriétés de la distance
+    euclidienne, puis s'en servir comme définition sur un ensemble
+    quelconque.
+  \end{lumiere}
 \end{frame}
 
-\begin{frame}{Figure 2.1 --- Le triangle de Sierpiński, par le jeu du chaos}
+\begin{frame}{Le jeu du chaos}
   \begin{columns}[c]
-    \begin{column}{0.42\textwidth}
-      \FigBox[0.72\textheight]{\includegraphics{py-sierpinski.png}}
+    \begin{column}{0.4\textwidth}
+      \FigBox[0.7\textheight]{\includegraphics{py-sierpinski.png}}
     \end{column}
-    \begin{column}{0.55\textwidth}
-      \small
-      Partant d'un point, on choisit au hasard, à répétition, l'un des
-      trois sommets d'un triangle, et on avance à mi-chemin
-      vers lui.
-      \vspace{6pt}
+    \begin{column}{0.56\textwidth}
+      Partant d'un point, on choisit au hasard l'un des trois sommets
+      d'un triangle et on avance à mi-chemin vers lui. On recommence
+      des milliers de fois.
+      \pause
+      \medskip
 
       Pourquoi obtient-on toujours la même figure ?
-      \begin{itemize}
-        \item Réponse au chapitre 3, grâce au théorème du point
-          fixe de Banach --- démontré aujourd'hui.
-        \item La figure sera un point d'un espace dont les
-          « points » sont des ensembles compacts du plan, muni de la
-          distance de Hausdorff --- construite aujourd'hui.
-      \end{itemize}
+      \pause
+      \medskip
+
+      \reponse{au chapitre 3. La figure est l'unique point fixe d'une
+      contraction (théorème de Banach), dans un espace dont les points
+      sont des ensembles (distance de Hausdorff).}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Le chemin de ce chapitre}
-  \FigBox[0.42\textheight]{%
+\begin{frame}{Le chemin du chapitre}
+  \FigBox[0.5\textheight]{%
     \begin{tikzpicture}[
-        etape/.style={draw=sectioncolor, fill=thmboxbg, rounded corners=2pt,
-          thick, align=center, font=\scriptsize, minimum height=1.05cm,
-          text width=2.05cm},
-        but/.style={etape, draw=coveraccent!85!black, fill=secboxbg}]
+        etape/.style={draw=Dominante, fill=DefBG, thick, align=center,
+          font=\sffamily\scriptsize, minimum height=1.05cm, text width=2.05cm},
+        but/.style={etape, draw=Accent, fill=AccentBG}]
       \node[etape] (m) at (0,0) {Métrique\\$(E,d)$};
       \node[etape] (o) at (2.6,0) {Ouverts, fermés,\\compacts};
-      \node[etape] (h) at (5.2,0) {Distance de\\Hausdorff $\dH$};
+      \node[etape] (h) at (5.2,0) {Distance de\\Hausdorff};
       \node[etape] (c) at (2.6,-1.7) {Suites de Cauchy,\\complétude};
       \node[etape] (k) at (5.2,-1.7) {Points fixes,\\contractions};
       \node[but] (b) at (8.1,-0.85) {Théorème\\de Banach};
@@ -70,7 +68,6 @@
       \draw[fleche] (b) -- (n);
       \draw[fleche] (b) -- (f);
     \end{tikzpicture}}
-  \small Deux applications tout au long du chemin : la
-  navigation sur une sphère et la détection d'erreurs
-  dans une chaîne de bits.
+  Deux applications en chemin : la navigation sur une sphère et la
+  détection d'erreurs dans une chaîne de bits.
 \end{frame}

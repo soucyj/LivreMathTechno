@@ -1,0 +1,802 @@
+% ═══════════════════════════════════════════════════════════════════════
+%  accompagnement.tex — Document d'accompagnement du diaporama du
+%  chapitre 3 (MAT-2901) : ce que l'enseignant écrit au tableau
+%  (démonstrations, calculs, exemples supplémentaires, remarques).
+%
+%  Chaque section porte le numéro de la ou des diapos auxquelles elle se
+%  rapporte. Ces numéros sont lus dans diapos-fiches.tex, que main.tex
+%  écrit à chaque compilation : compiler main.tex d'abord.
+%    \Section{étiquettes}{nature}{titre}  étiquettes : celles des \fiche{}
+%    \voir{étiquette}                     numéro de la diapo, dans le texte
+%
+%  Format : lettre portrait, 13 pt. Compilation : lualatex (deux passages).
+% ═══════════════════════════════════════════════════════════════════════
+
+\documentclass[fontsize=13pt, letterpaper, parskip=half]{scrartcl}
+\usepackage[french]{babel}
+\usepackage[letterpaper, top=2.4cm, bottom=2.4cm, left=2.6cm, right=2.6cm,
+            headsep=0.8cm, footskip=1.2cm]{geometry}
+\input{commun}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage{pagecolor}
+\usepackage{ragged2e}
+\usepackage[headsepline=false]{scrlayer-scrpage}
+
+\pagecolor{Fond}
+\color{Texte}
+\linespread{1.18}
+\setlength{\parskip}{0.7em plus 0.2em}
+\AtBeginDocument{\RaggedRight}
+\addtokomafont{disposition}{\color{Dominante}}
+\setkomafont{pagehead}{\normalfont}
+\setkomafont{pagefoot}{\normalfont}
+
+% Boîtes aérées
+\tcbset{
+  boiteJS/.style 2 args={
+    enhanced, sharp corners, boxrule=0pt, frame hidden,
+    borderline west={1.5mm}{0pt}{#1},
+    colback=#2, left=4mm, right=4mm, top=3mm, bottom=3mm,
+    before skip=5mm, after skip=5mm,
+  },
+}
+
+% Listes
+\setlist{itemsep=0.5em, topsep=0.5em}
+\setlist[enumerate]{label={\sffamily\color{Accent}\arabic*.}, leftmargin=1.7em}
+\setlist[itemize]{label={\color{Dominante}\raise0.2ex\hbox{\small$\bullet$}},
+                  leftmargin=1.4em}
+
+% Étape d'un calcul ou d'une démonstration : petit titre ocre
+\newcommand{\etape}[1]{\par\needspace{4\baselineskip}\addvspace{0.5em}%
+  {\sffamily\color{Accent}#1}\par\nobreak\vspace{0.1em}}
+\newcommand{\cqfd}{\par\nopagebreak{\raggedleft\color{Ardoise}\sffamily\small fin de la démonstration\par}}
+
+% ── Numéros de diapo, lus dans le fichier écrit par main.tex ──────────
+\makeatletter
+\newcommand{\diapoDe}[2]{\expandafter\gdef\csname diapo@#1\endcsname{#2}}
+\newcommand{\numdiapo}[1]{%
+  \ifcsname diapo@#1\endcsname\csname diapo@#1\endcsname\else ??\fi}
+\makeatother
+\InputIfFileExists{diapos-fiches.tex}{}{%
+  \PackageWarningNoLine{accompagnement}{diapos-fiches.tex absent :
+    compiler main.tex d'abord}}
+\newcommand{\voir}[1]{\numdiapo{#1}}
+
+% « Diapo 7 », « Diapos 23 et 24 », « Diapos 12, 13 et 14 »
+\ExplSyntaxOn
+\seq_new:N \l__acc_diapos_seq
+\NewDocumentCommand \ListeDiapos { m }
+  {
+    \seq_clear:N \l__acc_diapos_seq
+    \clist_map_inline:nn {#1}
+      { \seq_put_right:Nx \l__acc_diapos_seq { \numdiapo{##1} } }
+    \seq_remove_duplicates:N \l__acc_diapos_seq
+    \int_compare:nNnTF { \seq_count:N \l__acc_diapos_seq } > { 1 }
+      { Diapos } { Diapo }
+    \nobreakspace
+    \seq_use:Nnnn \l__acc_diapos_seq { ~et~ } { ,~ } { ~et~ }
+  }
+\ExplSyntaxOff
+
+% ── Section : numéro(s) de diapo, nature, titre ───────────────────────
+% \Section{étiquettes}{nature}{titre}
+\newcommand{\Section}[3]{%
+  \par\needspace{14\baselineskip}%
+  \addvspace{1.6em}%
+  \addcontentsline{toc}{section}{\protect\lignesommaire{\ListeDiapos{#1}}{#3}}%
+  {\sffamily\small\color{Accent}\ListeDiapos{#1}%
+   \hspace{0.5em}{\color{Ardoise}·\hspace{0.5em}#2}\par}
+  \vspace{0.1em}
+  {\sffamily\bfseries\Large\color{Dominante}#3\par}
+  \vspace{0.25em}
+  {\color{Accent}\rule{2.4cm}{0.6mm}}\par\nobreak
+  \vspace{0.2em}}
+
+% Sommaire
+\newcommand{\lignesommaire}[2]{%
+  \makebox[8em][l]{\sffamily\color{Accent}#1}#2}
+\makeatletter
+\renewcommand{\l@section}[2]{\par\noindent\hangindent=8em#1\par\vspace{0.1em}}
+\makeatother
+
+% ── En-tête et pied de page ────────────────────────────────────────────
+\clearpairofpagestyles
+\ihead{\sffamily\footnotesize\color{Ardoise}Chapitre 3 · Fractales et SIF}
+\ohead{\sffamily\footnotesize\color{Ardoise}Document d'accompagnement}
+\ofoot{\sffamily\footnotesize\color{Ardoise}\thepage}
+\pagestyle{scrheadings}
+
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════════════
+%  Titre et sommaire
+% ═══════════════════════════════════════════════════════════════════════
+\thispagestyle{empty}
+\vspace*{0.5cm}
+{\sffamily\bfseries\huge\color{Dominante}Fractales et systèmes\\itératifs de fonctions\par}
+\vspace{0.3em}
+{\sffamily\large\color{Ardoise}Chapitre 3 — Document d'accompagnement du diaporama\par}
+\vspace{0.2em}
+{\sffamily\small\color{Ardoise}MAT-2901 · Jérôme Soucy · Université Laval\par}
+\vspace{0.6em}
+{\color{Dominante}\rule{0.62\linewidth}{0.8mm}}%
+{\color{Accent}\rule{0.24\linewidth}{0.8mm}}%
+{\color{GrisPale}\rule{0.14\linewidth}{0.8mm}}
+
+\vspace{0.8em}
+Ce document contient ce qui s'écrit au tableau : démonstrations, calculs
+détaillés, exemples supplémentaires et remarques. Chaque section indique
+la diapo à laquelle elle se rapporte ; dans le diaporama, ces diapos
+portent la mention {\color{Accent}\faChalkboard\enspace au tableau} dans
+le pied de page.
+
+\vspace{0.6em}
+{\sffamily\color{Dominante}Sommaire\par}
+{\small
+\makeatletter\@starttoc{toc}\makeatother}
+
+\clearpage
+
+\Section{koch-longueur}{Démonstration}{La courbe de von Koch est plus longue que chaque $K_n$}
+\etape{Le calcul de $L_n$}
+$K_n$ compte $4^n$ segments de longueur $\bigl(\frac13\bigr)^n$, donc
+\[ L_n = 4^n \cdot \Bigl(\frac13\Bigr)^{\!n} = \Bigl(\frac43\Bigr)^{\!n}. \]
+C'est une suite géométrique de raison $\frac43 > 1$ : elle tend vers l'infini.
+
+\etape{Pourquoi la longueur de $K$ dépasse $L_n$}
+Les sommets de la ligne brisée $K_n$ ne sont jamais déplacés aux étapes
+suivantes : ils appartiennent à tous les $K_m$, $m \geq n$, et donc à $K$.
+La courbe $K$ passe par ces sommets, dans l'ordre. Entre deux sommets
+consécutifs, elle est au moins aussi longue que le segment qui les joint
+(le plus court chemin entre deux points). En additionnant :
+\[ \text{longueur}(K) \geq L_n \quad\text{pour tout } n, \]
+et aucune longueur finie ne convient.
+\cqfd
+
+\etape{Les ordres de grandeur}
+$L_{10} \approx \num{17.8}$, $L_{50} \approx \num{1.77e6}$,
+$L_{60} \approx \num{3.1e7}$. Avec $K_0$ d'un centimètre, $K_{50}$ mesure
+environ $18$~km et $K_{60}$ environ $310$~km, plus que la distance de
+Québec à Montréal (environ $250$~km).
+
+\Section{flocon}{Calcul}{Le périmètre et l'aire du flocon}
+On part d'un triangle équilatéral de côté $1$, d'aire
+$A_0 = \frac{\sqrt3}{4}$.
+
+\etape{Le périmètre}
+Chaque segment est remplacé par quatre segments trois fois plus courts :
+\[ P_n = 3\Bigl(\frac43\Bigr)^{\!n} \xrightarrow[n\to\infty]{} \infty. \]
+
+\etape{L'aire ajoutée à l'étape $n \geq 1$}
+On ajoute un petit triangle sur chacun des $3 \cdot 4^{n-1}$ segments de
+l'étape précédente. Ces triangles ont pour côté $\bigl(\frac13\bigr)^n$,
+donc pour aire $\bigl(\frac19\bigr)^n A_0$ (facteur $k^2$).
+
+\etape{La somme}
+\begin{align*}
+  A &= A_0 + \sum_{n=1}^{\infty} 3 \cdot 4^{n-1} \Bigl(\frac19\Bigr)^{\!n} A_0
+     = A_0 \biggl(1 + \frac34 \sum_{n=1}^{\infty} \Bigl(\frac49\Bigr)^{\!n}\biggr) \\
+    &= A_0 \biggl(1 + \frac34 \cdot \frac{4/9}{1 - 4/9}\biggr)
+     = A_0 \Bigl(1 + \frac34 \cdot \frac45\Bigr) = \frac85\, A_0.
+\end{align*}
+Pour un côté de $1$ : $A = \frac85 \cdot \frac{\sqrt3}{4} = \frac{2\sqrt3}{5}
+\approx \num{0.693}$.
+
+\begin{classe}
+  Sans série : un tableau des périmètres et des aires des premières étapes.
+  Le périmètre dépasse tout nombre fixé ; l'aire reste inférieure à celle
+  d'un disque qui contient la figure. Insister : la figure dessinée n'est
+  qu'une approximation, et il n'y a pas de contradiction, puisque le
+  périmètre et l'aire mesurent des grandeurs différentes.
+\end{classe}
+
+\Section{sierpinski-mesures}{Calcul}{L'aire et la longueur du triangle de Sierpiński}
+\etape{L'aire}
+Chaque triangle plein est remplacé par trois triangles de côté moitié,
+d'aire quatre fois plus petite : l'aire est multipliée par $\frac34$.
+\[ \Aire(S_n) = \Bigl(\frac34\Bigr)^{\!n} \frac{\sqrt3}{4} \to 0. \]
+Comme $S \subseteq S_n$ pour tout $n$, $\Aire(S) \leq \Aire(S_n)$ pour tout
+$n$ : l'aire de $S$ est nulle.
+
+\etape{Ce que $S$ contient}
+Une étape ne retire que l'intérieur du triangle central : les côtés de
+tous les triangles de toutes les étapes restent. Les $3^n$ triangles de
+$S_n$ ont des côtés de longueur $\bigl(\frac12\bigr)^n$ ; leurs contours
+mesurent
+\[ 3^n \cdot 3 \cdot \Bigl(\frac12\Bigr)^{\!n} = 3\Bigl(\frac32\Bigr)^{\!n}
+   \to \infty. \]
+
+\etape{Le tapis}
+On conserve $8$ carrés sur $9$ : l'aire de $T_n$ est
+$\bigl(\frac89\bigr)^n \to 0$. L'aire du tapis est nulle elle aussi.
+
+\Section{cantor}{Remarque et exemple}{L'ensemble de Cantor, en base $3$}
+\etape{Pourquoi « sans le chiffre $1$ »}
+En base $3$, les nombres de $\intoo{\frac13}{\frac23}$ sont ceux dont le
+premier chiffre après la virgule est $1$ (par exemple
+$\frac12 = 0{,}111\ldots_3$). Retirer le tiers central, c'est retirer les
+nombres dont le premier chiffre est $1$. À l'étape suivante, on retire
+ceux dont le deuxième chiffre est $1$, et ainsi de suite.
+
+Les extrémités demandent une précaution :
+$\frac13 = 0{,}1_3 = 0{,}0222\ldots_3$ a une écriture sans $1$ et reste
+dans l'ensemble.
+
+\etape{Pourquoi « autant » de points que le segment}
+À un nombre de Cantor $0{,}a_1a_2a_3\ldots_3$ (chiffres $0$ ou $2$), on
+associe $0{,}b_1b_2b_3\ldots_2$ en base $2$, avec $b_i = a_i/2$. Tout
+nombre de $\intff{0}{1}$ s'écrit en base $2$ : on atteint tout le segment.
+
+\begin{ex}[décimales paires]
+  Soit $E$ l'ensemble des nombres de $\intff{0}{1}$ qui ont une écriture
+  décimale à décimales toutes paires.
+  \begin{itemize}
+    \item On découpe $\intff{0}{1}$ en dix et on garde
+      $[0 \mathbin{;} \num{0.1}]$, $[\num{0.2} \mathbin{;} \num{0.3}]$, …,
+      $[\num{0.8} \mathbin{;} \num{0.9}]$. À l'étape $n$, il reste $5^n$
+      intervalles de longueur $10^{-n}$.
+    \item $E = w_0(E) \cup w_2(E) \cup w_4(E) \cup w_6(E) \cup w_8(E)$, avec
+      $w_j(x) = \frac{x}{10} + \frac{j}{10}$ : on décale les décimales et
+      on insère $j$ en tête.
+    \item On reviendra à sa dimension : $\frac{\ln 5}{\ln 10} \approx
+      \num{0.699}$.
+  \end{itemize}
+\end{ex}
+
+\Section{autosim-triangle}{Vérification}{Les quatre copies d'un triangle}
+On utilise $h_{P,k}(X) = P + k(X - P)$, l'homothétie de centre $P$ et de
+rapport $k$.
+
+\etape{Les copies de coin}
+$h_{A,1/2}$ fixe $A$ et envoie $B$ et $C$ sur les milieux $M_{AB}$ et
+$M_{AC}$ : l'image de $T$ est le triangle $A M_{AB} M_{AC} = T_A$. De même
+pour $T_B$ et $T_C$.
+
+\etape{La copie centrale}
+Avec $G = \frac13(A + B + C)$ :
+\[ h_{G,-1/2}(A) = G - \tfrac12(A - G) = \tfrac12(3G - A)
+   = \tfrac12(B + C) = M_{BC}. \]
+De même, $B \mapsto M_{AC}$ et $C \mapsto M_{AB}$. Le triangle central
+$T_G$ est donc l'image de $T$ par une similitude de rapport $\frac12$
+(un demi-tour suivi d'une réduction de moitié).
+
+\etape{Le segment et le carré}
+$\intff{0}{1} = \bigl\{\frac x2\bigr\} \cup \bigl\{\frac x2 + \frac12\bigr\}$
+pour $x \in \intff{0}{1}$. Pour le carré, $w_i(\vec x) = \frac12\vec x + \vec t_i$
+avec $\vec t_i \in \bigl\{(0,0), (\frac12, 0), (0, \frac12), (\frac12, \frac12)\bigr\}$.
+
+\begin{classe}
+  Les élèves savent tracer les milieux (médianes). En mesurant les côtés,
+  ils vérifient que les quatre petits triangles sont isométriques et
+  semblables au grand, de rapport $\frac12$.
+\end{classe}
+
+\Section{autosim-koch}{Vérification}{Les quatre similitudes de von Koch}
+On rappelle $r_\theta = \mat{\cos\theta}{-\sin\theta}{\sin\theta}{\cos\theta}$.
+Il suffit de vérifier que chaque $w_i$ envoie les extrémités $(0,0)$ et
+$(1,0)$ sur les extrémités de la pièce voulue.
+
+\etape{$w_2$ : la partie montante}
+\[ w_2(0,0) = \Bigl(\frac13, 0\Bigr), \qquad
+   w_2(1,0) = \frac13\Bigl(\frac12, \frac{\sqrt3}{2}\Bigr) + \Bigl(\frac13, 0\Bigr)
+   = \Bigl(\frac12, \frac{\sqrt3}{6}\Bigr), \]
+le sommet de la pointe.
+
+\etape{$w_3$ : la partie descendante}
+\[ w_3(0,0) = \Bigl(\frac12, \frac{\sqrt3}{6}\Bigr), \qquad
+   w_3(1,0) = \frac13\Bigl(\frac12, -\frac{\sqrt3}{2}\Bigr)
+     + \Bigl(\frac12, \frac{\sqrt3}{6}\Bigr) = \Bigl(\frac23, 0\Bigr). \]
+
+\etape{$w_1$ et $w_4$}
+$w_1$ envoie le segment sur $\intff{0}{\frac13} \times \{0\}$, et $w_4$ sur
+$\intff{\frac23}{1} \times \{0\}$. Les quatre images de $K_0$ forment
+exactement $K_1$.
+
+\begin{rem}
+  Le triangle de Sierpiński est aussi réunion de neuf copies de rapport
+  $\frac14$, les $w_i \circ w_j$ : on découpe chacune des trois copies en
+  trois.
+\end{rem}
+
+\Section{koch-aire}{Démonstration}{La courbe de von Koch a une aire nulle}
+\etape{Un triangle qui contient la courbe}
+Soit $T$ le triangle isocèle de base $K_0 = \intff{0}{1} \times \{0\}$ et
+d'angles de $30^\circ$ à la base. Son sommet est
+$\bigl(\frac12, \frac{\sqrt3}{6}\bigr)$, la pointe de $K_1$, et son aire
+est
+\[ \frac12 \cdot 1 \cdot \frac{\sqrt3}{6} = \frac{\sqrt3}{12}. \]
+
+\etape{$W(T) \subseteq T$}
+Les quatre images $w_i(T)$ sont les petits triangles construits de la même
+façon sur les quatre segments de $K_1$ ; on vérifie qu'ils sont dans $T$
+(par exemple, le sommet de $w_2(T)$ est $\bigl(\frac13, \frac{\sqrt3}{9}\bigr)$,
+sur le côté gauche de $T$). Donc $W^n(T) \subseteq T$ pour tout $n$, et
+$K = W^n(K) \subseteq W^n(T)$.
+
+\etape{L'aire}
+$W^n(T)$ est formé de $4^n$ triangles semblables à $T$, de rapport
+$\bigl(\frac13\bigr)^n$ :
+\[ \Aire\bigl(W^n(T)\bigr) \leq 4^n \cdot \frac{\sqrt3}{12}\Bigl(\frac19\Bigr)^{\!n}
+   = \frac{\sqrt3}{12}\Bigl(\frac49\Bigr)^{\!n} \to 0. \]
+\cqfd
+
+\Section{dimensions}{Calcul et exemples supplémentaires}{Calculer des dimensions}
+\etape{Le découpage ne change pas la dimension}
+Si $E$ est formé de $N$ copies de rapport $r$, en redécoupant chacune on
+obtient $N^m$ copies de rapport $r^m$, et
+\[ \frac{\ln N^m}{\ln(1/r^m)} = \frac{m \ln N}{m \ln(1/r)} = \frac{\ln N}{\ln(1/r)}. \]
+
+\etape{Le flocon carré (ou de Vicsek)}
+On garde les quatre coins et le centre d'un découpage en neuf. L'aire est
+multipliée par $\frac59$ à chaque étape. Dimension :
+$\frac{\ln 5}{\ln 3} \approx \num{1.465}$.
+
+\etape{L'éponge de Menger}
+On garde $20$ cubes sur $27$ : volume $\bigl(\frac{20}{27}\bigr)^n \to 0$.
+Dimension : $\frac{\ln 20}{\ln 3} \approx \num{2.727}$.
+
+\etape{Le tétraèdre de Sierpiński}
+On garde quatre tétraèdres d'arête moitié, de volume huit fois plus petit :
+le volume est multiplié par $\frac12$. Dimension :
+$\frac{\ln 4}{\ln 2} = 2$.
+
+\begin{rem}
+  Le tétraèdre de Sierpiński est une fractale de dimension entière : il a
+  la dimension d'une surface sans en être une. La dimension
+  fractionnaire n'est donc qu'une caractéristique typique.
+\end{rem}
+
+\etape{Les décimales paires}
+Cinq copies de rapport $\frac1{10}$ : $\frac{\ln 5}{\ln 10} \approx \num{0.699}$.
+
+\Section{heuristique}{Explication}{Pourquoi $\ln 4/\ln 3$ pour la courbe de von Koch}
+De $M_d(K) = N r^d M_d(K)$, avec $N = 4$ et $r = \frac13$ :
+
+\etape{$d = 1$, la longueur}
+$N r = \frac43 \neq 1$ : la longueur est nulle ou infinie. Elle n'est pas
+nulle, puisque $K$ contient deux points à distance $1$. Elle est infinie.
+
+\etape{$d = 2$, l'aire}
+$N r^2 = \frac49 \neq 1$ : l'aire est nulle ou infinie. Elle n'est pas
+infinie, puisque $K$ est borné. Elle est nulle.
+
+\etape{$d = \ln 4/\ln 3$}
+$N r^d = 4 \cdot 3^{-d} = 1$ : c'est le seul exposant qui permet une
+mesure finie et non nulle.
+
+\begin{lumiere}
+  Analogie : mesurer une surface avec une longueur donne l'infini ; l'aire
+  d'un fil idéal est nulle.
+\end{lumiere}
+
+\begin{rem}
+  Ce raisonnement est heuristique : les mesures $M_d$ n'ont pas été
+  construites. Hausdorff les construit en 1918 ; pour un ensemble
+  autosimilaire sans chevauchement, sa dimension coïncide avec la
+  dimension de similitude (Hutchinson, 1981).
+\end{rem}
+
+\Section{rapport-affine}{Calcul}{Le rapport de contraction d'une application affine}
+Pour $w(\vec x) = A\vec x + \vec t$, on a $w(\vec x) - w(\vec y) = A(\vec x - \vec y)$ :
+seule la partie linéaire compte. Le rapport est
+$\max\bigl\{\norme{A\vec u} : \norme{\vec u} = 1\bigr\}$.
+
+\etape{Une matrice diagonale}
+Pour $\vec u = (u_1, u_2)$ unitaire :
+\[ \norme{A\vec u}^2 = a^2u_1^2 + b^2u_2^2 \leq \max\{a^2, b^2\}(u_1^2 + u_2^2)
+   = \max\{a^2, b^2\}, \]
+avec égalité pour $\vec u = (1,0)$ ou $(0,1)$. Le rapport est
+$\max\{\lvert a\rvert, \lvert b\rvert\}$.
+
+\etape{Le cisaillement}
+$A = \mat{\frac12}{1}{0}{\frac12}$ : $A\col01 = \col{1}{\frac12}$, de norme
+$\frac{\sqrt5}{2} \approx \num{1.118} > 1$. Ce n'est pas une contraction,
+bien que sa seule valeur propre soit $\frac12$.
+
+\etape{La règle générale, sur cet exemple}
+\[ A^{\mathsf T}A = \mat{\frac14}{\frac12}{\frac12}{\frac54}, \qquad
+   \lambda = \frac{\frac32 \pm \sqrt2}{2}. \]
+Le rapport est $\sqrt{\frac{3 + 2\sqrt2}{4}} = \frac{1 + \sqrt2}{2}
+\approx \num{1.207}$.
+
+\Section{w-contraction}{Démonstration}{L'opérateur de Hutchinson est une contraction}
+Rappel : $\dH(A,B) \leq \varepsilon$ signifie
+$A \subseteq \Vois{B}{\varepsilon}$ et $B \subseteq \Vois{A}{\varepsilon}$.
+
+\etape{Lemme 1 : deux réunions}
+\[ \dH(A \cup B, C \cup D) \leq \max\{\dH(A,C), \dH(B,D)\}. \]
+Soit $\varepsilon$ ce maximum. Alors $A \subseteq \Vois{C}{\varepsilon}$
+et $B \subseteq \Vois{D}{\varepsilon}$. Un point à distance au plus
+$\varepsilon$ de $C$, ou de $D$, l'est de $C \cup D$ : donc
+$A \cup B \subseteq \Vois{(C \cup D)}{\varepsilon}$. Par symétrie,
+$C \cup D \subseteq \Vois{(A \cup B)}{\varepsilon}$.
+
+\etape{Lemme 2 : une contraction rapproche les ensembles}
+Si $w$ est une contraction de rapport $k$,
+$\dH\bigl(w(A), w(B)\bigr) \leq k\, \dH(A,B)$.
+
+Soit $\varepsilon = \dH(A,B)$ et $w(a) \in w(A)$. Il existe $b \in B$ avec
+$\dE(a,b) \leq \varepsilon$, et
+\[ \dE\bigl(w(a), w(b)\bigr) \leq k\,\dE(a,b) \leq k\varepsilon. \]
+Donc $w(A) \subseteq \Vois{w(B)}{k\varepsilon}$ ; par symétrie,
+$w(B) \subseteq \Vois{w(A)}{k\varepsilon}$.
+
+\etape{Le théorème}
+Le lemme 1 s'étend par récurrence à $N$ ensembles :
+\begin{align*}
+  \dH\bigl(W(A), W(B)\bigr)
+  &\leq \max_{i} \dH\bigl(w_i(A), w_i(B)\bigr) && \text{(lemme 1)} \\
+  &\leq \max_{i} k_i\, \dH(A,B) = k\, \dH(A,B). && \text{(lemme 2)}
+\end{align*}
+\cqfd
+
+\Section{hutchinson}{Démonstration}{Le théorème de Hutchinson}
+\etape{La preuve}
+$W$ est une contraction de rapport $k$ (diapo \voir{w-contraction}) de
+l'espace complet $\bigl(\Comp{\R^2}, \dH\bigr)$. Le théorème de Banach,
+sous sa forme générale, s'applique à $f = W$, avec $x_0 = B$ et
+$x_1 = W(B)$ :
+\begin{itemize}
+  \item point fixe unique : l'attracteur $A = W(A)$ ;
+  \item convergence de $W^n(B)$ vers $A$, pour tout $B$ ;
+  \item majoration de l'erreur, en remplaçant $d(x_0, x_1)$ par
+    $\dH\bigl(B, W(B)\bigr)$.
+\end{itemize}
+\cqfd
+
+\etape{Ce qu'il faut souligner}
+\begin{itemize}
+  \item Le « point » fixe est une figure entière, et la suite qui y
+    converge est une suite de figures.
+  \item La preuve est courte parce que tout le travail a été fait aux
+    chapitres 1 et 2 : transformations affines, distance de Hausdorff,
+    complétude, Banach.
+  \item La complétude de $\Comp{\R^2}$ est admise (Hausdorff ; preuve dans
+    Barnsley, Fractals Everywhere).
+\end{itemize}
+
+\Section{pixel}{Calcul et exercice}{Le nombre d'étapes, et un SIF sur le carré}
+\etape{La distance $\dH(S_0, S_1)$}
+Comme $S_1 \subseteq S_0$, il suffit de trouver le point de $S_0$ le plus
+loin de $S_1$ : le centre du triangle retiré. Sa distance à $S_1$ est le
+rayon du cercle inscrit dans un triangle équilatéral de côté $\frac12$ :
+\[ \frac12 \cdot \frac{\sqrt3}{6} = \frac{\sqrt3}{12} \approx \num{0.144}. \]
+
+\etape{La majoration}
+\[ \dH(S_n, S) \leq \frac{(1/2)^n}{1 - 1/2} \cdot \frac{\sqrt3}{12}
+   = \Bigl(\frac12\Bigr)^{\!n-1} \frac{\sqrt3}{12}. \]
+$n = 8$ : $\num{0.00113}$ ; $n = 9$ : $\num{0.00056}$. Neuf étapes, soit
+$3^9 = \num{19683}$ triangles.
+
+\begin{ex}[un SIF sur le carré]
+  $w_1(\vec x) = \frac13\vec x$, $w_2(\vec x) = \frac13\vec x + (\frac23, 0)$,
+  $C$ le carré unité.
+  \begin{itemize}
+    \item $W(C) = \intff{0}{\frac13}^2 \cup
+      \bigl(\intff{\frac23}{1} \times \intff{0}{\frac13}\bigr)$ ; $W^2(C)$ :
+      quatre carrés de côté $\frac19$ posés sur l'axe des $x$.
+    \item $\dH\bigl(W(C), C\bigr)$ : le point de $C$ le plus loin de $W(C)$
+      est $\bigl(\frac12, 1\bigr)$, à distance
+      $\sqrt{\bigl(\frac16\bigr)^2 + \bigl(\frac23\bigr)^2} = \frac{\sqrt{17}}{6}
+      \approx \num{0.687}$ de $\bigl(\frac13, \frac13\bigr)$.
+    \item $k = \frac13$, et $\dH\bigl(W^n(C), A\bigr) \leq
+      \frac{\sqrt{17}}{4}\bigl(\frac13\bigr)^n$ : $n = 4$ donne
+      $\num{0.0127}$, $n = 5$ donne $\num{0.0042}$. Pour $\num{0.01}$, il
+      faut $n \geq 5$.
+  \end{itemize}
+\end{ex}
+
+\Section{points-fixes}{Démonstration}{Les points fixes des $w_i$ sont dans l'attracteur}
+Par Banach, $w_i$ a un unique point fixe $\xb_i$.
+
+\etape{La preuve}
+Soit $a \in A$. La suite $a, w_i(a), w_i^2(a), \ldots$ reste dans $A$,
+car $w_i(A) \subseteq W(A) = A$. Elle converge vers $\xb_i$ (Banach). Comme
+$A$ est fermé, la limite $\xb_i$ est dans $A$.
+\cqfd
+
+\etape{Pour Sierpiński}
+$w_i = h_{S_i,1/2}$ fixe son centre $S_i$ : les trois sommets sont dans $S$.
+Puis $w_j(S_i)$, $w_k \circ w_j(S_i)$, etc. : les sommets de tous les petits
+triangles.
+
+\Section{collage}{Démonstration et méthode}{Le théorème du collage}
+\etape{La preuve}
+Point 3 de Hutchinson avec $B = L$ et $n = 0$ :
+\[ \dH(L, A) = \dH\bigl(W^0(L), A\bigr) \leq \frac{k^0}{1-k}\, \dH\bigl(L, W(L)\bigr). \]
+\cqfd
+
+\etape{Trouver $w$ à partir de trois points}
+Si $w(\vec x) = A\vec x + \vec t$ envoie $(0,0)$, $(1,0)$ et $(0,1)$ sur $P$,
+$Q$ et $R$, alors
+\[ \vec t = P, \qquad A = \bigl(\,Q - P \;\big|\; R - P\,\bigr)
+   \quad\text{(colonnes)}. \]
+Pour trois points repères quelconques, on résout deux systèmes $3 \times 3$
+(un pour la première ligne de $(A \mid \vec t)$, un pour la deuxième).
+
+\begin{ex}
+  Une pièce qui envoie le carré unité sur le rectangle de sommets $(0,1)$,
+  $(\frac12, 1)$, $(0, 2)$ : $\vec t = (0,1)$ et
+  $A = \mat{\frac12}{0}{0}{1}$. Le rapport est $1$ : ce n'est pas une
+  contraction, et la pièce doit être revue.
+\end{ex}
+
+\Section{arbre}{Remarque}{L'arbre : le rapport et l'autosimilarité}
+\begin{itemize}
+  \item Rapports : $w_1$ a pour rapport $\max\{\num{0.03}, \num{0.42}\} = \num{0.42}$ ;
+    $w_2$ et $w_3$, $\num{0.58}$ ; $w_4$, $\num{0.42}$. Donc $k = \num{0.58}$.
+  \item Le facteur $\frac{1}{1-k} = \frac{1}{\num{0.42}} \approx \num{2.4}$ du
+    collage reste modéré.
+  \item $w_1$ comprime beaucoup plus horizontalement que verticalement :
+    elle n'est pas une similitude. L'attracteur d'un SIF n'a pas à être
+    autosimilaire.
+\end{itemize}
+
+\Section{fougere}{Calcul}{Les quatre applications de la fougère}
+\etape{$w_1$ : la tige}
+$w_1(x,y) = (0 ; \num{0.16}\,y)$. Déterminant nul : toute la fougère est
+écrasée sur un segment vertical. La définition d'un SIF ne demande pas
+l'inversibilité.
+
+\etape{$w_2$ : la fougère moins une paire de folioles}
+\[ \mat{\num{0.85}}{\num{0.04}}{\num{-0.04}}{\num{0.85}}
+   = \num{0.851}\, r_\theta, \qquad \sqrt{\num{0.85}^2 + \num{0.04}^2}
+   \approx \num{0.851}, \]
+avec $\theta \approx -3^\circ$ (sens horaire). Une similitude : elle crée
+l'autosimilarité le long de la tige.
+
+\etape{$w_3$ et $w_4$ : les folioles du bas}
+\begin{align*}
+  \dete A_3 &= \num{0.20} \cdot \num{0.22} + \num{0.26} \cdot \num{0.23} = \num{0.1038}, \\
+  \dete A_4 &= -\num{0.036} - \num{0.0728} = \num{-0.1088}.
+\end{align*}
+Le déterminant de $w_4$ est négatif : cette application retourne la
+fougère, d'où des folioles de part et d'autre de la tige.
+
+\begin{ex}[défi]
+  Retrouver ces coefficients par le collage : repérer la base de la tige,
+  la pointe de la fronde et le bout de la foliole inférieure gauche sur
+  chacune des quatre pièces, puis résoudre. L'attracteur dépend
+  continûment des coefficients : de petites erreurs de mesure changent
+  peu la fougère.
+\end{ex}
+
+\Section{moran}{Démonstration}{L'équation de Moran}
+Soit $\varphi(d) = r_1^d + \cdots + r_N^d$.
+
+\etape{Continuité et décroissance}
+$r_i^d = \eu^{d \ln r_i}$, avec $\ln r_i < 0$ : chaque terme est continu
+et strictement décroissant ; $\varphi$ aussi.
+
+\etape{Les valeurs aux extrémités}
+$\varphi(0) = N \geq 2 > 1$, et $\varphi(d) \to 0$ quand $d \to \infty$.
+
+\etape{Conclusion}
+Par le théorème des valeurs intermédiaires, $\varphi$ prend la valeur $1$ ;
+par la stricte décroissance, une seule fois.
+\cqfd
+
+\begin{rem}
+  Si tous les $r_i$ valent $r$, l'équation devient $N r^d = 1$ : on
+  retrouve la dimension de similitude.
+\end{rem}
+
+\begin{classe}
+  Comparer la résolution graphique dans Desmos avec la résolution par
+  logarithmes de $N r^d = 1$ montre ce que les logarithmes permettent de
+  faire, et ce qu'ils ne permettent pas. Dans WolframAlpha :
+  solve 2(1/2)\^{}d + 3(1/3)\^{}d = 1.
+\end{classe}
+
+\Section{moran-newton}{Calcul}{La méthode de Newton pour l'équation de Moran}
+\[ f(d) = 2\Bigl(\frac12\Bigr)^{\!d} + (\num{0.4})^d - 1, \qquad
+   f'(d) = 2\Bigl(\frac12\Bigr)^{\!d}\ln\frac12 + (\num{0.4})^d \ln(\num{0.4}). \]
+
+\etape{Le premier pas, à partir de $d_0 = 1$}
+\[ f(1) = 1 + \num{0.4} - 1 = \num{0.4}, \qquad
+   f'(1) = -\num{0.6931} - \num{0.3665} = -\num{1.0597}, \]
+\[ d_1 = 1 - \frac{\num{0.4}}{-\num{1.0597}} \approx \num{1.3775}. \]
+
+\etape{La suite}
+$d_2 \approx \num{1.44409}$, $d_3 \approx \num{1.445852}$,
+$d_4 \approx \num{1.445854}$ : le nombre de décimales exactes double à
+peu près à chaque pas.
+
+\etape{Vérifier la vraisemblance}
+Trois copies de rapport $\num{0.4}$ donneraient
+$\frac{\ln 3}{\ln \num{2.5}} \approx \num{1.199}$ ; trois de rapport
+$\frac12$, $\frac{\ln 3}{\ln 2} \approx \num{1.585}$. La valeur trouvée
+est entre les deux.
+
+\Section{sif-rapports}{Exercice}{Des rapports différents}
+Deux similitudes de rapport $\frac12$, trois de rapport $\frac14$,
+condition de l'ouvert.
+
+\etape{Le rapport de contraction}
+Le plus grand rapport : $k = \frac12$.
+
+\etape{La dimension}
+$2\bigl(\frac12\bigr)^d + 3\bigl(\frac14\bigr)^d = 1$. Avec
+$u = \bigl(\frac12\bigr)^d$, on a $\bigl(\frac14\bigr)^d = u^2$ :
+\[ 3u^2 + 2u - 1 = 0 \iff (3u - 1)(u + 1) = 0. \]
+Comme $u > 0$, $u = \frac13$, donc $2^d = 3$ et
+$d = \frac{\ln 3}{\ln 2} \approx \num{1.585}$.
+
+\etape{Avec trois similitudes de rapport $\frac13$}
+$2\bigl(\frac12\bigr)^d + 3\bigl(\frac13\bigr)^d = 1$ ne se ramène pas à
+une équation polynomiale. Newton ou la dichotomie : $d \approx \num{1.788}$.
+
+\begin{ex}
+  $2\bigl(\frac12\bigr)^d + 2\bigl(\frac14\bigr)^d = 1$ donne
+  $2u^2 + 2u - 1 = 0$, $u = \frac{\sqrt3 - 1}{2}$ et
+  $d = \frac{\ln(1 + \sqrt3)}{\ln 2} \approx \num{1.450}$.
+\end{ex}
+
+\Section{deterministe}{Démonstration}{La précision de l'algorithme déterministe}
+\etape{Tous les points sont dans $S$}
+L'origine est le point fixe de $w_1$, donc dans $S$ (diapo
+\voir{points-fixes}). Comme $w_i(S) \subseteq S$, tous les points calculés
+sont dans $S$.
+
+\etape{Ils sont répartis partout}
+$W^8$ est une contraction de rapport $\bigl(\frac12\bigr)^8$ et
+$W^8(S) = S$. Tout point de $S$ est à distance au plus $1$ de l'origine :
+\[ \dH\bigl(W^8(\{O\}), S\bigr) = \dH\bigl(W^8(\{O\}), W^8(S)\bigr)
+   \leq \Bigl(\frac12\Bigr)^{\!8} \dH\bigl(\{O\}, S\bigr)
+   \leq \Bigl(\frac12\Bigr)^{\!8} \approx \num{0.004}. \]
+Tout point de $S$ est donc à moins de $\num{0.004}$ d'un point dessiné.
+\cqfd
+
+\etape{Le coût pour la fougère}
+Pour que $\num{0.85}^n < \num{0.001}$, il faut
+$n > \frac{\ln 1000}{\ln(1/\num{0.85})} \approx \num{42.5}$ : $43$
+étapes, et plus de $4^{40} \approx \num{1.2e24}$ points.
+
+\Section{chaos-rapproche}{Démonstration}{Le jeu du chaos se rapproche de l'attracteur}
+\etape{Un coup}
+Soit $P$ un point et $a \in A$ le plus proche de $P$ :
+$\dE(P,a) = d(P,A)$. Comme $w_i(a) \in w_i(A) \subseteq A$,
+\[ d\bigl(w_i(P), A\bigr) \leq \dE\bigl(w_i(P), w_i(a)\bigr)
+   \leq k\, \dE(P,a) = k\, d(P,A). \]
+
+\etape{$m$ coups}
+Par récurrence sur $m$ : $d(P_m, A) \leq k^m d(P_0, A)$, quels que soient
+les indices tirés.
+\cqfd
+
+\etape{Pourquoi le nuage recouvre tout $A$}
+$A$ est la réunion des $N^m$ pièces $w_{j_1} \circ \cdots \circ w_{j_m}(A)$,
+de taille au plus $k^m$ fois celle de $A$. Si les $m$ derniers tirages
+sont $j_m, \dots, j_1$, dans cet ordre, le point courant est (presque) dans
+cette pièce. Cette suite de tirages a une probabilité positive à chaque
+coup : sur un grand nombre de coups, elle se produit, et même
+régulièrement.
+
+\Section{probas}{Calcul}{Les probabilités de la fougère}
+Une application de partie linéaire $A_i$ multiplie les aires par
+$\lvert \dete A_i\rvert$.
+
+\etape{Les déterminants}
+$\dete A_1 = 0$, $\dete A_2 = \num{0.7225} + \num{0.0016} = \num{0.7241}$,
+$\dete A_3 = \num{0.1038}$, $\dete A_4 = \num{-0.1088}$.
+
+\etape{Les proportions}
+La somme des valeurs absolues est $\num{0.9367}$ :
+\[ p_2 \approx \frac{\num{0.7241}}{\num{0.9367}} \approx \num{0.77}, \quad
+   p_3 \approx \num{0.11}, \quad p_4 \approx \num{0.12}. \]
+On remplace le déterminant nul de $w_1$ par une petite valeur pour que la
+tige soit visitée. Barnsley retient $\num{0.01}$, $\num{0.85}$, $\num{0.07}$,
+$\num{0.07}$.
+
+\begin{rem}
+  Avec des probabilités, un SIF décrit aussi une répartition des points
+  sur la figure (Barnsley et Demko, 1985), utile pour les images en
+  niveaux de gris.
+\end{rem}
+
+\Section{chaos-carre}{Exercice}{Le jeu du chaos sur un carré}
+Sommets $(0,0)$, $(1,0)$, $(1,1)$, $(0,1)$, chacun avec la probabilité
+$\frac14$.
+
+\etape{À mi-chemin}
+On applique $h_{S_i,1/2}$ : quatre homothéties de rapport $\frac12$ qui
+envoient le carré $C$ sur ses quatre quarts. Donc $W(C) = C$, et par
+unicité l'attracteur est $C$ : les points remplissent uniformément le
+carré.
+
+\etape{Aux deux tiers du chemin}
+$P + \frac23(S_i - P) = \frac13 P + \frac23 S_i = h_{S_i,1/3}(P)$. Les
+copies sont les carrés de coin de côté $\frac13$ : une poussière de
+Cantor, de dimension $\frac{\ln 4}{\ln 3} \approx \num{1.262}$, la même que
+celle de la courbe de von Koch.
+
+\etape{Le trou central de Sierpiński}
+Si $P$ est dans le triangle, le milieu de $P$ et de $S_i$ est dans
+$h_{S_i,1/2}(\text{triangle})$, le petit triangle de coin de $S_i$ : jamais
+dans le trou central.
+
+\begin{classe}
+  Le jeu à la main rend la règle transparente ; il faut cependant des
+  milliers de points pour voir le triangle, d'où l'intérêt de le
+  programmer. Sans le théorème de Hutchinson, l'enseignant ne peut
+  expliquer l'apparition de la figure que partiellement.
+\end{classe}
+
+\Section{weierstrass}{Calcul}{La fonction de Weierstrass}
+\etape{Convergence et continuité}
+$\bigl\lvert a^n \cos(b^n \pi x)\bigr\rvert \leq a^n$ et $\sum a^n$
+converge ($0 < a < 1$). La convergence est uniforme, et une limite
+uniforme de fonctions continues est continue.
+
+\etape{L'identité $W(x) = \cos(\pi x) + a\,W(bx)$}
+\[ W(x) = \cos(\pi x) + \sum_{n=1}^{\infty} a^n \cos(b^n \pi x)
+   = \cos(\pi x) + a \sum_{m=0}^{\infty} a^m \cos\bigl(b^m \pi (bx)\bigr). \]
+
+\etape{La dimension du graphe}
+$2 + \frac{\ln a}{\ln b}$, pour $a = \frac12$ et $b = 3$ :
+$2 - \frac{\ln 2}{\ln 3} \approx 2 - \num{0.631} = \num{1.369}$ (Shen, 2018).
+
+\begin{rem}
+  Weierstrass exigeait $ab > 1 + \frac32\pi$ ; Hardy (1916) a montré que
+  $ab \geq 1$ suffit, ce qui autorise $a = \frac12$, $b = 3$.
+\end{rem}
+
+\begin{histo}
+  Weierstrass a enseigné près de quinze ans au secondaire, le métier
+  auquel se préparent les étudiants du cours. Sa fonction, présentée en
+  1872, n'a été publiée qu'en 1875, par Paul du Bois-Reymond.
+\end{histo}
+
+\Section{cote}{Calcul}{La loi de Richardson et la courbe de von Koch}
+Avec un compas d'ouverture $\varepsilon = \bigl(\frac13\bigr)^n$, on mesure
+la ligne brisée $K_n$ : $L = \bigl(\frac43\bigr)^n$.
+
+\etape{La vérification}
+Avec $D = \frac{\ln 4}{\ln 3}$, on a $3^D = 4$, donc
+\[ \varepsilon^{1-D} = 3^{-n(1-D)} = \frac{(3^D)^n}{3^n} = \frac{4^n}{3^n}
+   = \Bigl(\frac43\Bigr)^{\!n}. \]
+
+\etape{Pour une côte}
+Avec $D \approx \num{1.25}$, diviser $\varepsilon$ par $2$ multiplie la
+longueur mesurée par $2^{\num{0.25}} \approx \num{1.19}$ : la longueur
+croît sans borne quand l'unité diminue.
+
+\begin{histo}
+  L'ensemble de Mandelbrot vient de l'itération de $z \mapsto z^2 + c$ dans
+  le plan complexe ; il ne provient pas d'un SIF.
+\end{histo}
+
+\Section{cartoon}{Vérification}{La caricature de cours boursier}
+\begin{align*}
+  w_1\col xy &= \mat{\frac49}{0}{0}{\frac23}\col xy, &
+  w_2\col xy &= \mat{\frac19}{0}{0}{-\frac13}\col xy + \col{\frac49}{\frac23}, \\
+  w_3\col xy &= \mat{\frac49}{0}{0}{\frac23}\col xy + \col{\frac59}{\frac13}.
+\end{align*}
+
+\etape{Les extrémités}
+$w_1 : (0,0) \mapsto (0,0)$, $(1,1) \mapsto \bigl(\frac49, \frac23\bigr)$ ;
+$w_2 : (0,0) \mapsto \bigl(\frac49, \frac23\bigr)$,
+$(1,1) \mapsto \bigl(\frac59, \frac13\bigr)$ ;
+$w_3 : (0,0) \mapsto \bigl(\frac59, \frac13\bigr)$, $(1,1) \mapsto (1,1)$.
+Les trois images de la tendance forment le générateur.
+
+\etape{La règle $\lvert\Delta y\rvert = \sqrt{\Delta x}$}
+$\frac23 = \sqrt{\frac49}$ et $\frac13 = \sqrt{\frac19}$ : comme dans le
+mouvement brownien, l'amplitude sur une durée $\Delta t$ est
+proportionnelle à $\sqrt{\Delta t}$.
+
+\etape{Le rapport de contraction}
+$\max\bigl\{\frac23, \frac13, \frac23\bigr\} = \frac23$. Les $w_i$ ne sont
+pas des similitudes : le temps est plus comprimé que les prix.
+
+\begin{rem}
+  En mélangeant au hasard l'ordre des trois morceaux à chaque remplacement,
+  on obtient une courbe d'allure boursière ; en déplaçant les points
+  intérieurs du générateur, des alternances de calme et d'agitation
+  (modèle multifractal de Mandelbrot, Calvet et Fisher, 1997).
+\end{rem}
+
+\end{document}

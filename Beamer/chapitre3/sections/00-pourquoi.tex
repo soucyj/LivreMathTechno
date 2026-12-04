@@ -1,0 +1,87 @@
+% ═══════════════════════════════════════════════════════════════════════
+\section{Des monstres aux fractales}
+% ═══════════════════════════════════════════════════════════════════════
+
+\begin{frame}{Un flocon au contour infini}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \FigBox[0.66\textheight]{%
+        \begin{tikzpicture}[scale=4.4]
+          \fill[steelblue4!12] (0,0) -- (0.5,0.8660254) -- (1,0) -- cycle;
+          \begin{scope}[fractale/.style={fill=steelblue4!22, draw=Dominante, thin, line join=round}]
+            \input{figures/fractales/flocon-koch-4.tikz}
+          \end{scope}
+          \draw[Dominante!45, dashed, thin] (0,0) -- (0.5,0.8660254) -- (1,0) -- cycle;
+        \end{tikzpicture}}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      Le flocon de von Koch, à la quatrième étape, sur le triangle de
+      départ (en pointillé).
+      \pause
+      \medskip
+
+      À la limite, son contour est-il de longueur finie ? Et l'aire qu'il
+      délimite ?
+      \pause
+      \medskip
+
+      \reponse{contour de longueur infinie, aire finie.}
+      \pause
+      \medskip
+
+      Mandelbrot, 1975 : \defi{fractale}, du latin fractus, « brisé ».
+      Des irrégularités à toutes les échelles : un agrandissement ne
+      rend jamais la figure lisse.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Des monstres devenus modèles}
+  Fin du \siecle{19} : des contre-exemples construits exprès, qu'on
+  appelait des monstres.
+  \begin{itemize}
+    \item des courbes continues sans tangente ;
+    \item des ensembles percés d'une infinité de trous.
+  \end{itemize}
+  \pause
+  \vfill
+  Avec l'ordinateur, on les dessine, et on constate qu'ils décrivent
+  bien des formes naturelles : côtes, nuages, végétaux, réseaux
+  sanguins.
+  \pause
+  \vfill
+  \begin{lumiere}
+    Quelques transformations affines (chapitre 1) suffisent à définir ces
+    figures ; le théorème de Banach (chapitre 2), appliqué à l'espace des
+    compacts, garantit qu'elles existent.
+  \end{lumiere}
+\end{frame}
+
+\begin{frame}{Le chemin du chapitre}
+  \FigBox[0.62\textheight]{%
+    \begin{tikzpicture}[
+        etape/.style={draw=Dominante, fill=DefBG, thick, align=center,
+          font=\sffamily\scriptsize, minimum height=1.05cm, text width=2.15cm},
+        but/.style={etape, draw=Accent, fill=AccentBG}]
+      \node[etape] (m) at (0,0) {von Koch,\\Sierpiński};
+      \node[etape] (a) at (2.8,0) {Autosimilarité};
+      \node[etape] (d) at (5.6,0) {Dimension de\\similitude};
+      \node[but] (s) at (2.8,-1.8) {SIF et théorème\\de Hutchinson};
+      \node[etape] (c) at (5.6,-1.8) {Théorème\\du collage};
+      \node[etape] (g) at (8.4,-1.8) {Dimension\\généralisée};
+      \node[etape] (al) at (2.8,-3.6) {Algorithme\\déterministe};
+      \node[etape] (j) at (5.6,-3.6) {Jeu du chaos};
+      \node[etape, text width=2.4cm] (w) at (8.4,-3.6) {Weierstrass,\\Mandelbrot};
+      \node[etape, draw=Ardoise, fill=white, text width=1.8cm] (b) at (0,-1.8) {Banach\\(chap. 2)};
+      \draw[fleche] (m) -- (a);
+      \draw[fleche] (a) -- (d);
+      \draw[fleche] (b) -- (s);
+      \draw[fleche] (a) -- (s);
+      \draw[fleche] (s) -- (c);
+      \draw[fleche] (d.east) to[out=0, in=90] (g.north);
+      \draw[fleche] (c) -- (g);
+      \draw[fleche] (s) -- (al);
+      \draw[fleche] (al) -- (j);
+      \draw[fleche] (j) -- (w);
+    \end{tikzpicture}}
+\end{frame}

@@ -1,0 +1,700 @@
+% ═══════════════════════════════════════════════════════════════════════
+%  accompagnement.tex — Document d'accompagnement du diaporama du
+%  chapitre 1 (MAT-2901) : ce que l'enseignant écrit au tableau
+%  (démonstrations, calculs, exemples supplémentaires, remarques).
+%
+%  Chaque section porte le numéro de la ou des diapos auxquelles elle se
+%  rapporte. Ces numéros sont lus dans diapos-fiches.tex, que main.tex
+%  écrit à chaque compilation : compiler main.tex d'abord.
+%    \Section{étiquettes}{nature}{titre}  étiquettes : celles des \fiche{}
+%    \voir{étiquette}                     numéro de la diapo, dans le texte
+%
+%  Format : lettre portrait, 13 pt. Compilation : lualatex (deux passages).
+% ═══════════════════════════════════════════════════════════════════════
+
+\documentclass[fontsize=13pt, letterpaper, parskip=half]{scrartcl}
+\usepackage[french]{babel}
+\usepackage[letterpaper, top=2.4cm, bottom=2.4cm, left=2.6cm, right=2.6cm,
+            headsep=0.8cm, footskip=1.2cm]{geometry}
+\input{commun}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage{pagecolor}
+\usepackage{ragged2e}
+\usepackage[headsepline=false]{scrlayer-scrpage}
+
+\pagecolor{Fond}
+\color{Texte}
+\linespread{1.18}
+\setlength{\parskip}{0.7em plus 0.2em}
+\AtBeginDocument{\RaggedRight}
+\addtokomafont{disposition}{\color{Dominante}}
+\setkomafont{pagehead}{\normalfont}
+\setkomafont{pagefoot}{\normalfont}
+
+% Boîtes aérées
+\tcbset{
+  boiteJS/.style 2 args={
+    enhanced, sharp corners, boxrule=0pt, frame hidden,
+    borderline west={1.5mm}{0pt}{#1},
+    colback=#2, left=4mm, right=4mm, top=3mm, bottom=3mm,
+    before skip=5mm, after skip=5mm,
+  },
+}
+
+% Listes
+\setlist{itemsep=0.5em, topsep=0.5em}
+\setlist[enumerate]{label={\sffamily\color{Accent}\arabic*.}, leftmargin=1.7em}
+\setlist[itemize]{label={\color{Dominante}\raise0.2ex\hbox{\small$\bullet$}},
+                  leftmargin=1.4em}
+
+% Étape d'un calcul ou d'une démonstration : petit titre ocre
+\newcommand{\etape}[1]{\par\needspace{4\baselineskip}\addvspace{0.5em}%
+  {\sffamily\color{Accent}#1}\par\nobreak\vspace{0.1em}}
+\newcommand{\cqfd}{\par\nopagebreak{\raggedleft\color{Ardoise}\sffamily\small fin de la démonstration\par}}
+
+% ── Numéros de diapo, lus dans le fichier écrit par main.tex ──────────
+\makeatletter
+\newcommand{\diapoDe}[2]{\expandafter\gdef\csname diapo@#1\endcsname{#2}}
+\newcommand{\numdiapo}[1]{%
+  \ifcsname diapo@#1\endcsname\csname diapo@#1\endcsname\else ??\fi}
+\makeatother
+\InputIfFileExists{diapos-fiches.tex}{}{%
+  \PackageWarningNoLine{accompagnement}{diapos-fiches.tex absent :
+    compiler main.tex d'abord}}
+\newcommand{\voir}[1]{\numdiapo{#1}}
+
+% « Diapo 7 », « Diapos 23 et 24 », « Diapos 12, 13 et 14 »
+\ExplSyntaxOn
+\seq_new:N \l__acc_diapos_seq
+\NewDocumentCommand \ListeDiapos { m }
+  {
+    \seq_clear:N \l__acc_diapos_seq
+    \clist_map_inline:nn {#1}
+      { \seq_put_right:Nx \l__acc_diapos_seq { \numdiapo{##1} } }
+    \seq_remove_duplicates:N \l__acc_diapos_seq
+    \int_compare:nNnTF { \seq_count:N \l__acc_diapos_seq } > { 1 }
+      { Diapos } { Diapo }
+    \nobreakspace
+    \seq_use:Nnnn \l__acc_diapos_seq { ~et~ } { ,~ } { ~et~ }
+  }
+\ExplSyntaxOff
+
+% ── Section : numéro(s) de diapo, nature, titre ───────────────────────
+% \Section{étiquettes}{nature}{titre}
+\newcommand{\Section}[3]{%
+  \par\needspace{14\baselineskip}%
+  \addvspace{1.6em}%
+  \addcontentsline{toc}{section}{\protect\lignesommaire{\ListeDiapos{#1}}{#3}}%
+  {\sffamily\small\color{Accent}\ListeDiapos{#1}%
+   \hspace{0.5em}{\color{Ardoise}·\hspace{0.5em}#2}\par}
+  \vspace{0.1em}
+  {\sffamily\bfseries\Large\color{Dominante}#3\par}
+  \vspace{0.25em}
+  {\color{Accent}\rule{2.4cm}{0.6mm}}\par\nobreak
+  \vspace{0.2em}}
+
+% Sommaire
+\newcommand{\lignesommaire}[2]{%
+  \makebox[8em][l]{\sffamily\color{Accent}#1}#2}
+\makeatletter
+\renewcommand{\l@section}[2]{\par\noindent\hangindent=8em#1\par\vspace{0.1em}}
+\makeatother
+
+% ── En-tête et pied de page ────────────────────────────────────────────
+\clearpairofpagestyles
+\ihead{\sffamily\footnotesize\color{Ardoise}Chapitre 1 · Les transformations du plan}
+\ohead{\sffamily\footnotesize\color{Ardoise}Document d'accompagnement}
+\ofoot{\sffamily\footnotesize\color{Ardoise}\thepage}
+\pagestyle{scrheadings}
+
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════════════
+%  Titre et sommaire
+% ═══════════════════════════════════════════════════════════════════════
+\thispagestyle{empty}
+\vspace*{0.5cm}
+{\sffamily\bfseries\huge\color{Dominante}Les transformations du plan\par}
+\vspace{0.3em}
+{\sffamily\large\color{Ardoise}Chapitre 1 — Document d'accompagnement du diaporama\par}
+\vspace{0.2em}
+{\sffamily\small\color{Ardoise}MAT-2901 · Jérôme Soucy · Université Laval\par}
+\vspace{0.6em}
+{\color{Dominante}\rule{0.62\linewidth}{0.8mm}}%
+{\color{Accent}\rule{0.24\linewidth}{0.8mm}}%
+{\color{GrisPale}\rule{0.14\linewidth}{0.8mm}}
+
+\vspace{0.8em}
+Ce document contient ce qui s'écrit au tableau : démonstrations, calculs
+détaillés, exemples supplémentaires et remarques. Chaque section indique
+la diapo à laquelle elle se rapporte ; dans le diaporama, ces diapos
+portent la mention {\color{Accent}\faChalkboard\enspace au tableau} dans
+le pied de page.
+
+\vspace{0.6em}
+{\sffamily\color{Dominante}Sommaire\par}
+{\small
+\makeatletter\@starttoc{toc}\makeatother}
+
+\clearpage
+
+\Section{symcentrale}{Démonstration}{La symétrie centrale}
+On identifie les points à leurs coordonnées. Dire que $M$ est le milieu
+de $[PP']$, c'est dire $M = \frac12(P + P')$. Donc
+\[ f(P) = 2M - P. \]
+
+\etape{Vérification des quatre conditions}
+\begin{enumerate}
+  \item Partout définie : $2M - P$ existe pour tout point $P$.
+  \item Univoque : la formule donne un seul point.
+  \item Injective : si $2M - P = 2M - Q$, alors $P = Q$.
+  \item Surjective : un point $Q$ donné est l'image de $2M - Q$, car
+    $f(2M - Q) = 2M - (2M - Q) = Q$.
+\end{enumerate}
+
+\etape{Une propriété de plus}
+Le calcul précédent montre que $f\circ f = \id$ : la symétrie centrale
+est sa propre réciproque.
+
+\begin{rem}
+  En coordonnées, avec $M = (h,k)$ : $f(x,y) = (2h - x,\ 2k - y)$.
+  C'est l'homothétie de centre $M$ et de rapport $-1$ (diapo \voir{homothetie}).
+\end{rem}
+
+\Section{pixel}{Exemples supplémentaires}{Transformation ou non ?}
+\etape{L'arrondi au pixel près}
+Tous les points du carré $\left]\num{0.5}\,;\num{1.5}\right[ \times
+\left]\num{0.5}\,;\num{1.5}\right[$ ont pour image $(1,1)$ : pas
+injective. Le point $(\num{0.5} ; 0)$ n'est l'image d'aucun point : pas
+surjective.
+
+\etape{D'autres fonctions de $\R^2$ dans $\R^2$}
+\begin{enumerate}
+  \item $f(x,y) = (x^5,\ y)$. Oui : $x \mapsto x^5$ est une bijection de
+    $\R$ ; la réciproque est $f^{-1}(x,y) = (\sqrt[5]{x},\ y)$.
+  \item $f(x,y) = (x^2 + y^2,\ y)$. Non : $f(1,0) = f(-1,0) = (1,0)$, et
+    $(-1,0)$ n'a pas d'antécédent.
+  \item $f(x,y) = (\tan x,\ y)$. Non : $f$ n'est pas définie en
+    $x = \frac{\pi}{2}$.
+  \item $f(x,y) = (x + y,\ x - y)$. Oui : la réciproque est
+    $f^{-1}(u,v) = \left(\frac{u+v}{2},\ \frac{u-v}{2}\right)$.
+\end{enumerate}
+
+\begin{lumiere}
+  Pour montrer qu'une fonction est une transformation, le plus rapide
+  est souvent d'exhiber sa réciproque. Pour montrer qu'elle n'en est pas
+  une, un seul contre-exemple suffit.
+\end{lumiere}
+
+\Section{composee}{Démonstration}{La composée de deux transformations}
+\begin{prop}
+  Si $f, g \in \Transf$, alors $f\circ g \in \Transf$.
+\end{prop}
+
+$f\circ g$ est partout définie et univoque, comme $f$ et $g$.
+
+\etape{Injective}
+Si $f(g(P)) = f(g(Q))$, alors $g(P) = g(Q)$ car $f$ est injective, puis
+$P = Q$ car $g$ est injective.
+
+\etape{Surjective}
+Soit $R$ un point. Comme $f$ est surjective, il existe $Q$ tel que
+$f(Q) = R$. Comme $g$ est surjective, il existe $P$ tel que $g(P) = Q$.
+Alors $(f\circ g)(P) = f(Q) = R$.
+\cqfd
+
+\Section{ordre}{Calcul}{L'ordre compte : la preuve par les matrices}
+La rotation de $90°$ et la réflexion d'axe $Ox$ sont linéaires :
+\[ r = \mat{0}{-1}{1}{0}, \qquad R = \mat{1}{0}{0}{-1}. \]
+
+\etape{Les deux produits}
+\begin{gather*}
+  r\circ R = \mat{0}{-1}{1}{0}\mat{1}{0}{0}{-1} = \mat{0}{1}{1}{0},\\
+  R\circ r = \mat{1}{0}{0}{-1}\mat{0}{-1}{1}{0} = \mat{0}{-1}{-1}{0}.
+\end{gather*}
+$r\circ R$ est la réflexion d'axe $y = x$ ; $R\circ r$ est la réflexion
+d'axe $y = -x$. Et $R\circ r = -(r\circ R)$ : les deux images sont
+symétriques par rapport à l'origine.
+
+\etape{Une relation utile}
+$r^{-1} = \mat{0}{1}{-1}{0}$ et $r^{-1}\circ R = \mat{0}{-1}{-1}{0}$,
+donc
+\[ R\circ r = r^{-1}\circ R. \]
+
+\begin{classe}
+  Faire la manipulation avec une feuille transparente marquée d'un
+  « F » avant de faire le calcul : prédire, puis vérifier.
+\end{classe}
+
+\Section{groupe}{Démonstration}{$(\Transf, \circ)$ est un groupe}
+\begin{enumerate}
+  \item Fermeture : c'est la diapo \voir{composee}.
+  \item Associativité : pour tout point $P$,
+    \[ \bigl((f\circ g)\circ h\bigr)(P) = f\bigl(g(h(P))\bigr)
+       = \bigl(f\circ (g\circ h)\bigr)(P). \]
+  \item Identité : $\id(P) = P$ est une transformation, et
+    $f(\id(P)) = \id(f(P)) = f(P)$.
+  \item Inverse : $f$ est une bijection, donc tout point $Q$ a un unique
+    antécédent ; on pose $f^{-1}(Q) = $ cet antécédent. Alors
+    $f\circ f^{-1} = f^{-1}\circ f = \id$, et $f^{-1}$ est une bijection
+    (sa réciproque est $f$).
+\end{enumerate}
+
+\etape{Non commutatif}
+La diapo \voir{ordre} donne $r\circ R \neq R\circ r$.
+\cqfd
+
+\begin{rem}
+  On ne vérifie jamais l'associativité « à la main » : elle vient de la
+  définition même de la composée.
+\end{rem}
+
+\Section{inverse}{Démonstration}{L'inverse d'une composée}
+\begin{prop}
+  $(f\circ g)^{-1} = g^{-1}\circ f^{-1}$.
+\end{prop}
+
+Il suffit de vérifier que $g^{-1}\circ f^{-1}$ annule $f\circ g$ des deux
+côtés, en utilisant l'associativité :
+\[ (f\circ g)\circ(g^{-1}\circ f^{-1})
+   = f\circ(g\circ g^{-1})\circ f^{-1} = f\circ f^{-1} = \id, \]
+\[ (g^{-1}\circ f^{-1})\circ(f\circ g)
+   = g^{-1}\circ(f^{-1}\circ f)\circ g = g^{-1}\circ g = \id. \]
+\cqfd
+
+\begin{ex}
+  Avec la diapo \voir{ordre} : $(r\circ R)^{-1} = R^{-1}\circ r^{-1} = R\circ r^{-1}$.
+  Comme $r\circ R$ est une réflexion, elle est sa propre inverse : on
+  trouve $R\circ r^{-1} = r\circ R$.
+\end{ex}
+
+\Section{inversibilite}{Démonstration}{Quand une application affine est-elle inversible ?}
+Soit $w(P) = AP + \vec t$.
+
+\etape{Si $\dete(A) \neq 0$ : on trouve la réciproque}
+On résout $Q = AP + \vec t$ : $AP = Q - \vec t$, donc
+\[ P = A^{-1}(Q - \vec t) = A^{-1}Q - A^{-1}\vec t. \]
+On pose $w^{-1}(Q) = A^{-1}Q - A^{-1}\vec t$ et on vérifie
+\[ w\bigl(w^{-1}(Q)\bigr) = AA^{-1}(Q - \vec t) + \vec t = Q,
+   \qquad w^{-1}\bigl(w(P)\bigr) = A^{-1}(AP + \vec t - \vec t) = P. \]
+$w^{-1}$ est elle-même affine, de partie linéaire $A^{-1}$.
+
+\etape{Si $\dete(A) = 0$ : $w$ n'est pas injective}
+Il existe un vecteur $\vec u \neq \vec 0$ tel que $A\vec u = \vec 0$.
+Alors, pour tout point $P$,
+\[ w(P + \vec u) = AP + A\vec u + \vec t = w(P), \]
+avec $P + \vec u \neq P$.
+\cqfd
+
+\Section{conserve}{Démonstration}{Ce qu'une transformation affine conserve}
+Une droite passant par $P$, de vecteur directeur $\vec u \neq \vec 0$ :
+$\{P + s\vec u : s \in \R\}$. Le calcul clé :
+\[ w(P + s\vec u) = A(P + s\vec u) + \vec t = w(P) + s\,A\vec u. \]
+Comme $A$ est inversible, $A\vec u \neq \vec 0$.
+
+\begin{enumerate}
+  \item L'image est la droite passant par $w(P)$, de direction $A\vec u$.
+  \item Si la droite passe par l'origine, on prend $P = O$ : l'image
+    passe par $w(O) = \vec t = (e,f)$.
+  \item Deux droites parallèles ont la même direction $\vec u$ ; leurs
+    images ont la même direction $A\vec u$.
+  \item Un segment correspond à $s \in \intff{0}{1}$ : son image est le
+    segment d'extrémités $w(P)$ et $w(P + \vec u)$. Le milieu ($s = \frac12$)
+    va sur le milieu.
+  \item Deux points $P + s_1\vec u$, $P + s_2\vec u$ sont à distance
+    $\lvert s_1 - s_2\rvert\,\norme{\vec u}$ ; leurs images, à distance
+    $\lvert s_1 - s_2\rvert\,\norme{A\vec u}$. Tous les rapports sont
+    conservés.
+  \item Un parallélogramme a deux paires de côtés parallèles : on applique
+    le point 3.
+\end{enumerate}
+\cqfd
+
+\Section{aire}{Idée et exemple}{Aire, orientation et déterminant}
+\begin{minipage}[c]{0.6\linewidth}
+\etape{Le carré unité}
+Il devient le parallélogramme engendré par les colonnes $(a ; c)$ et
+$(b ; d)$, d'aire $\lvert ad - bc\rvert = \lvert\dete(A)\rvert$.
+
+\etape{Une région quelconque}
+On la recouvre d'un quadrillage fin de carrés de côté $h$. Chaque petit
+carré devient un parallélogramme d'aire $\lvert\dete(A)\rvert\,h^2$ (la
+translation ne change rien). On additionne, puis on fait tendre $h$ vers
+$0$.
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.36\linewidth}
+  \begin{tikzpicture}[scale=1.7]
+    \repere{-0.3}{2.4}{-0.3}{2.0}
+    \fill[fig] (0,0) rectangle (1,1);
+    \fill[figim] (0,0) -- (1.5,0.4) -- (2.0,1.7) -- (0.5,1.3) -- cycle;
+    \node[etiq, steelblue4] at (0.25,0.8) {$1$};
+    \node[etiq, firebrick3] at (1.25,0.9) {$\lvert\dete(A)\rvert$};
+  \end{tikzpicture}
+\end{minipage}
+
+\etape{L'orientation}
+La base $(\vec e_1, \vec e_2)$ est directe ; son image est
+$(A\vec e_1, A\vec e_2)$, les deux colonnes. Elle est directe si et
+seulement si $\dete(A\vec e_1, A\vec e_2) = \dete(A) > 0$.
+
+\begin{ex}
+  $A = \mat{1}{2}{3}{4}$ : $\dete(A) = 4 - 6 = -2$. Les aires sont
+  doublées et l'orientation est renversée : le « F » est retourné.
+\end{ex}
+
+\Section{rectangle,triangle}{Calcul}{Image d'un rectangle et d'un triangle}
+\[ w\col{x}{y} = \mat{1}{-1}{2}{0}\col{x}{y} + \col{-1}{1}
+   = \col{x - y - 1}{2x + 1}. \]
+
+\begin{minipage}[t]{0.5\linewidth}
+\etape{Le rectangle $\intff{0}{2}\times\intff{0}{1}$}
+\begin{tabular}{@{}ll}
+  $w(0,0) = (-1,1)$ & $w(2,0) = (1,5)$ \\
+  $w(2,1) = (0,5)$  & $w(0,1) = (-2,1)$
+\end{tabular}
+
+Image : le parallélogramme de ces quatre sommets (diapo \voir{conserve}, point 6).
+$\dete(A) = 0 - (-2) = 2$, donc l'aire passe de $2$ à $4$.
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.45\linewidth}
+\etape{Le triangle $A=(1,1)$, $B=(0,0)$, $C=(-1,1)$}
+\begin{tabular}{@{}l}
+  $w(1,1) = (-1,3)$ \\
+  $w(0,0) = (-1,1)$ \\
+  $w(-1,1) = (-3,-1)$
+\end{tabular}
+
+Côtés de départ : $\sqrt2$, $\sqrt2$, $2$ (isocèle). \\
+Côtés de l'image : $2$, $\sqrt8$, $\sqrt{20}$.
+\end{minipage}
+
+\begin{rem}
+  Il suffit de calculer l'image des sommets : les segments vont sur des
+  segments. L'aire du triangle passe de $1$ à $2$, comme prévu.
+\end{rem}
+
+\Section{homothetie}{Démonstration et exemple}{L'homothétie de centre quelconque}
+On amène $M$ à l'origine, on applique $h_c$, on revient :
+\[ h_{M,c}(P) = t_{\vec m}\bigl(h_c(P - \vec m)\bigr) = c\,(P - M) + M. \]
+Autrement dit,
+\[ h_{M,c}(P) - M = c\,(P - M) : \]
+$M$ est fixe, $M$, $P$ et $h_{M,c}(P)$ sont alignés, et la distance au
+centre est multipliée par $\lvert c\rvert$. En coordonnées, avec $M = (h,k)$ :
+\[ h_{M,c}\col{x}{y} = \col{c(x - h) + h}{c(y - k) + k}
+   = \col{cx + h(1-c)}{cy + k(1-c)}. \]
+
+\begin{ex}
+  $M = (1,2)$ et $c = -2$ : $h_{M,c}(x,y) = (-2x + 3,\ -2y + 6)$. \\
+  Vérification : $h_{M,c}(1,2) = (1,2)$. Et $h_{M,c}(2,2) = (-1,2)$ : le
+  point $(2,2)$ est à droite de $M$ à distance $1$, son image est à gauche
+  à distance $2$.
+\end{ex}
+
+\Section{rotationM,difficultes}{Exemple}{Une rotation de centre quelconque}
+Rotation de $90°$ autour de $M = (2,1)$, avec $r_{90°} = \mat{0}{-1}{1}{0}$ :
+\[ r_{M,90°}\col{x}{y} = \mat{0}{-1}{1}{0}\col{x - 2}{y - 1} + \col{2}{1}
+   = \col{-y + 1 + 2}{x - 2 + 1} = \col{-y + 3}{x - 1}. \]
+
+\etape{Vérifications}
+\begin{itemize}
+  \item $M$ est fixe : $r_{M,90°}(2,1) = (-1 + 3,\ 2 - 1) = (2,1)$.
+  \item $(3,1)$, à droite de $M$, va sur $(2,2)$, au-dessus de $M$ :
+    un quart de tour dans le sens antihoraire.
+\end{itemize}
+
+\begin{classe}
+  La question de la diapo \voir{difficultes} : le centre $M$ est extérieur au triangle,
+  et pourtant il a une image, lui-même. La rotation agit sur tout le
+  plan, pas seulement sur la figure.
+\end{classe}
+
+\Section{rotationM}{Démonstration}{Composer deux rotations de même centre}
+\etape{Autour de l'origine}
+\[ r_\alpha r_\beta =
+   \begin{pmatrix}
+     \cos\alpha\cos\beta - \sin\alpha\sin\beta &
+       -(\sin\alpha\cos\beta + \cos\alpha\sin\beta) \\
+     \sin\alpha\cos\beta + \cos\alpha\sin\beta &
+       \cos\alpha\cos\beta - \sin\alpha\sin\beta
+   \end{pmatrix}
+   = r_{\alpha+\beta}, \]
+par les formules d'addition. Comme $\alpha + \beta = \beta + \alpha$,
+$r_\alpha r_\beta = r_\beta r_\alpha$.
+
+\etape{Autour de $M$}
+$r_{M,\theta} = t_{\vec m}\circ r_\theta\circ t_{-\vec m}$, et
+$t_{-\vec m}\circ t_{\vec m} = \id$ :
+\[ r_{M,\alpha}\circ r_{M,\beta}
+   = t_{\vec m}\circ r_\alpha\circ t_{-\vec m}\circ t_{\vec m}\circ r_\beta\circ t_{-\vec m}
+   = t_{\vec m}\circ r_{\alpha+\beta}\circ t_{-\vec m} = r_{M,\alpha+\beta}. \]
+Avec $\beta = -\alpha$ : $r_{M,\alpha}\circ r_{M,-\alpha} = r_{M,0} = \id$,
+d'où $r_{M,\alpha}^{-1} = r_{M,-\alpha}$.
+\cqfd
+
+\Section{reflexions}{Démonstration}{D'où vient la matrice $R_\theta$ ?}
+\begin{minipage}[c]{0.58\linewidth}
+L'axe fait un angle $\theta$ avec $Ox$. Une réflexion conserve les
+longueurs et « renvoie » les angles de l'autre côté de l'axe.
+
+\etape{Image de $\vec e_1$ (angle $0$)}
+L'angle devient $2\theta$ : $R_\theta\vec e_1 = (\cos 2\theta ; \sin 2\theta)$.
+
+\etape{Image de $\vec e_2$ (angle $90°$)}
+L'angle devient $2\theta - 90°$ :
+$R_\theta\vec e_2 = (\sin 2\theta ; -\cos 2\theta)$.
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.38\linewidth}
+  \begin{tikzpicture}[scale=2]
+    \repere{-0.3}{1.3}{-0.6}{1.3}
+    \draw[droite] (0,0) -- (30:1.4) node[etiq, right, black] {axe};
+    \draw[fleche] (0,0) -- (1,0) node[etiq, below] {$\vec e_1$};
+    \draw[fleche, firebrick3] (0,0) -- (60:1) node[etiq, above] {$R_\theta\vec e_1$};
+    \draw[Dominante, thin] (0.35,0) arc (0:30:0.35);
+    \node[etiq, Dominante] at (15:0.5) {$\theta$};
+    \draw[firebrick3, thin] (30:0.55) arc (30:60:0.55);
+    \node[etiq, firebrick3] at (47:0.7) {$\theta$};
+  \end{tikzpicture}
+\end{minipage}
+
+\[ R_\theta = \mat{\cos 2\theta}{\sin 2\theta}{\sin 2\theta}{-\cos 2\theta}. \]
+
+\etape{Vérifications}
+$\theta = 0$ : $R_0 = \mat{1}{0}{0}{-1} = H$. \\
+$\theta = 45°$ : $R_{45°} = \mat{0}{1}{1}{0}$, la réflexion d'axe $y = x$. \\
+$\dete(R_\theta) = -\cos^2 2\theta - \sin^2 2\theta = -1$.
+
+\Section{decomposition}{Exemple}{Décomposer une matrice en transformations simples}
+$A = \mat{0}{2}{1}{1}$, $\dete(A) = -2$. On ramène $A$ à $I$ par Gauss-Jordan :
+\[ \mat{0}{2}{1}{1} \xrightarrow{L_1 \leftrightarrow L_2}
+   \mat{1}{1}{0}{2} \xrightarrow{L_2 \div 2}
+   \mat{1}{1}{0}{1} \xrightarrow{L_1 - L_2}
+   \mat{1}{0}{0}{1}. \]
+On défait les étapes dans l'ordre inverse :
+\[ A = \underbrace{\mat{0}{1}{1}{0}}_{\text{réflexion } y = x}
+       \underbrace{\mat{1}{0}{0}{2}}_{\text{dilatation verticale}}
+       \underbrace{\mat{1}{1}{0}{1}}_{\text{cisaillement}}. \]
+
+\etape{Lecture géométrique (de droite à gauche)}
+\begin{enumerate}
+  \item cisaillement horizontal de rapport $1$ (aire conservée) ;
+  \item dilatation verticale de rapport $2$ (aire doublée) ;
+  \item réflexion d'axe $y = x$ (orientation renversée).
+\end{enumerate}
+Contrôle : $\dete = 1 \times 2 \times (-1) = -2$.
+
+\Section{maison}{Calcul}{La maison en coordonnées homogènes}
+\[ M_tM_r = \begin{pmatrix}1&0&3\\0&1&1\\0&0&1\end{pmatrix}
+            \begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}
+          = \begin{pmatrix}0&-1&3\\1&0&1\\0&0&1\end{pmatrix}, \]
+\[ M_rM_t = \begin{pmatrix}0&-1&-1\\1&0&3\\0&0&1\end{pmatrix}. \]
+
+\etape{Le coin $(2,0)$}
+$M_tM_r\,\coliii{2}{0}{1} = \coliii{3}{3}{1}$ : pivoté en $(0,2)$, puis
+glissé en $(3,3)$. Dans l'autre ordre, $M_rM_t$ l'envoie sur $(-1,5)$.
+
+\etape{Inverser}
+\[ \begin{pmatrix}A&\vec t\\0&1\end{pmatrix}^{-1}
+   = \begin{pmatrix}A^{-1}&-A^{-1}\vec t\\0&1\end{pmatrix}. \]
+Ici : $(M_tM_r)^{-1} = \begin{pmatrix}0&1&-1\\-1&0&3\\0&0&1\end{pmatrix}$,
+qui renvoie bien $(3,3)$ sur $(2,0)$.
+
+\begin{rem}
+  Un vecteur $(x,y,0)$ n'est pas touché par la translation : la
+  troisième colonne est multipliée par $0$.
+\end{rem}
+
+\Section{simprop}{Démonstrations}{Deux propriétés des similitudes}
+\etape{1. Seule la partie linéaire compte}
+\[ w(P) - w(Q) = (AP + \vec t) - (AQ + \vec t) = A(P - Q). \]
+Si $\norme{A\vec v} = k\norme{\vec v}$ pour tout vecteur $\vec v$, on
+l'applique à $\vec v = P - Q$ : $w$ est une similitude de rapport $k$.
+Réciproquement, si $w$ en est une, on prend $Q = O$ et $P = \vec v$ :
+$\norme{A\vec v} = k\norme{\vec v}$.
+
+\etape{2. La composée de deux similitudes}
+$w_2\circ w_1$ est affine, et
+\[ \norme{w_2(w_1(P)) - w_2(w_1(Q))} = k_2\norme{w_1(P) - w_1(Q)}
+   = k_1k_2\norme{P - Q}. \]
+\cqfd
+
+\begin{rem}
+  Avec $k_1 = k_2 = 1$ : la composée de deux isométries est une isométrie.
+  Avec la réciproque (rapport $1/k$), on obtient les sous-groupes.
+\end{rem}
+
+\Section{simdet}{Démonstration}{Le déterminant d'une similitude}
+Pour une matrice $2\times 2$, $\dete(kB) = k^2\dete(B)$.
+\begin{gather*}
+  A = k\,r_\theta : \ \dete(A) = k^2 \times 1 = k^2,\\
+  A = k\,R_\theta : \ \dete(A) = k^2 \times (-1) = -k^2.
+\end{gather*}
+
+\etape{Conséquences}
+\begin{enumerate}
+  \item $\lvert\dete(A)\rvert = k^2$, donc $k < 1$ si et seulement si
+    $\lvert\dete(A)\rvert < 1$.
+  \item Par la diapo \voir{aire} : $\Aire(w(D)) = \lvert\dete(A)\rvert\,\Aire(D)
+    = k^2\,\Aire(D)$.
+  \item Une similitude directe préserve l'orientation ; une indirecte
+    la renverse.
+\end{enumerate}
+
+\begin{ex}
+  Un agrandissement de rapport $3$ : les longueurs sont triplées, les
+  aires multipliées par $9$, et en dimension trois les volumes par $27$.
+\end{ex}
+
+\Section{reconnaitre}{Calcul et exemple}{Reconnaître une similitude}
+Critère : $A$ est la partie linéaire d'une similitude si et seulement si
+ses deux colonnes ont la même norme $k$ et sont perpendiculaires (c'est
+le cas de $k\,r_\theta$ et de $k\,R_\theta$).
+
+\etape{$\mat{\num{0.8}}{0}{a}{\num{0.6}}$}
+$\norme{A\vec e_1} = \sqrt{\num{0.64} + a^2} \geq \num{0.8}$, alors que
+$\norme{A\vec e_2} = \num{0.6}$. Les deux devraient valoir $k$ : aucune
+valeur de $a$ ne convient.
+
+\etape{$\mat{\num{0.5}}{\alpha}{\beta}{\num{0.5}}$}
+Perpendiculaires : $\num{0.5}\,\alpha + \num{0.5}\,\beta = 0$, donc
+$\beta = -\alpha$. Les normes sont alors égales à
+$\sqrt{\num{0.25} + \alpha^2}$. Toutes les solutions : $\beta = -\alpha$.
+Avec $\alpha = \frac{\sqrt3}{2}$ : $k = 1$, $\cos\theta = \frac12$,
+$\sin\theta = -\frac{\sqrt3}{2}$, c'est $r_{-\pi/3}$.
+
+\begin{ex}
+  $\mat{3}{-4}{4}{3} = 5\mat{\frac35}{-\frac45}{\frac45}{\frac35} = 5\,r_\theta$
+  avec $\cos\theta = \frac35$ : rotation suivie d'un agrandissement de
+  rapport $5$. Contrôle : $\dete = 25 = 5^2$.
+\end{ex}
+
+\Section{glissee}{Exemple}{Une réflexion glissée}
+Réflexion d'axe $Ox$, puis translation de $(2,0)$, parallèle à l'axe :
+\[ g\col{x}{y} = \mat{1}{0}{0}{-1}\col{x}{y} + \col{2}{0} = \col{x + 2}{-y}. \]
+
+\etape{Ce n'est aucune des trois isométries « connues »}
+\begin{itemize}
+  \item $\dete = -1$ : ni translation, ni rotation.
+  \item Point fixe : $x + 2 = x$ est impossible. Une réflexion fixerait
+    son axe : ce n'en est pas une.
+\end{itemize}
+
+\etape{Composée avec elle-même}
+$g\circ g\,(x,y) = g(x + 2,\ -y) = (x + 4,\ y)$ : une translation.
+
+\Section{deuxrefl}{Démonstration}{Composée de deux réflexions}
+\etape{Axes sécants}
+On place $M$ à l'origine et $d_1$ sur l'axe $Ox$ : $R_1 = H$, $R_2 = R_\varphi$.
+\[ R_\varphi H = \mat{\cos 2\varphi}{\sin 2\varphi}{\sin 2\varphi}{-\cos 2\varphi}
+   \mat{1}{0}{0}{-1}
+   = \mat{\cos 2\varphi}{-\sin 2\varphi}{\sin 2\varphi}{\cos 2\varphi}
+   = r_{2\varphi}. \]
+
+\etape{Axes parallèles}
+On prend $d_1 : y = 0$ et $d_2 : y = a$. La réflexion d'axe $y = a$ est
+$(x,y) \mapsto (x,\ 2a - y)$. Alors
+\[ R_2\bigl(R_1(x,y)\bigr) = R_2(x,\ -y) = (x,\ 2a + y), \]
+la translation de vecteur $(0, 2a) = 2\vec v$, avec $\vec v = (0,a)$.
+\cqfd
+
+\begin{rem}
+  L'ordre compte : $R_1\circ R_2$ est la rotation d'angle $-2\varphi$,
+  ou la translation de vecteur $-2\vec v$.
+\end{rem}
+
+\Section{troisrefl}{Idée de démonstration}{Trois réflexions suffisent}
+Soit $w$ une isométrie, et $P_1$, $P_2$, $P_3$ non alignés, d'images
+$Q_1$, $Q_2$, $Q_3$. Par la diapo \voir{troispoints}, il suffit de trouver au plus trois
+réflexions dont la composée envoie chaque $P_i$ sur $Q_i$.
+
+\begin{enumerate}
+  \item Réflexion par rapport à la médiatrice de $[P_1Q_1]$ : $P_1$ va
+    sur $Q_1$ (rien à faire si $P_1 = Q_1$).
+  \item $P_2$ est maintenant en $P_2'$, avec
+    $\norme{P_2' - Q_1} = \norme{Q_2 - Q_1}$. La médiatrice de $[P_2'Q_2]$
+    passe donc par $Q_1$ : la réflexion correspondante envoie $P_2'$ sur
+    $Q_2$ et garde $Q_1$.
+  \item $P_3$ est maintenant à la bonne distance de $Q_1$ et de $Q_2$.
+    Il est donc en $Q_3$ ou en son symétrique par rapport à
+    $(Q_1Q_2)$ : au besoin, une réflexion d'axe $(Q_1Q_2)$.
+\end{enumerate}
+
+\begin{classe}
+  Cette preuve se fait avec un papier calque et une règle : chaque étape
+  est un pliage.
+\end{classe}
+
+\Section{troispoints}{Démonstration}{Trois points déterminent une application affine}
+On cherche $w(x,y) = (ax + by + e,\ cx + dy + f)$ avec $w(P_i) = Q_i$,
+$P_i = (x_i, y_i)$ et $Q_i = (u_i, v_i)$. Six équations, six inconnues,
+qui se séparent en deux systèmes de même matrice :
+\[ \underbrace{\begin{pmatrix}x_1&y_1&1\\x_2&y_2&1\\x_3&y_3&1\end{pmatrix}}_{M}
+   \coliii{a}{b}{e} = \coliii{u_1}{u_2}{u_3},
+   \qquad
+   M\coliii{c}{d}{f} = \coliii{v_1}{v_2}{v_3}. \]
+
+\etape{Le déterminant de $M$}
+On soustrait la première ligne des deux autres, puis on développe selon
+la troisième colonne :
+\[ \dete(M) = (x_2 - x_1)(y_3 - y_1) - (x_3 - x_1)(y_2 - y_1). \]
+C'est le déterminant des vecteurs $P_2 - P_1$ et $P_3 - P_1$ : il est non
+nul exactement quand les trois points ne sont pas alignés. Chaque système
+a alors une unique solution.
+\cqfd
+
+\Section{deuxtriangles}{Calcul}{Le problème des deux triangles}
+\begin{minipage}[t]{0.49\linewidth}
+\etape{Premières coordonnées}
+\begin{align*}
+  -11a + 3b + e &= 90\\
+  a + 12b + e &= 69\\
+  -a + 14b + e &= 83
+\end{align*}
+Différences :\\ $4a + 3b = -7$ et $b - a = 7$.\\
+Donc $a = -4$, $b = 3$, $e = 37$.
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\etape{Secondes coordonnées}
+\begin{align*}
+  -11c + 3d + f &= -68\\
+  c + 12d + f &= -53\\
+  -c + 14d + f &= -59
+\end{align*}
+Différences :\\ $4c + 3d = 5$ et $d - c = -3$.\\
+Donc $c = 2$, $d = -1$, $f = -43$.
+\end{minipage}
+
+\[ w\col{x}{y} = \mat{-4}{3}{2}{-1}\col{x}{y} + \col{37}{-43},
+   \qquad \dete(A) = 4 - 6 = -2. \]
+
+\etape{Pourquoi pas une similitude ?}
+Les colonnes $(-4 ; 2)$ et $(3 ; -1)$ ont pour normes $\sqrt{20}$ et
+$\sqrt{10}$. Autrement dit, $A^{\mathsf T}A = \mat{20}{-14}{-14}{10}$
+n'est pas un multiple de $I$.
+
+\Section{deuxpoints}{Exemple}{Une similitude déterminée par deux points}
+On cherche une similitude telle que $(0,0) \mapsto (1,1)$ et
+$(1,0) \mapsto (1,3)$.
+
+\etape{La translation, puis la première colonne}
+$\vec t = w(0,0) = (1,1)$. Puis $A\vec e_1 = (1,3) - (1,1) = (0,2)$,
+donc $k = 2$.
+
+\etape{Deux possibilités pour la seconde colonne}
+Elle est perpendiculaire à $(0 ; 2)$ et de même norme : $(-2 ; 0)$ ou
+$(2 ; 0)$.
+\[ \text{directe : } A = \mat{0}{-2}{2}{0} = 2\,r_{90°},
+   \qquad
+   \text{indirecte : } A = \mat{0}{2}{2}{0} = 2\,R_{45°}. \]
+
+\begin{rem}
+  Pour une translation, un seul point suffit : $\vec t = Q - P$. Pour
+  une application affine quelconque, il en faut trois (diapo \voir{troispoints}).
+\end{rem}
+
+\end{document}

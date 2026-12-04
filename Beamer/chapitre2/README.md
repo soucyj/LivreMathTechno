@@ -1,66 +1,82 @@
-# Diaporama --- Chapitre 2 : Espaces métriques
+# Diaporama — Chapitre 2 : Espaces métriques
 
-Diaporama Beamer pour un exposé magistral (visé : ~4 heures, avec
-démonstrations au tableau) reprenant le contenu du chapitre 2 des notes
-de cours (`02-metriques.qmd`) : définitions, propositions/théorèmes/lemmes
-(énoncés seulement), exemples, figures, tableaux, encadrés « Outil » et
-« Pour la classe », notes historiques.
+Deux documents pour le cours magistral du chapitre 2 (MAT-2901) :
 
-Ce dossier est **autonome**, comme celui du chapitre 1 : toutes les
-couleurs, tous les raccourcis mathématiques (`\dE`, `\dT`, `\dHam`,
-`\dH`, `\boule`, `\Vois`, `\Comp`, etc.) et tous les styles TikZ des
-figures sont redéfinis dans `preambule.tex`, à l'identique de ceux du
-livre (`latex/macros-livre.tex`, `latex/commandesJS.sty`). Les figures
-TikZ de `figures/tikz/` sont recopiées en ligne dans les diapositives.
-Seules les images bitmap sont réutilisées depuis `../../figures/`
-(`python/py-sierpinski.png`, `portraits/felix-hausdorff.jpg`,
-`portraits/stefan-banach.jpg`).
+- `main.tex` : le diaporama projeté (Beamer, 16:9). Il contient les
+  énoncés, les figures et des questions dont la réponse apparaît en gris
+  après une pause. Son style s'inspire de la classe BeamerJS : fond crème,
+  titres en Inter, texte en Charter, boîtes à filet vertical coloré et
+  pages de section avec un grand numéro.
+- `accompagnement.tex` : le document d'accompagnement de l'enseignant
+  (lettre portrait, texte en 13 pt, mise en page aérée). Il contient ce
+  qui s'écrit au tableau : démonstrations, calculs détaillés, exemples
+  supplémentaires et remarques. Chaque section porte le numéro de la ou
+  des diapos auxquelles elle se rapporte (« Diapo 7 », « Diapos 23 et
+  24 »).
+
+Dans le diaporama, `\fiche{étiquette}` (par exemple `\fiche{taxi}`)
+affiche « au tableau » dans le pied de page de la diapo. Cette commande
+écrit aussi le numéro de la diapo dans `diapos-fiches.tex`. Dans
+`accompagnement.tex`, `\Section{étiquette1,étiquette2}{nature}{titre}`
+relit ce fichier pour afficher les bons numéros, et `\voir{étiquette}`
+donne un numéro de diapo dans le texte. Si on ajoute ou déplace des
+diapos, les numéros se mettent à jour à la compilation suivante.
+
+Ce dossier est autonome : il ne dépend ni de `Livre.tex` ni des
+fichiers de style du livre. Les seules ressources externes sont des
+images : `../../figures/python/py-sierpinski.png` et les portraits
+`felix-hausdorff.jpg` et `stefan-banach.jpg` de `../../figures/portraits/`.
+`commun.tex` et `preambule.tex` sont ceux du chapitre 1 ; `commun.tex`
+ajoute les raccourcis du chapitre 2 (`\dE`, `\dT`, `\dHam`, `\dH`,
+`\boule`, `\Vois`, `\Comp`, `\comp`, `\xb`, `\intoo`, `\intfo`).
 
 ## Compiler
 
 ```
-cd chapitre2
-lualatex main.tex        # deux passages, pour le sommaire (\tableofcontents)
-lualatex main.tex
+lualatex main.tex            # d'abord : écrit diapos-fiches.tex
+lualatex main.tex            # second passage (sommaire, barre de progression)
+lualatex accompagnement.tex  # ensuite, deux passages (sommaire)
+lualatex accompagnement.tex
 ```
 
-`lualatex` est requis : la classe utilise `fontspec`/`unicode-math`.
-Aucune bibliographie, aucune étape `biber` n'est nécessaire.
+lualatex est requis, car les documents utilisent fontspec et
+unicode-math. Les polices XCharter, Inter et New Computer Modern Math
+sont fournies avec TeX Live.
 
 ## Structure
 
 ```
-chapitre2/
-├── main.tex              fichier principal : préambule + page titre + \input des sections
-├── preambule.tex         celui du chapitre 1, + macros du chapitre 2, siunitx, boîte « Outil »
-├── sections/
-│   ├── 00-pourquoi.tex          Introduction, figure 2.1 (Sierpiński), plan du chapitre
-│   ├── 01-distance.tex          §2.1 Déf. 2.1, distances euclidienne et taxi
-│   ├── 02-sphere-hamming.tex    §2.1.2-2.1.3 Distance sphérique, Hamming, note historique 2.1
-│   ├── 03-ouverts-fermes.tex    §2.2 Boules, ouverts, fermés, compacts (Heine-Borel)
-│   ├── 04-hausdorff.tex         §2.3 Minkowski, ε-voisinage, d_H, notes historiques 2.2
-│   ├── 05-completude.tex        §2.4 Suites convergentes, de Cauchy, complétude
-│   ├── 06-point-fixe.tex        §2.5 Points fixes, Brouwer
-│   ├── 07-contractions.tex      §2.6 Contractions
-│   ├── 08-banach.tex            §2.7 Théorème de Banach et ses lemmes
-│   ├── 09-newton.tex            §2.7.1 Newton-Raphson, notes historiques 2.3-2.4
-│   └── 10-conclusion.tex        Synthèse, suites (exercices, chapitre 3)
-└── README.md             ce fichier
+chapitre1/
+├── commun.tex           partagé : polices, siunitx, palette, raccourcis maths,
+│                        styles TikZ, boîtes (defn, prop, thm, ex, rem, classe, lumiere…)
+├── preambule.tex        thème Beamer : titres, pied de page, pages de section, \fiche, \reponse
+├── main.tex             diaporama : page titre, résumé, \input des sections
+├── accompagnement.tex   document d'accompagnement, sections repérées par numéro de diapo
+├── diapos-fiches.tex    généré par main.tex : étiquette → numéro de diapo
+└── sections/
+    ├── 00-pourquoi.tex
+    ├── 01-distance.tex
+    ├── 02-sphere-hamming.tex
+    ├── 03-ouverts-fermes.tex
+    ├── 04-hausdorff.tex
+    ├── 05-completude.tex
+    ├── 06-point-fixe.tex
+    ├── 07-contractions.tex
+    ├── 08-banach.tex
+    ├── 09-newton.tex
+    └── 10-conclusion.tex
 ```
 
-## Ce qui a été volontairement omis
+## Conventions
 
-- **Les démonstrations.** Chaque résultat qui, dans les notes, porte une
-  démonstration est marqué d'un encadré rouge **« DÉMONSTRATION AU
-  TABLEAU »** avec un rappel très court de l'idée --- à l'intention de
-  la personne qui présente. Le détail complet reste dans les notes.
-- **Les exercices.** Ils ne sont pas repris ; le diaporama y renvoie en
-  conclusion (« Et maintenant »).
-
-## Numérotation
-
-Les numéros (Définition 2.9, Théorème 2.3, Figure 2.15, etc.) sont ceux
-du chapitre 2 du livre compilé (`Mathématiques-et-technologie.aux`) au
-moment de la création de ce diaporama. Il n'y a pas de mécanisme
-automatique de synchronisation : une révision du chapitre peut les
-désynchroniser.
+- Pas de gras ni d'italique dans le texte courant ; un terme défini est
+  écrit en ocre (`\defi{}`).
+- Les nombres décimaux s'écrivent avec `\num{}` (virgule décimale), et
+  des composantes décimales se séparent par un point-virgule :
+  `(2 ; \num{1.4})`.
+- Les boîtes ne sont pas numérotées (« Définition. »,
+  « Proposition (précision). »), ce qui évite toute désynchronisation
+  avec la numérotation du livre.
+- Pour ajouter un passage au tableau : mettre `\fiche{nouvelle-étiquette}`
+  dans la frame, puis une `\Section{nouvelle-étiquette}{…}{…}` dans
+  `accompagnement.tex`, à la place qui suit l'ordre des diapos.
