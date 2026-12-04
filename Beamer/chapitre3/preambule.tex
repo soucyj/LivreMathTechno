@@ -53,7 +53,7 @@
     \global\fichepresentefalse
     \hskip0.95cm}%
   \vskip0.2cm
-  \pgfmathsetlengthmacro{\avance}{\paperwidth/\inserttotalframenumber*\insertframenumber}%
+  \pgfmathsetlengthmacro{\avance}{\paperwidth*min(1,\insertframenumber/\inserttotalframenumber)}%
   \hbox to \paperwidth{%
     {\color{Dominante}\rule{\avance}{0.7mm}}%
     {\color{GrisPale!60}\rule{\dimexpr\paperwidth-\avance\relax}{0.7mm}}%
