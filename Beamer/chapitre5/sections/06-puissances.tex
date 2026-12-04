@@ -2,11 +2,11 @@
 \section{Calculer le PageRank : la méthode des puissances}
 % ═══════════════════════════════════════════════════════════════════════
 
-\begin{frame}{Algorithme 4.1 --- Méthode des puissances}
+\begin{frame}{Algorithme 5.1 --- Méthode des puissances}
   \small \texttt{np.linalg.eig} calcule toutes les valeurs et tous les
-  vecteurs propres d'une matrice pleine : inutilisable. Le théorème 4.6
+  vecteurs propres d'une matrice pleine : inutilisable. Le théorème 5.6
   suggère plutôt d'appliquer $G$ de façon répétée.
-  \begin{Algo}{Algorithme 4.1 --- Méthode des puissances pour le PageRank}
+  \begin{Algo}{Algorithme 5.1 --- Méthode des puissances pour le PageRank}
     \small Données : $A$ creuse, $\vec E$, $\beta$, une tolérance
     $\varepsilon>0$.
     \begin{enumerate}
@@ -29,7 +29,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}[fragile]{Programme 4.9 --- La méthode des puissances}
+\begin{frame}[fragile]{Programme 5.9 --- La méthode des puissances}
   \begin{columns}[T]
     \begin{column}{0.95\textwidth}
 \begin{lstlisting}
@@ -54,11 +54,11 @@ q, k = pagerank(liens3, 7)     # 93 itérations
   construire $\vec e$.
 \end{frame}
 
-\begin{frame}{Théorème 4.8 --- Retour au théorème de Banach}
-  \small Le théorème 4.6 ne dit pas combien d'itérations faire, et n'a été
+\begin{frame}{Théorème 5.8 --- Retour au théorème de Banach}
+  \small Le théorème 5.6 ne dit pas combien d'itérations faire, et n'a été
   démontré que dans le cas diagonalisable. Banach donne une preuve
   complète, avec une estimation de l'erreur.
-  \begin{Enonce}{Théorème 4.8 --- La matrice Google est une contraction}
+  \begin{Enonce}{Théorème 5.8 --- La matrice Google est une contraction}
     Soit $\Delta$ l'ensemble des vecteurs de probabilités de $\R^N$, muni
     de $d_1$. Pour tous $\vec x,\vec y\in\Delta$,
     \[
@@ -96,17 +96,17 @@ q, k = pagerank(liens3, 7)     # 93 itérations
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Remarque 4.3 --- Le rôle de la seconde valeur propre}
-  \begin{Rem}{Remarque 4.3}
+\begin{frame}{Remarque 5.3 --- Le rôle de la seconde valeur propre}
+  \begin{Rem}{Remarque 5.3}
     \small
     \begin{itemize}
       \item La vitesse est gouvernée par $|\lambda_2|$, le plus grand
         module des valeurs propres de $G$ autres que $1$ ; on démontre que
-        $|\lambda_2|\leq\beta$ (cohérent avec le théorème 4.8).
+        $|\lambda_2|\leq\beta$ (cohérent avec le théorème 5.8).
       \item Mini-web 3 : égalité, $G$ a la valeur propre $-\num{0.85}$,
         héritée du $-1$ de $A$ (l'aller-retour $6\leftrightarrow7$).
       \item $\beta$ joue un double rôle : compromis fidélité /
-        téléportation (tableau 4.3), et vitesse de convergence. Avec
+        téléportation (tableau 5.3), et vitesse de convergence. Avec
         $\beta=\num{0.99}$ : environ $\num{1900}$ itérations pour la même
         précision.
     \end{itemize}
@@ -117,7 +117,7 @@ q, k = pagerank(liens3, 7)     # 93 itérations
   alimentaires --- chaque fois, un vecteur propre de valeur propre $1$.
 \end{frame}
 
-\begin{frame}{Pour la classe 4.4 --- Classer, une activité pour la classe}
+\begin{frame}{Pour la classe 5.4 --- Classer, une activité pour la classe}
   \begin{Classe}{Classer, une activité pour la classe}
     \small
     \begin{itemize}
@@ -125,7 +125,7 @@ q, k = pagerank(liens3, 7)     # 93 itérations
         prédisent un classement (la plupart comptent les liens entrants).
       \item On simule l'internaute aléatoire avec un dé : une trentaine de
         clics par équipe ; on compare les fréquences à la prédiction.
-      \item Un réseau bien choisi, comme celui de la figure 4.1, où une page
+      \item Un réseau bien choisi, comme celui de la figure 5.1, où une page
         qui reçoit peu de liens devance une page qui en reçoit autant,
         lance une discussion : que veut dire « être important » dans un
         réseau ?
@@ -135,7 +135,7 @@ q, k = pagerank(liens3, 7)     # 93 itérations
   \end{Classe}
 \end{frame}
 
-\begin{frame}{Note historique 4.4 --- Larry Page (né en 1973)}
+\begin{frame}{Note historique 5.4 --- Larry Page (né en 1973)}
   \footnotesize
   \begin{columns}[T]
     \begin{column}{0.25\textwidth}

@@ -64,7 +64,7 @@ Règles utiles :
 | `_filtres/livrejs.lua` | Filtre principal : Markdown → LaTeX de la classe (PDF) ou HTML stylé (web) |
 | `_filtres/numerotation.lua` | Numérotation calquée sur les compteurs de la classe (web) |
 | `_outils/pre-rendu.py` | Avant chaque rendu : index des étiquettes, bibliographie web, figures TikZ → SVG |
-| `_outils/tex2qmd.py` | Migration : `python3 _outils/tex2qmd.py ../Livre.tex 4 04-markov.qmd` |
+| `_outils/tex2qmd.py` | Migration : `python3 _outils/tex2qmd.py ../Livre.tex 5 05-markov.qmd` |
 | `latex/` | `livrejs.cls`, `commandesJS.sty`, palette, macros, gabarit pandoc |
 | `figures/tikz/` | Une figure TikZ par fichier (incluse telle quelle dans le PDF) |
 | `figures/fractales/`, `figures/portraits/`, `figures/python/` | Données des figures, portraits, captures de programmes |

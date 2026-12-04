@@ -63,7 +63,7 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}[fragile]{Programme 4.5 --- Le PageRank du mini-web}
+\begin{frame}[fragile]{Programme 5.5 --- Le PageRank du mini-web}
   \begin{columns}[T]
     \begin{column}{0.62\textwidth}
 \begin{lstlisting}
@@ -107,7 +107,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
   \]
   \begin{itemize}
     \item $A$ est régulière (coefficients de $A^5$ tous $>0$) : le
-      théorème 4.6 s'applique, quel que soit le départ.
+      théorème 5.6 s'applique, quel que soit le départ.
     \item Classement : page $2$, page $1$, page $3$, page $5$, page $4$.
   \end{itemize}
   La deuxième ligne de $\vec q=A\vec q$ :
@@ -127,7 +127,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Note historique 4.3 --- Le gogol et un vecteur propre à 25 milliards}
+\begin{frame}{Note historique 5.3 --- Le gogol et un vecteur propre à 25 milliards}
   \small
   \begin{itemize}
     \item Le projet de Page et Brin sur les liens du Web donne naissance à
@@ -144,7 +144,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
 
 \subsection{Les pages sans liens sortants}
 
-\begin{frame}{Figure 4.5 --- Le mini-web 2}
+\begin{frame}{Figure 5.5 --- Le mini-web 2}
   \begin{columns}[c]
     \begin{column}{0.4\textwidth}
       \FigBox[0.55\textheight]{%
@@ -176,7 +176,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
       $\vec E$, l'indicatrice des pages sans lien
       ($\vec E=(0,0,0,0,0,1)$ ici) :
       \[
-        B = A+\frac1N\,\vec e\,\vec E^{\mathsf T}. \tag{4.2}
+        B = A+\frac1N\,\vec e\,\vec E^{\mathsf T}. \tag{5.2}
       \]
     \end{column}
   \end{columns}
@@ -208,7 +208,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
 
 \subsection{Les régions piégeantes et la téléportation}
 
-\begin{frame}{Figure 4.6 --- Le mini-web 3 : une région piégeante}
+\begin{frame}{Figure 5.6 --- Le mini-web 3 : une région piégeante}
   \begin{columns}[c]
     \begin{column}{0.4\textwidth}
       \FigBox[0.55\textheight]{%
@@ -240,7 +240,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
           $\vec q=\big(0,0,0,0,0,\tfrac12,\tfrac12\big)$ : les pages $1$ à
           $5$ ont un PageRank nul. Inutilisable.
         \item La loi ne converge même pas (aller-retour entre $6$ et $7$,
-          comme l'exemple 4.5) ; $-1$ est valeur propre de $A$.
+          comme l'exemple 5.5) ; $-1$ est valeur propre de $A$.
         \item Sur le Web réel, de telles régions se forment spontanément,
           ou délibérément pour accaparer le PageRank.
       \end{itemize}
@@ -256,10 +256,10 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
   $\beta=\num{0.85}$.
   \[
     G = \beta B+(1-\beta)\,U,\qquad U = \frac1N\,\vec e\,\vec e^{\mathsf T}
-    \quad\text{(tous les coefficients valent $1/N$).} \tag{4.3}
+    \quad\text{(tous les coefficients valent $1/N$).} \tag{5.3}
   \]
-  C'est le « tirage au sort » de l'exemple 4.3, avec la loi uniforme.
-  \begin{Enonce}{Proposition 4.7 --- Propriétés de la matrice $G$}
+  C'est le « tirage au sort » de l'exemple 5.3, avec la loi uniforme.
+  \begin{Enonce}{Proposition 5.7 --- Propriétés de la matrice $G$}
     \small Si $0<\beta<1$, $G$ est stochastique à coefficients
     strictement positifs ; elle est donc régulière, et a un unique
     équilibre $\vec q$, à composantes strictement positives.
@@ -270,7 +270,7 @@ print("fois 55 :", 55 * q)  # [13. 20. 12. 4. 6.]
   \end{AuTableau}
 \end{frame}
 
-\begin{frame}[fragile]{Programme 4.7 --- La matrice Google}
+\begin{frame}[fragile]{Programme 5.7 --- La matrice Google}
   \begin{columns}[T]
     \begin{column}{0.6\textwidth}
 \begin{lstlisting}
@@ -311,7 +311,7 @@ print(equilibre(G3))
   \end{columns}
 \end{frame}
 
-\begin{frame}{Tableau 4.3 --- Le choix de $\beta$}
+\begin{frame}{Tableau 5.3 --- Le choix de $\beta$}
   \small PageRank du mini-web 3 ; dernière colonne : la part de la région
   piégeante.
   \begin{center}

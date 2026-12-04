@@ -1,6 +1,6 @@
 """
 À la recherche du meilleur plan — l'ACP des manchots de l'archipel Palmer
-MAT-2901, chapitre 5 (Analyse en composantes principales)
+MAT-2901, chapitre 6 (Analyse en composantes principales)
 
 Lancer l'application :
     shiny run --reload app.py          (puis ouvrir l'adresse affichée)

@@ -45,7 +45,7 @@ poussé les sources sur cette branche, choisir **Settings > Pages > Build and
 deployment > Source > GitHub Actions**. Le site sera alors disponible à
 <https://soucyj.github.io/LivreMathTechno/>.
 
-L'application interactive du chapitre 5 (Shiny pour Python, exécutée dans le
+L'application interactive du chapitre 6 (Shiny pour Python, exécutée dans le
 navigateur grâce à shinylive) se trouve dans `shiny/acp-manchots/`. Pour
 l'intégrer au site, il faut l'exporter avant le rendu :
 

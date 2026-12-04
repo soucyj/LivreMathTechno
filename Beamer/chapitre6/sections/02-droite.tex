@@ -15,12 +15,12 @@
       distances perpendiculaires à la droite.
   \end{itemize}
   \FigLivre[0.48\textheight]{fig-acp-residus}
-  \centering\scriptsize Figure 5.2 --- Écarts verticaux (régression) et
+  \centering\scriptsize Figure 6.2 --- Écarts verticaux (régression) et
   distances perpendiculaires : deux droites différentes.
 \end{frame}
 
-\begin{frame}{Définition 5.3 --- Droite d'ajustement orthogonal}
-  \begin{Enonce}{Définition 5.3 --- Droite d'ajustement orthogonal}
+\begin{frame}{Définition 6.3 --- Droite d'ajustement orthogonal}
+  \begin{Enonce}{Définition 6.3 --- Droite d'ajustement orthogonal}
     Soit $\vec x_1,\dots,\vec x_n$ des points du plan (ou de $\R^p$), et
     $\mathcal D$ une droite. Notons $d_i$ la distance de $\vec x_i$ à sa
     projection orthogonale sur $\mathcal D$. La droite qui rend la somme
@@ -50,7 +50,7 @@
       $t_i$ : la position, le long de la droite, de l'« ombre » de
       $\vec x_i$. Triangle rectangle :
       \[
-        \norme{\vec x_i}^2=t_i^2+d_i^2. \tag{5.1}
+        \norme{\vec x_i}^2=t_i^2+d_i^2. \tag{6.1}
       \]
       L'hypoténuse $\norme{\vec x_i}$ (distance au point moyen) ne dépend pas
       de la droite : quand la droite pivote, si $t_i$ s'allonge, $d_i$
@@ -58,22 +58,22 @@
     \end{column}
     \begin{column}{0.43\textwidth}
       \FigLivre[0.6\textheight]{fig-acp-pythagore}
-      \scriptsize Figure 5.3 --- La projection de $\vec x_i$ sur la droite
+      \scriptsize Figure 6.3 --- La projection de $\vec x_i$ sur la droite
       engendrée par $\vec u$.
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}{L'observation clé du chapitre}
-  En additionnant (5.1) sur tous les points :
+  En additionnant (6.1) sur tous les points :
   \[
     \underbrace{\sum_{i=1}^n\norme{\vec x_i}^2}_{\text{ne dépend pas de }\vec u}
-    =\sum_{i=1}^n t_i^2+\sum_{i=1}^n d_i^2 . \tag{5.2}
+    =\sum_{i=1}^n t_i^2+\sum_{i=1}^n d_i^2 . \tag{6.2}
   \]
   Les $t_i$ ont une moyenne nulle
   ($\frac1n\sum t_i=\big(\frac1n\sum\vec x_i\big)\cdot\vec u=0$) :
   $\frac1n\sum t_i^2$ est la variance des projections.
-  \begin{Enonce}{Proposition 5.1 --- Deux problèmes équivalents}
+  \begin{Enonce}{Proposition 6.1 --- Deux problèmes équivalents}
     Pour un nuage centré, la droite $\Span\{\vec u\}$ qui minimise la somme
     des carrés des distances des points à la droite est aussi celle qui
     maximise la variance des projections des points sur la droite.
@@ -83,7 +83,7 @@
   longue.
 \end{frame}
 
-\begin{frame}{Exemple 5.1 --- Trois directions pour les six élèves}
+\begin{frame}{Exemple 6.1 --- Trois directions pour les six élèves}
   \small Trois droites par le point moyen : $\vec e_1=(1,0)$,
   $\vec u=\frac1{\sqrt2}(1,1)$, $\vec w=\frac1{\sqrt2}(1,-1)$.
   \begin{itemize}
@@ -99,7 +99,7 @@
   \end{itemize}
   \vspace{2pt}
   Variance totale : $\frac16\sum\norme{\vec x_i}^2=s_x^2+s_y^2=100$. Divisée
-  par $n$, la relation (5.2) donne :
+  par $n$, la relation (6.2) donne :
   \begin{itemize}
     \item pour $\vec u$ : $100=90+10$ (projections $90$, distances $10$) ;
     \item pour $\vec w$ : $100=10+90$.
@@ -112,7 +112,7 @@
   \[
     \frac1n\sum_{i=1}^n t_i^2
     =s_x^2\,u_1^2+2s_{xy}\,u_1u_2+s_y^2\,u_2^2
-    =\vec u^{\mathsf T}C\,\vec u, \tag{5.3}
+    =\vec u^{\mathsf T}C\,\vec u, \tag{6.3}
   \]
   où
   \[
@@ -143,13 +143,13 @@
     \end{column}
     \begin{column}{0.58\textwidth}
       \FigLivre[0.6\textheight]{fig-acp-angle}
-      \scriptsize Figure 5.4 --- Projections sur les droites d'angle
+      \scriptsize Figure 6.4 --- Projections sur les droites d'angle
       $45^\circ$ (étalées) et $135^\circ$ (tassées) ; la variance $f(\theta)$.
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Pour la classe 5.2 --- Une fonction sinusoïdale}
+\begin{frame}{Pour la classe 6.2 --- Une fonction sinusoïdale}
   \begin{Classe}{Une fonction sinusoïdale}
     \begin{itemize}
       \item $f(\theta)=50+40\sin(2\theta)$ : une fonction sinusoïdale de
@@ -191,8 +191,8 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Théorème 5.2 --- La droite d'ajustement orthogonal}
-  \begin{Enonce}{Théorème 5.2 --- La droite d'ajustement orthogonal}
+\begin{frame}{Théorème 6.2 --- La droite d'ajustement orthogonal}
+  \begin{Enonce}{Théorème 6.2 --- La droite d'ajustement orthogonal}
     Soit un nuage du plan, de point moyen $M$ et de matrice de covariance
     $C$, et $\lambda_1\geq\lambda_2$ les valeurs propres de $C$, de vecteurs
     propres unitaires $\vec v_1$ et $\vec v_2$.
@@ -206,9 +206,9 @@
     \end{enumerate}
   \end{Enonce}
   \begin{AuTableau}
-    \footnotesize (1) Proposition 5.1 et étude de $f$ : continue et
+    \footnotesize (1) Proposition 6.1 et étude de $f$ : continue et
     périodique, elle atteint son maximum là où $f'=0$, dans une direction
-    propre. (3) La trace. (2) Diviser (5.2) par $n$ :
+    propre. (3) La trace. (2) Diviser (6.2) par $n$ :
     $(s_x^2+s_y^2)-\lambda_1=\lambda_2$.
   \end{AuTableau}
 \end{frame}
@@ -231,7 +231,7 @@
     \end{column}
     \begin{column}{0.56\textwidth}
       \FigLivre[0.58\textheight]{fig-acp-axes-principaux}
-      \scriptsize Figure 5.5 --- L'ellipse de demi-axes $2\sqrt{90}$ et
+      \scriptsize Figure 6.5 --- L'ellipse de demi-axes $2\sqrt{90}$ et
       $2\sqrt{10}$ ; l'axe principal et les deux droites de régression.
     \end{column}
   \end{columns}
@@ -254,8 +254,8 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Remarque 5.3 --- Régression ou axe principal ?}
-  \begin{Rem}{Remarque 5.3}
+\begin{frame}{Remarque 6.3 --- Régression ou axe principal ?}
+  \begin{Rem}{Remarque 6.3}
     \begin{itemize}
       \item L'axe principal est toujours entre les deux droites de
         régression ; les trois sont confondues seulement si les points sont
@@ -267,7 +267,7 @@
         Pour décrire un nuage sans privilégier de variable : l'axe
         principal.
       \item Une faiblesse de l'axe principal : il dépend des unités de mesure
-        (exercice 5.4), contrairement à la droite de régression et au
+        (exercice 6.4), contrairement à la droite de régression et au
         coefficient de corrélation.
     \end{itemize}
   \end{Rem}

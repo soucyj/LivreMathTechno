@@ -2,13 +2,13 @@
 \section{Rappels sur les probabilités}
 % ═══════════════════════════════════════════════════════════════════════
 
-\begin{frame}{Définition 4.1 --- Probabilité conditionnelle}
+\begin{frame}{Définition 5.1 --- Probabilité conditionnelle}
   \small Expérience aléatoire, univers (ensemble des résultats),
   événement (sous-ensemble de l'univers), probabilité
   $\P{A}\in\intff{0}{1}$. Une information partielle modifie une
   probabilité : s'il pleut ce matin, l'autobus est plus souvent en
   retard.
-  \begin{Enonce}{Définition 4.1 --- Probabilité conditionnelle}
+  \begin{Enonce}{Définition 5.1 --- Probabilité conditionnelle}
     Soient $A$, $B$ deux événements, avec $\P{B}>0$. La
     \defi{probabilité conditionnelle} de $A$ sachant $B$ est
     \[
@@ -19,8 +19,8 @@
   « multiplier le long d'une branche » d'un diagramme en arbre.
 \end{frame}
 
-\begin{frame}{Proposition 4.1 --- Formule des probabilités totales}
-  \begin{Enonce}{Proposition 4.1 --- Formule des probabilités totales}
+\begin{frame}{Proposition 5.1 --- Formule des probabilités totales}
+  \begin{Enonce}{Proposition 5.1 --- Formule des probabilités totales}
     Soient $B_1,\dots,B_N$ deux à deux incompatibles, de probabilités non
     nulles, de réunion l'univers. Pour tout événement $A$,
     \[
@@ -30,13 +30,13 @@
   \end{Enonce}
   \begin{AuTableau}
     \small Les $A\cap B_j$ sont deux à deux incompatibles, de réunion $A$ ;
-    additionner, puis appliquer la définition 4.1.
+    additionner, puis appliquer la définition 5.1.
   \end{AuTableau}
   \small C'est la règle « additionner les branches qui mènent au même
   résultat ».
 \end{frame}
 
-\begin{frame}{Exemple 4.1 --- L'autobus du matin}
+\begin{frame}{Exemple 5.1 --- L'autobus du matin}
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
       \small Il pleut un matin sur trois. S'il pleut, l'autobus est en
@@ -72,13 +72,13 @@
                      edge from parent node[proba, above] {$\num{0.4}$}}
               edge from parent node[proba, above] {$\tfrac13$}};
         \end{tikzpicture}}
-      \begin{center}\scriptsize Figure 4.2\end{center}
+      \begin{center}\scriptsize Figure 5.2\end{center}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Définition 4.2 --- Variable aléatoire discrète, espérance}
-  \begin{Enonce}{Définition 4.2 --- Variable aléatoire discrète}
+\begin{frame}{Définition 5.2 --- Variable aléatoire discrète, espérance}
+  \begin{Enonce}{Définition 5.2 --- Variable aléatoire discrète}
     \small Une \defi{variable aléatoire discrète} $X$ associe un nombre à
     chaque résultat, et ne prend qu'un nombre fini (ou une suite) de
     valeurs $x_1,x_2,\dots$ Sa \defi{loi} : les $p_i=\P{X=x_i}$, positifs
@@ -94,14 +94,14 @@
       sinon) : $\Es{\mathbb 1_A}=\P{A}$.
   \end{itemize}
   Ces deux propriétés permettent de compter en moyenne sans connaître la
-  loi d'une somme (exemple 4.2).
+  loi d'une somme (exemple 5.2).
 \end{frame}
 
-\begin{frame}{Définition 4.3 --- Vecteur de probabilités}
+\begin{frame}{Définition 5.3 --- Vecteur de probabilités}
   \small Ici, une variable aléatoire décrit l'état d'un système (le
   temps, un lieu de résidence, une page web), numéroté $1,\dots,N$ : sa
   loi est un vecteur de $\R^N$.
-  \begin{Enonce}{Définition 4.3 --- Vecteur de probabilités}
+  \begin{Enonce}{Définition 5.3 --- Vecteur de probabilités}
     Un vecteur $\vec p=(p_1,\dots,p_N)$ de $\R^N$ est un \defi{vecteur de
     probabilités} si
     \[
@@ -118,7 +118,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Pour la classe 4.1 --- Les probabilités conditionnelles au secondaire}
+\begin{frame}{Pour la classe 5.1 --- Les probabilités conditionnelles au secondaire}
   \begin{Classe}{Les probabilités conditionnelles au secondaire}
     \small
     \begin{itemize}

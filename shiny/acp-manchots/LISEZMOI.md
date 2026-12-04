@@ -1,7 +1,7 @@
 # À la recherche du meilleur plan — ACP des manchots (Shiny pour Python)
 
 Application interactive pour la section « Les manchots de l'archipel Palmer »
-du chapitre 5 (`05-acp.qmd`).
+du chapitre 6 (`06-acp.qmd`).
 
 - À gauche : le nuage des 342 manchots (cotes z) en 3D, que l'on fait tourner
   à la souris. Le plan de projection est le plan de l'écran : tourner le
@@ -36,7 +36,7 @@ Plotly et MathJax sont chargés depuis un CDN : une connexion Internet est néce
 
 Dans le site web, l'application tourne entièrement dans le navigateur (Python
 compilé en WebAssembly) : aucun serveur n'est nécessaire. Elle est insérée dans
-`05-acp.qmd`, après l'interprétation des axes principaux des manchots.
+`06-acp.qmd`, après l'interprétation des axes principaux des manchots.
 
 Après toute modification de l'application :
 

@@ -7,7 +7,7 @@
   (et l'avoir réduite, s'il y a lieu), on range les données dans une
   matrice $X$ de taille $n\times p$ ; la ligne $i$ est
   $\vec x_i^{\mathsf T}$. La somme des lignes est le vecteur nul.
-  \begin{Enonce}{Définition 5.4 --- Matrice de covariance}
+  \begin{Enonce}{Définition 6.4 --- Matrice de covariance}
     La \defi{matrice de covariance} du tableau centré $X$ est la matrice
     $p\times p$
     \[
@@ -20,8 +20,8 @@
   \end{Enonce}
 \end{frame}
 
-\begin{frame}{Proposition 5.3 --- Propriétés de la matrice de covariance}
-  \begin{Enonce}{Proposition 5.3 --- Propriétés de la matrice de covariance}
+\begin{frame}{Proposition 6.3 --- Propriétés de la matrice de covariance}
+  \begin{Enonce}{Proposition 6.3 --- Propriétés de la matrice de covariance}
     Soit $C$ la matrice de covariance d'un tableau centré $X$.
     \begin{enumerate}
       \item $C$ est symétrique.
@@ -43,22 +43,22 @@
   \end{AuTableau}
 \end{frame}
 
-\begin{frame}{Remarque 5.4 --- Faut-il toujours réduire les variables ?}
-  \begin{Rem}{Remarque 5.4}
+\begin{frame}{Remarque 6.4 --- Faut-il toujours réduire les variables ?}
+  \begin{Rem}{Remarque 6.4}
     Non. Réduire, c'est donner à chaque variable la même importance au
     départ (une variance de $1$). C'est généralement souhaitable :
     \begin{itemize}
       \item lorsque les unités diffèrent (mm et g, secondes et mètres) : la
         variance totale additionnerait des quantités incomparables, et le
-        résultat dépendrait des unités (exercices 5.4 et 5.9) ;
+        résultat dépendrait des unités (exercices 6.4 et 6.9) ;
       \item lorsque les ordres de grandeur sont si différents que la plus
         dispersée imposerait le premier axe (la nageoire et le bec).
     \end{itemize}
   \end{Rem}
 \end{frame}
 
-\begin{frame}{Remarque 5.4 (suite) --- Quand ne pas réduire}
-  \begin{Rem}{Remarque 5.4 (suite)}
+\begin{frame}{Remarque 6.4 (suite) --- Quand ne pas réduire}
+  \begin{Rem}{Remarque 6.4 (suite)}
     Même unité et dispersions comparables : les différences de variance
     font partie de ce qu'on veut décrire, et la réduction les efface.
     \begin{itemize}
@@ -78,10 +78,10 @@
   \end{Rem}
 \end{frame}
 
-\begin{frame}{Définition 5.5 --- Analyse en composantes principales}
+\begin{frame}{Définition 6.5 --- Analyse en composantes principales}
   \small Théorème spectral : $C=QDQ^{\mathsf T}$, colonnes de $Q$
   orthonormées, $\lambda_1\geq\lambda_2\geq\dots\geq\lambda_p\geq0$.
-  \begin{Enonce}{Définition 5.5 --- Analyse en composantes principales}
+  \begin{Enonce}{Définition 6.5 --- Analyse en composantes principales}
     Soit $X$ un tableau centré, $C$ sa matrice de covariance, et
     $(\vec v_1,\dots,\vec v_p)$ une base orthonormée de vecteurs propres de
     $C$, associés à $\lambda_1\geq\dots\geq\lambda_p$.
@@ -100,8 +100,8 @@
   coordonnées $y_{ik}$ des individus.
 \end{frame}
 
-\begin{frame}{Théorème 5.4 --- Propriétés de l'ACP}
-  \begin{Enonce}{Théorème 5.4 --- Propriétés de l'ACP}
+\begin{frame}{Théorème 6.4 --- Propriétés de l'ACP}
+  \begin{Enonce}{Théorème 6.4 --- Propriétés de l'ACP}
     \footnotesize
     \begin{enumerate}
       \item Chaque $y_k$ est de moyenne nulle et de variance $\lambda_k$.
@@ -137,12 +137,12 @@
       erreurs de reconstruction est la somme des valeurs propres
       abandonnées.
     \item Mais c'est une moyenne : un individu particulier peut être bien
-      plus mal représenté que les autres (exercice 5.3 e).
+      plus mal représenté que les autres (exercice 6.3 e).
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Algorithme 5.1 --- Analyse en composantes principales}
-  \begin{Algo}{Algorithme 5.1 --- Analyse en composantes principales}
+\begin{frame}{Algorithme 6.1 --- Analyse en composantes principales}
+  \begin{Algo}{Algorithme 6.1 --- Analyse en composantes principales}
     Partant d'un tableau de $n$ individus et de $p$ variables :
     \begin{enumerate}
       \item centrer chaque variable ; si les unités diffèrent, ou si les
@@ -177,8 +177,8 @@
   jusqu'à quel point le dessin est fidèle.
 \end{frame}
 
-\begin{frame}{Remarque 5.5 --- Le signe des axes est arbitraire}
-  \begin{Rem}{Remarque 5.5}
+\begin{frame}{Remarque 6.5 --- Le signe des axes est arbitraire}
+  \begin{Rem}{Remarque 6.5}
     \begin{itemize}
       \item Un vecteur propre unitaire peut être remplacé par son opposé
         (exercice 4.1).
@@ -193,7 +193,7 @@
   \end{Rem}
 \end{frame}
 
-\begin{frame}[fragile]{Programme 5.1 --- L'ACP avec Python}
+\begin{frame}[fragile]{Programme 6.1 --- L'ACP avec Python}
   \begin{columns}[T]
     \begin{column}{0.66\textwidth}
 \begin{lstlisting}
@@ -228,14 +228,14 @@ print(valeurs, valeurs / valeurs.sum())
         \item Sortie : valeurs propres $[\num{2.003}\ \ \num{0.767}\ \ \num{0.23}]$,
           proportions $[\num{0.668}\ \ \num{0.256}\ \ \num{0.077}]$.
         \item Le premier vecteur propre sort avec le signe opposé : les
-          papous sont à gauche (remarque 5.5).
+          papous sont à gauche (remarque 6.5).
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Remarque 5.6 --- L'ACP en pratique}
-  \begin{Rem}{Remarque 5.6}
+\begin{frame}{Remarque 6.6 --- L'ACP en pratique}
+  \begin{Rem}{Remarque 6.6}
     \begin{itemize}
       \item Les bibliothèques spécialisées, comme \texttt{scikit-learn},
         effectuent l'ACP sans programmer les calculs.
@@ -244,7 +244,7 @@ print(valeurs, valeurs / valeurs.sum())
         variance expliquée, la méthode \texttt{transform} calcule les
         composantes principales.
       \item Attention : \texttt{explained\_variance\_} divise par $n-1$
-        (remarque 5.2). Les proportions, elles, ne changent pas.
+        (remarque 6.2). Les proportions, elles, ne changent pas.
     \end{itemize}
   \end{Rem}
 \end{frame}
