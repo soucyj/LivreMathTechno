@@ -61,7 +61,10 @@ jobs:
       # (Beamer/Activité LaTeX/) sont publiés avec le site, sous
       # _book/presentations/ : le site du cours MAT-2901 y renvoie.
       # Liste des paquets établie à partir des fichiers réellement lus par
-      # la compilation (lualatex -recorder), novembre 2026.
+      # la compilation (lualatex -recorder) et des polices embarquées dans
+      # les PDF (pdffonts), décembre 2026. Les polices OpenType (xcharter,
+      # inter, fontawesome5) n'apparaissent pas dans le .fls : les vérifier
+      # avec pdffonts quand un préambule change de police.
       - name: Installer les paquets LaTeX des présentations
         run: |
           tlmgr install adjustbox amscls amsfonts beamer bigintcalc bitset \
@@ -71,7 +74,8 @@ jobs:
             kvoptions kvsetkeys listings ltxcmds lualatex-math pdfcol \
             pdfescape pdftexcmds refcount rerunfilecheck sansmathaccent \
             stringenc tcolorbox tikzfill translator trimspaces \
-            uniquecounter url varwidth lm lm-math qrcode
+            uniquecounter url varwidth lm lm-math qrcode \
+            xcharter inter fontawesome5 ctablestack mptopdf unicode-data
 
       - name: Compiler les présentations Beamer
         run: ./_outils/compiler-presentations.sh _book/presentations

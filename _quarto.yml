@@ -37,9 +37,9 @@ book:
     - 01-transformations.qmd
     - 02-metriques.qmd
     - 03-fractales.qmd
-    - 04-markov.qmd
-    - 05-acp.qmd
-    - 06-numeration.qmd
+    - 04-numeration.qmd
+    - 05-markov.qmd
+    - 06-acp.qmd
     - 07-cryptographie.qmd
     - 08-localisation.qmd
   # Annexes : numérotées A, B, C, D, E (\appendix dans le PDF) ; les solutions
