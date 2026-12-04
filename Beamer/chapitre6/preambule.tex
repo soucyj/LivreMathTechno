@@ -1,6 +1,6 @@
 % ═══════════════════════════════════════════════════════════════════════
 %  preambule.tex — Réglages, couleurs et raccourcis communs du diaporama
-%  du chapitre 4 (« Chaînes de Markov et PageRank »).
+%  du chapitre 5 (« L'analyse en composantes principales »).
 %  Ce fichier est autonome : il ne dépend d'aucun fichier du livre.
 % ═══════════════════════════════════════════════════════════════════════
 
@@ -75,7 +75,7 @@
 \setbeamertemplate{footline}{%
   \leavevmode
   \hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1ex,leftskip=1em,rightskip=1em]{footline}
-    {\scriptsize\color{gray}Chapitre 4 --- Chaînes de Markov et PageRank
+    {\scriptsize\color{gray}Chapitre 5 --- L'analyse en composantes principales
     \hfill \insertshorttitle{} \hfill \insertframenumber/\inserttotalframenumber}
   \end{beamercolorbox}}%
 }
@@ -280,3 +280,22 @@
   \begin{center}
     \adjustbox{max width=\linewidth, max height=#1}{#2}
   \end{center}}
+
+% ── Ajouts propres au chapitre 5 (ACP) ──────────────────────────────────
+% Les figures du chapitre (figures/tikz/fig-acp-*.tikz) utilisent pgfplots,
+% comme le livre (livrejs.cls).
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\DeclareMathOperator{\proj}{proj}            % projection orthogonale
+\DeclareMathOperator{\Span}{span}            % espace engendré
+\DeclareMathOperator{\tr}{tr}                % trace
+
+% Lien vers l'application interactive des manchots (version shinylive du
+% site du livre), avec un code QR pour les téléphones des étudiants.
+\usepackage{qrcode}
+\newcommand{\urlappli}{https://soucyj.github.io/LivreMathTechno/applications/acp-manchots/}
+
+% Insère une figure du livre : \FigLivre[hauteur max]{nom du fichier .tikz}
+\newcommand{\FigLivre}[2][0.62\textheight]{%
+  \FigBox[#1]{\input{figures/tikz/#2.tikz}}}
