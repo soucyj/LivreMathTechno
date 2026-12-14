@@ -21,6 +21,10 @@ mathématiques au secondaire.
 | 6 | Numération et stockage de l'information |
 | 7 | Cryptographie : de César à RSA (avec une activité interactive) |
 
+Les diaporamas Beamer et les documents d'accompagnement du cours sont dans
+un dépôt distinct,
+[`soucyj/MAT-2901-Presentations`](https://github.com/soucyj/MAT-2901-Presentations).
+
 ## Construire le livre
 
 Le livre est écrit en Markdown ([Quarto](https://quarto.org)) ; une seule
