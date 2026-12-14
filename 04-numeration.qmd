@@ -1234,7 +1234,7 @@ P1
 Le logiciel libre GIMP, entre autres, ouvre ce fichier et affiche
 l'image de la figure \ref{fig:num-pixels}. Le format `P3` fonctionne de
 la même façon en couleurs : chaque pixel y est décrit par trois entiers
-de $0$ à $255$, ses composantes RVB (exercice \ref{exo:num-python-ppm}).
+de $0$ à $255$, ses composantes RVB.
 :::
 
 ::: {#fig:num-pixels}
@@ -1738,44 +1738,6 @@ c) En SVG : la figure est faite d'objets géométriques, et une image
 :::
 ::::
 
-:::: {.exercice .python #exo:num-python-base}
-On programme les deux conversions de la section
-\ref{sec:num-positionnelle}.
-
-a) Écrire une fonction `ecrire(n, b)` qui renvoie la liste des chiffres
-   de l'entier $n \geq 0$ en base $b$, à l'aide de
-   l'algorithme \ref{alg:num-divisions}.
-b) Écrire la fonction réciproque `lire(chiffres, b)`, à l'aide du
-   schéma de Horner.
-c) Vérifier les deux fonctions sur les écritures de $2026$ en bases
-   $2$, $8$ et $16$, et les comparer avec `bin`, `oct` et `hex`.
-
-::: {.solution}
-```python
-def ecrire(n, b):
-    if n == 0:
-        return [0]
-    chiffres = []
-    while n > 0:
-        n, r = divmod(n, b)      # division euclidienne
-        chiffres.append(r)
-    return chiffres[::-1]        # restes lus du dernier au premier
-
-def lire(chiffres, b):
-    n = 0
-    for c in chiffres:
-        n = n * b + c            # schéma de Horner
-    return n
-
-for b in (2, 8, 16):
-    print(b, ecrire(2026, b), lire(ecrire(2026, b), b))
-print(bin(2026), oct(2026), hex(2026))
-```
-On obtient `[1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0]`, `[3, 7, 5, 2]` et
-`[7, 14, 10]`, c'est-à-dire `0b11111101010`, `0o3752` et `0x7ea`.
-:::
-::::
-
 :::: {.exercice .python #exo:num-python-utf8}
 Écrire une fonction `utf8(p)` qui renvoie la liste des octets de
 l'encodage UTF-8 du point de code `p`, en appliquant le gabarit de la
@@ -1805,37 +1767,6 @@ def utf8(p):
 for c in ["A", "é", "€", chr(0x1F600)]:
     print(c, bytes(utf8(ord(c))).hex(" "), c.encode("utf-8").hex(" "))
 ```
-:::
-::::
-
-:::: {.exercice .python #exo:num-python-ppm}
-Le format PPM « texte » (en-tête `P3`) décrit une image en couleurs :
-la première ligne est `P3`, la deuxième donne la largeur et la hauteur,
-la troisième la valeur maximale d'une composante (ici $255$), puis
-viennent les composantes R, V et B de chaque pixel, ligne par ligne.
-
-a) Écrire un programme qui produit un fichier `degrade.ppm` de
-   $256 \times 256$ pixels, où le pixel de la colonne $x$ et de la ligne
-   $y$ a pour couleur $(x, y, 128)$. Ouvrir le fichier avec GIMP.
-b) Quelle est la taille du fichier produit ? La comparer avec la taille
-   des données brutes, $256 \times 256 \times 3$ octets, et expliquer
-   l'écart.
-
-::: {.solution}
-a)
-```python
-with open("degrade.ppm", "w") as f:
-    f.write("P3\n256 256\n255\n")
-    for y in range(256):
-        for x in range(256):
-            f.write(f"{x} {y} 128\n")
-```
-b) Les données brutes occupent $\num{196608}$ octets. Le fichier texte
-   en occupe $\num{730127}$, près de quatre fois plus : chaque composante
-   y est écrite en caractères ASCII, avec jusqu'à $3$ chiffres et un
-   séparateur, au lieu d'un seul octet. C'est le prix de la lisibilité.
-   Le format binaire `P6` stocke au contraire chaque composante sur un
-   octet.
 :::
 ::::
 

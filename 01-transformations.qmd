@@ -2039,27 +2039,6 @@ $y = 3/2$.
 :::
 ::::
 
-:::: {.exercice .python #exo:python}
-Écrire une fonction Python `decompose(A)` qui, étant donné une
-matrice $2\times2$ qui est une similitude, renvoie le rapport $k$,
-l'angle $\theta$ et le genre (directe ou indirecte). Vérifier son
-fonctionnement sur les matrices du catalogue de la
-table \ref{tab:catalogue}.
-
-::: {.solution}
-Nous utilisons la propriété suivante : une matrice orthogonale $2\times2$ est
-nécessairement la matrice d'une rotation ou d'une réflexion
-(section \ref{sec:similitudes}). Après avoir vérifié que
-$A^{\top}A = k^2 I$ avec $k = \sqrt{(A^\top A)_{11}}$, on pose
-$Q = A/k$, qui est orthogonale. Si $\dete(Q) > 0$, la matrice $Q$ est une rotation et
-$\theta = \operatorname{atan2}(Q_{21}, Q_{11})$. Sinon, $Q$ est une
-réflexion et l'angle de son axe est
-$\tfrac12\operatorname{atan2}(Q_{21}, Q_{11})$, d'après
-l'équation \eqref{eq:reflexion-theta}. Le code complet est donné à
-l'[annexe A](#annexe:python).
-:::
-::::
-
 :::: {.exercice .classe #exo:didactique}
 Un élève de deuxième secondaire affirme : « Si on applique une
 homothétie de rapport $3$ à un rectangle, son aire est multipliée
@@ -2080,52 +2059,5 @@ multipliée par $3$, donc le produit est multiplié par $3 \times 3 = 9$.
 Pour l'illustrer, on peut effectuer un découpage : le rectangle image se pave
 exactement par $9$ copies du rectangle de départ. Le même argument donne
 $3^3 = 27$ pour les volumes (voir la remarque \ref{rem:k-carre}).
-:::
-::::
-
-:::: {.exercice .classe #exo:reflexion-ch1}
-Au secondaire québécois, seule la séquence Technico-sciences utilise des
-matrices pour décrire des transformations [@PDA2016] ; les élèves
-des séquences Culture, société et technique et Sciences naturelles les
-étudient sans elles (tableau \ref{tab:curriculum}).
-
-a) Choisir deux résultats de ce chapitre qui peuvent éclairer
-   l'enseignement des transformations au secondaire, même avec des
-   élèves qui ne voient pas de matrices. Pour chacun, préciser le
-   niveau visé et la forme, sans matrice, sous laquelle il pourrait
-   être présenté aux élèves.
-b) Pour l'un de ces deux résultats, décrire une difficulté
-   d'apprentissage que le point de vue du chapitre permet à
-   l'enseignant d'anticiper.
-c) Selon vous, la programmation d'une transformation (en Python ou
-   dans un logiciel de géométrie dynamique) a-t-elle sa place en
-   classe ? À quelles conditions ?
-
-::: {.solution}
-Plusieurs réponses sont possibles ; en voici une.
-
-a) *Le facteur $k^2$ pour les aires* (proposition \ref{cor:aires}) :
-   en troisième secondaire, il se présente par un pavage du rectangle image
-   par $k^2$ copies du rectangle de départ (remarque \ref{rem:k-carre},
-   exercice \ref{exo:didactique}). *La composée de deux réflexions*
-   (théorème \ref{thm:deux-reflexions}) : en première secondaire, l'activité des
-   deux miroirs fait constater que deux réflexions d'axes sécants donnent une
-   rotation d'angle double, et que deux réflexions d'axes parallèles donnent une
-   translation. L'enseignant qui sait que toute isométrie est une composée de réflexions
-   (remarque \ref{rem:reflexion-fondamentale}) peut donner aux
-   élèves une vision unifiée des isométries, plutôt qu'une liste de quatre
-   transformations sans lien entre elles.
-b) Pour le facteur $k^2$, l'erreur prévisible est l'extension abusive de la
-   linéarité : « tout est multiplié par $k$ ». Le chapitre montre que les
-   longueurs, les aires et les volumes ne sont pas des grandeurs de même
-   nature ; l'enseignant peut donc proposer d'emblée un contre-exemple
-   numérique plutôt que d'attendre que l'erreur se manifeste en évaluation.
-c) Oui, à condition que l'outil serve à vérifier une prédiction formulée à
-   l'avance (remarque \ref{rem:outils}). Écrire la fonction qui calcule l'image
-   d'un point oblige à expliciter la règle de la transformation et à la
-   concevoir comme une correspondance qui agit sur *tous* les points du
-   plan, et non seulement sur les sommets de la figure dessinée. Le temps
-   d'apprentissage de l'outil doit toutefois rester modeste par rapport au
-   temps consacré aux mathématiques.
 :::
 ::::

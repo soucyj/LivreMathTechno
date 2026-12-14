@@ -261,7 +261,9 @@ réglages d'un outil graphique.
 
 ### Reconnaître le genre et l'angle d'une similitude {.unnumbered}
 
-Le programme suivant répond à la demande de l'exercice \ref{exo:python}. Il s'appuie
+Le programme suivant définit une fonction `decompose(A)` qui, étant donné la
+matrice $2\times2$ d'une similitude, renvoie le rapport $k$, l'angle
+$\theta$ et le genre (directe ou indirecte). Il s'appuie
 sur le fait qu'une matrice orthogonale $2\times2$ est nécessairement la
 matrice d'une rotation ou d'une réflexion : une fois vérifié que
 $A^{\top}A = k^2 I$, on pose $Q = A/k$ ; si $\dete(Q) > 0$, $Q$ est une
