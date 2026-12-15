@@ -62,6 +62,9 @@ la licence MIT. Les portraits et les jeux de données conservent leur
 licence d'origine ; leur source est indiquée dans leur légende ou à leur
 première utilisation.
 
+Pour signaler une coquille ou une erreur, utilisez le formulaire du site
+du cours : <https://mat-2901.mathematiques.art/signaler.html>.
+
 Pour citer ce document : Jérôme Soucy, *Mathématiques et technologie :
 des notions du secondaire aux applications modernes*, 2026.
 :::

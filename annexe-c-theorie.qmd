@@ -65,10 +65,10 @@ réunion de $N$ ensembles. On a donc
   \dH\big(W(A), W(B)\big)
   &= \dH\Big(\bigcup_{i=1}^N w_i(A),\ \bigcup_{i=1}^N w_i(B)\Big)
   \leq \max_{1 \leq i \leq N} \dH\big(w_i(A), w_i(B)\big) \\
-  &\leq \max_{1 \leq i \leq N} k_i\, \dH(A,B),
+  &\leq \max_{1 \leq i \leq N} k_i\, \dH(A,B)
+  = k\, \dH(A,B),
 \end{align*}
-La dernière inégalité découle du lemme \ref{lem:hausdorff-contraction}.
-Le membre de droite vaut $k\,\dH(A,B)$.
+la dernière inégalité découlant du lemme \ref{lem:hausdorff-contraction}.
 :::
 
 ### Démonstration du théorème \ref{thm:hutchinson} {.unnumbered}

@@ -4,10 +4,14 @@
 
 Jérôme Soucy — Université Laval, Département de mathématiques et de statistique
 
+**Lire le livre : <https://soucyj.github.io/LivreMathTechno/>** (version web,
+avec un lien pour télécharger le PDF)
+
 Ce livre montre comment des notions vues au secondaire (géométrie,
-fonctions, vecteurs, probabilités, statistique) mènent à des technologies
-d'aujourd'hui : images numériques, distances et fractales, moteurs de
-recherche, analyse de données, cryptographie. Il a été écrit pour le cours
+fonctions, vecteurs, probabilités, statistique, arithmétique) mènent à des
+technologies d'aujourd'hui : images numériques, distances et fractales,
+stockage de l'information, moteurs de recherche, analyse de données,
+cryptographie et localisation par satellites. Il a été écrit pour le cours
 *MAT-2901 : Mathématiques et technologie*, destiné aux futurs enseignants de
 mathématiques au secondaire.
 
@@ -15,15 +19,26 @@ mathématiques au secondaire.
 |---|---|
 | 1 | Les transformations du plan |
 | 2 | Espaces métriques |
-| 3 | Fractales et systèmes itératifs de fonctions |
-| 4 | Les chaînes de Markov et l'algorithme PageRank de Google |
-| 5 | L'analyse en composantes principales (avec une application interactive) |
-| 6 | Numération et stockage de l'information |
-| 7 | Cryptographie : de César à RSA (avec une activité interactive) |
+| 3 | Fractales et systèmes itératifs de fonctions (avec le jeu du chaos interactif) |
+| 4 | Numération et stockage de l'information |
+| 5 | Les chaînes de Markov et l'algorithme PageRank de Google |
+| 6 | L'analyse en composantes principales (avec une application interactive) |
+| 7 | La cryptographie (avec une activité interactive) |
+| 8 | La localisation par satellites (avec une activité interactive) |
+| A | Calculer les transformations avec Python |
+| B | La rédaction du chapitre 2 avec l'assistance d'une intelligence artificielle |
+| C | Compléments théoriques sur les SIF |
+| D | Rappels d'algèbre linéaire |
+| E | Éléments de théorie des nombres |
 
-Les diaporamas Beamer et les documents d'accompagnement du cours sont dans
-un dépôt distinct,
-[`soucyj/MAT-2901-Presentations`](https://github.com/soucyj/MAT-2901-Presentations).
+Les solutions et réponses des exercices sont à la fin du livre. Les éléments
+interactifs ne sont offerts que dans la version web.
+
+## Signaler une erreur
+
+Une coquille, une erreur dans une solution, un lien brisé ? Le formulaire du
+site du cours permet de le signaler :
+<https://mat-2901.mathematiques.art/signaler.html>.
 
 ## Construire le livre
 
@@ -39,16 +54,6 @@ Il faut Quarto, une distribution TeX récente (LuaLaTeX, biber, pgfplots) et
 Python 3 avec `numpy`. Les détails (conventions d'écriture, figures TikZ,
 filtres) sont dans [LISEZMOI.md](LISEZMOI.md).
 
-## Publier le site avec GitHub Pages
-
-Le workflow GitHub Actions de `.github/workflows/publish.yml` exporte
-l'application interactive, rend le site et le PDF, puis publie `_book/` sur
-GitHub Pages à chaque poussée sur `main`. Après avoir créé le dépôt
-[`soucyj/LivreMathTechno`](https://github.com/soucyj/LivreMathTechno) et
-poussé les sources sur cette branche, choisir **Settings > Pages > Build and
-deployment > Source > GitHub Actions**. Le site sera alors disponible à
-<https://soucyj.github.io/LivreMathTechno/>.
-
 L'application interactive du chapitre 6 (Shiny pour Python, exécutée dans le
 navigateur grâce à shinylive) se trouve dans `shiny/acp-manchots/`. Pour
 l'intégrer au site, il faut l'exporter avant le rendu :
@@ -59,6 +64,13 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt shinylive
 cd .. && ./exporter.sh
 ```
+
+## Publication
+
+À chaque poussée sur `main`, le workflow
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml) exporte
+l'application interactive, rend le site et le PDF, puis publie `_book/` sur
+GitHub Pages.
 
 ## Licence
 
